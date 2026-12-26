@@ -64,3 +64,17 @@ Its version is defined in `tests/CMakeLists.txt` and has to be in sync with `MOD
     # build without tests (no download needed)
     cmake .. -DTIMED_ACTION_BUILD_TESTS=OFF
 ```
+
+### Code Coverage
+
+Needs Clang or Apple Clang, the tools (`llvm-cov`, `llvm-profdata`) are part of the compiler toolchain.
+Headers without any test are included in the report with 0 %.
+
+```bash
+    # run from the project folder
+    cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DTIMED_ACTION_COVERAGE=ON
+    cmake --build build-coverage --target coverage
+
+    # HTML report
+    open build-coverage/coverage/html/index.html
+```

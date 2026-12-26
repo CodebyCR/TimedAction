@@ -5,6 +5,8 @@
 #pragma once
 
 #include <iostream>
+#include <memory>
+#include <vector>
 #include "../Interfaces/Watchable.hpp"
 
 class WatchableList: public std::vector<std::shared_ptr<Watchable>> {

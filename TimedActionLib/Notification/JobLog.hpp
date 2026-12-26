@@ -5,9 +5,15 @@
 #pragma once
 
 #include "../Interfaces/Message.hpp"
+#include <algorithm>
 #include <chrono>
+#include <ctime>
 #include <iostream>
 #include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 
 namespace Log {

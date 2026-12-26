@@ -5,10 +5,12 @@
 #pragma once
 
 #include "../Interfaces/Message.hpp"
+#include "../Utilities/Dispacher.hpp"
 #include "TimeTable.hpp"
 #include <future>
 #include <iostream>
 #include <memory>
+#include <thread>
 
 class Watcher {
 private:

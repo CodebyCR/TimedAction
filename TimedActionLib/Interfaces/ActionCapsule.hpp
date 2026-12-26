@@ -4,7 +4,9 @@
 
 #pragma once
 #include "I_ExecutionTimer.hpp"
+#include <functional>
 #include <iostream>
+#include <string>
 
 struct ActionCapsule {
     std::string name;

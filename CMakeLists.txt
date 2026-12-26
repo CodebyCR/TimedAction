@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21...4.0)
+cmake_minimum_required(VERSION 3.21...4.5)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,12 +27,14 @@ option(TIMED_ACTION_BUILD_TESTS "Build the TimedAction tests" ${PROJECT_IS_TOP_L
 
 if(TIMED_ACTION_BUILD_DEMO OR TIMED_ACTION_BUILD_TESTS)
     include("cmake/ClangTidy.cmake")
+    include("cmake/CodeCoverage.cmake")
 endif()
 
 if(TIMED_ACTION_BUILD_TESTS)
     enable_testing()
     include(CTest)
     add_subdirectory("tests")
+    timed_action_add_coverage_target()
 endif()
 
 if(TIMED_ACTION_BUILD_DEMO)
