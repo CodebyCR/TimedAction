@@ -14,9 +14,10 @@ CPMAddPackage(
         "gtest_force_shared_crt ON")
 
 add_subdirectory("CronTests")
+add_subdirectory("SchedulerTests")
 add_subdirectory("UtilitiesTests")
 
 # Builds and runs all tests: cmake --build <build folder> --target run_tests
 add_custom_target(run_tests
         COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-        DEPENDS CronTests UtilitiesTest)
+        DEPENDS CronTests SchedulerTests UtilitiesTest)

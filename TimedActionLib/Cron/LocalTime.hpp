@@ -6,6 +6,10 @@
 
 #include <chrono>
 #include <ctime>
+#include <iomanip>
+#include <optional>
+#include <sstream>
+#include <string>
 
 
 /// <h3>LocalTime</h3>
@@ -70,6 +74,68 @@ namespace LocalTime {
         time_struct.tm_isdst = -1;
 
         return time_struct;
+    }
+
+    /// The wall clock time at the given time point, truncated to seconds.
+    [[nodiscard]]
+    static auto from_system_time(std::chrono::system_clock::time_point const& time_point) -> std::chrono::local_seconds {
+        const auto seconds = std::chrono::floor<std::chrono::seconds>(time_point);
+        return from_time_t(std::chrono::system_clock::to_time_t(seconds));
+    }
+
+    /// The difference between the wall clock time and UTC at the given time point.
+    [[nodiscard]]
+    static auto get_utc_offset(std::chrono::sys_seconds const& time_point) -> std::chrono::seconds {
+        return from_system_time(time_point).time_since_epoch() - time_point.time_since_epoch();
+    }
+
+    /// Converts a wall clock time with the given UTC offset.
+    /// Returns <code>std::nullopt</code> if the clock doesn't show this time with the offset.
+    [[nodiscard]]
+    static auto to_system_time(std::chrono::local_seconds const& local_time, std::chrono::seconds const& utc_offset)
+            -> std::optional<std::chrono::sys_seconds> {
+        const auto time_point = std::chrono::sys_seconds{local_time.time_since_epoch() - utc_offset};
+        return from_system_time(time_point) == local_time
+                ? std::optional(time_point)
+                : std::nullopt;
+    }
+
+    /// The result of the conversion of a wall clock time.
+    struct SystemTime {
+        std::chrono::sys_seconds time_point;
+
+        /// <code>false</code> if the clock skips this time (start of the daylight saving time).
+        bool exists;
+    };
+
+    /// Converts a wall clock time.
+    /// <ul>
+    ///     <li>If the clock shows it twice (end of the daylight saving time), the first time point is returned.</li>
+    ///     <li>If the clock skips it (start of the daylight saving time), it is shifted by the skipped time:
+    ///         <code>02:30</code> becomes <code>03:30</code>.</li>
+    /// </ul>
+    [[nodiscard]]
+    static auto to_system_time(std::chrono::local_seconds const& local_time) -> SystemTime {
+        const auto as_utc = std::chrono::sys_seconds{local_time.time_since_epoch()};
+        const auto offset_before = get_utc_offset(as_utc - std::chrono::days{1});
+        const auto offset_after = get_utc_offset(as_utc + std::chrono::days{1});
+
+        if(const auto time_point = to_system_time(local_time, offset_before)) {
+            return {.time_point = *time_point, .exists = true};
+        }
+        if(const auto time_point = to_system_time(local_time, offset_after)) {
+            return {.time_point = *time_point, .exists = true};
+        }
+        return {.time_point = std::chrono::sys_seconds{local_time.time_since_epoch() - offset_before}, .exists = false};
+    }
+
+    /// Example: <code>2026-12-27 18:30:00</code>
+    [[nodiscard]]
+    static auto to_string(std::chrono::system_clock::time_point const& time_point) -> std::string {
+        const auto time_struct = to_tm(from_system_time(time_point));
+        auto ss = std::stringstream();
+        ss << std::put_time(&time_struct, "%Y-%m-%d %H:%M:%S");
+        return ss.str();
     }
 
 }    // namespace LocalTime

@@ -2,9 +2,12 @@
 #pragma once
 
 #include "Dispacher.hpp"
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <sstream>
+#include <string_view>
 
 class Logger : public std::streambuf {
 
@@ -25,11 +28,24 @@ private:
     std::filesystem::path _log_folder = dispatcher.env_lookup(LOG, LOG_FOLDER)
                                                 .value_or("../../logs");
 
+    /// Protects the buffer, the log file and the output
+    std::mutex m_mutex;
     bool m_useCout;
-    std::ostream* m_coutStream;
     std::ofstream m_logfile{"log.txt"};
     std::stringstream m_buffer;
-    std::streambuf* m_coutbuf;
+    std::streambuf* m_coutbuf = std::cout.rdbuf();
+    /// Writes to the original target of cout
+    std::ostream m_coutStream{m_coutbuf};
+    bool m_isRedirected;
+
+    /// Writes the buffer to all targets and resets it, the mutex has to be locked.
+    auto write_buffer() -> void {
+        m_logfile << m_buffer.str() << std::flush;
+        if(m_useCout) {
+            m_coutStream << m_buffer.str() << std::flush;
+        }
+        m_buffer.str("");
+    }
 
 //#include <source_location>
 //    void log(const std::string_view message,
@@ -47,73 +63,62 @@ private:
 
 protected:
     auto overflow(int_type c) -> int_type override {
-        if (c == '\n') {
-            // write the current line to the log file
-            m_logfile << m_buffer.str() << std::endl;
-
-            // write the current line to the output stream (if set)
-            if (m_useCout && m_coutStream != nullptr) {
-                (*m_coutStream) << m_buffer.str() << std::endl;
-            }
-
-            // reset the buffer
-            m_buffer.str("");
-        } else {
-            m_buffer.put(c);
+        if(traits_type::eq_int_type(c, traits_type::eof())) {
+            return traits_type::not_eof(c);
         }
 
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_buffer.put(traits_type::to_char_type(c));
+        if(c == '\n') {
+            write_buffer();
+        }
 
         return c;
     }
 
 public:
-    explicit Logger(bool use_cout = false): m_useCout(use_cout), m_coutStream(nullptr) {
-        if (m_useCout) {
-            // save the original cout streambuf
-            m_coutbuf = std::cout.rdbuf();
+    /// @param use_cout Redirects std::cout, so everything is written to the console and the log file.
+    explicit Logger(bool use_cout = false) : m_useCout(use_cout), m_isRedirected(use_cout) {
+        std::filesystem::create_directories(_log_folder);
+
+        if(m_isRedirected) {
             // set cout to use this Logger's streambuf instead
             std::cout.rdbuf(this);
         }
-
-        if (!exists(_log_folder)){
-            create_directory(_log_folder);
-        }
-
     }
 
+    Logger(Logger const&) = delete;
+    auto operator=(Logger const&) -> Logger& = delete;
+
     ~Logger() override {
-        if (m_useCout) {
+        if(m_isRedirected) {
             // restore the original cout streambuf
             std::cout.rdbuf(m_coutbuf);
         }
+        flush();
     }
 
     auto operator<<(std::ostream& (*pf)(std::ostream&)) -> Logger& {
+        const std::lock_guard<std::mutex> lock(m_mutex);
         pf(m_buffer);
         return *this;
     }
 
     auto info(std::string_view info) -> Logger& {
+        const std::lock_guard<std::mutex> lock(m_mutex);
         m_buffer << "[INFO]: " << info << std::endl;
 
         return *this;
     }
 
     auto flush() -> void {
-        // write any remaining data in the buffer to the log file
-        m_logfile << m_buffer.str() << std::flush;
-
-        // write any remaining data in the buffer to the output stream (if set)
-        if (m_useCout && m_coutStream != nullptr) {
-            (*m_coutStream) << m_buffer.str() << std::flush;
-        }
-
-        // reset the buffer
-        m_buffer.str("");
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        write_buffer();
     }
 
 
     auto toggle_cout() -> void {
+        const std::lock_guard<std::mutex> lock(m_mutex);
         m_useCout = !m_useCout;
     }
 

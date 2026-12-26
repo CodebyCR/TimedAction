@@ -4,134 +4,263 @@
 
 #pragma once
 
+#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/I_TimedAction.hpp"
-#include <iostream>
-#include <map>
-#include <ranges>
-#include <sstream>
 #include "../Interfaces/Watchable.hpp"
+#include "../Utilities/Console.hpp"
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <exception>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 
 
-class TimeTable : public Watchable,
-                  public std::map<std::time_t, std::vector<std::shared_ptr<I_TimedAction>>>{
+/// <h3>TimeTable</h3>
+/// Contains the jobs with their next execution time and starts them when they are due.
+/// <br/>
+/// All methods are thread safe. The listeners are called without a lock, so they can access the time table.
+class TimeTable : public Watchable {
+public:
+    using TimePoint = std::chrono::system_clock::time_point;
+    using Listener = std::function<void(std::shared_ptr<I_TimedAction> const&)>;
+
+    /// If the time table is late (for example because the computer was sleeping),
+    /// a job is executed once and older execution times than this are skipped.
+    static constexpr std::chrono::seconds CATCH_UP_LIMIT = std::chrono::seconds(10);
+
 private:
-    std::function<void(std::shared_ptr<I_TimedAction>)> _subscribe;
-    std::function<void(std::shared_ptr<I_TimedAction>)> _listen;
+    struct Entry {
+        std::shared_ptr<I_TimedAction> action;
+        /// Empty after the last execution
+        std::optional<TimePoint> next_execution;
+    };
 
+    mutable std::mutex mutex_;
+    std::vector<Entry> entries;
+
+    /// The job which is started at the moment, <code>drop</code> has to wait for it
+    I_TimedAction const* starting_action = nullptr;
+    std::thread::id starting_thread;
+    std::condition_variable start_finished;
+
+    Listener _subscribe;
+    Listener _listen;
+
+    /// A faulty timer must neither stop the watcher nor cause an endless loop.
+    [[nodiscard]]
+    static auto get_next_execution(I_TimedAction const& action, TimePoint const& time_point) -> std::optional<TimePoint> {
+        try {
+            const auto next = action.next_execution_after(time_point);
+            return next && *next > time_point ? next : std::nullopt;
+        }
+        catch(std::exception const& exception) {
+            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.getName() + "' failed: " + exception.what());
+            return std::nullopt;
+        }
+    }
+
+    /// Returns all due actions and sets their next execution time.
+    [[nodiscard]]
+    auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<I_TimedAction>> {
+        std::vector<std::shared_ptr<I_TimedAction>> result;
+        const std::lock_guard<std::mutex> lock(mutex_);
+
+        for(auto& entry: entries) {
+            if(entry.next_execution && *entry.next_execution <= now) {
+                result.push_back(entry.action);
+                entry.next_execution = get_next_execution(*entry.action, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
+            }
+        }
+
+        return result;
+    }
+
+    [[nodiscard]]
+    auto find_entry(std::shared_ptr<I_TimedAction> const& action) const -> std::vector<Entry>::const_iterator {
+        return std::ranges::find(entries, action, &Entry::action);
+    }
+
+    /// Starts the action, if it wasn't dropped in the meantime.
+    auto start_action(std::shared_ptr<I_TimedAction> const& action) -> void {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(find_entry(action) == entries.end()) {
+                return;
+            }
+            starting_action = action.get();
+            starting_thread = std::this_thread::get_id();
+        }
+
+        /// One faulty job must not affect the others
+        try {
+            Console::print_line("[ TimeTable | FOUND ] -> '" + action->getName() + "' for execution at " +
+                                LocalTime::to_string(std::chrono::system_clock::now()));
+            action->start();
+        }
+        catch(std::exception const& exception) {
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action->getName() + "' can't be started: " + exception.what());
+        }
+        catch(...) {
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action->getName() + "' can't be started.");
+        }
+
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            starting_action = nullptr;
+        }
+        start_finished.notify_all();
+    }
+
+    /// Removes the jobs without further execution times, if their last execution is finished.
+    auto drop_finished_actions() -> void {
+        std::vector<std::shared_ptr<I_TimedAction>> finished;
+        auto listener = Listener();
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            listener = _listen;
+            std::erase_if(entries, [&finished](Entry const& entry) {
+                const bool is_finished = !entry.next_execution && !entry.action->is_running();
+                if(is_finished) {
+                    finished.push_back(entry.action);
+                }
+                return is_finished;
+            });
+        }
+
+        if(listener) {
+            std::ranges::for_each(finished, listener);
+        }
+    }
 
 public:
-
     TimeTable() = default;
-    virtual ~TimeTable() = default;
+    TimeTable(TimeTable const&) = delete;
+    auto operator=(TimeTable const&) -> TimeTable& = delete;
+    ~TimeTable() override = default;
 
-
-
-    auto add(std::shared_ptr<I_TimedAction> const& action) -> void {
-        if(_subscribe) {
-            _subscribe(action);
+    /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
+    auto add(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        if(!action) {
+            Console::print_line("[ TimeTable | ERROR ] -> uninitialised action.");
+            return false;
         }
 
-        auto executionTimes = action->get_execution_times();
+        const auto next_execution = get_next_execution(*action, std::chrono::system_clock::now());
+        if(!next_execution) {
+            Console::print_line("[ TimeTable | WARNING ] -> '" + action->getName() + "' has no execution times.");
+            return false;
+        }
 
-        for(auto& executionTime: executionTimes) {
-            const auto time_t = std::mktime(&executionTime);
-
-            if(this->find(time_t) == this->end()) {
-                this->insert(std::make_pair(time_t, std::vector<std::shared_ptr<I_TimedAction>>()));
+        auto listener = Listener();
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(find_entry(action) != entries.end()) {
+                return false;
             }
-
-            this->at(time_t).emplace_back(action);
+            entries.push_back({.action = action, .next_execution = next_execution});
+            listener = _subscribe;
         }
 
-    }
-
-    auto get(std::time_t const& time) -> std::vector<std::shared_ptr<I_TimedAction>> {
-        if(this->find(time) == this->end()) {
-            return {};
+        if(listener) {
+            listener(action);
         }
-
-        return this->at(time);
+        return true;
     }
 
-    /// Erased all entries of the action from the timetable.
-    auto drop(std::shared_ptr<I_TimedAction> const& action) -> void {
-        for(auto& entry: *this) {
-            auto& actions = entry.second;
-
-            actions.erase(std::remove(actions.begin(), actions.end(), action), actions.end());
-
-            if(actions.empty()) {
-                this->erase(entry.first);
+    /// Removes the job, returns <code>false</code> if it isn't contained.
+    /// <br/>
+    /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
+    /// Call <code>stop()</code> of the job to wait for it.
+    auto drop(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        auto listener = Listener();
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            if(std::erase_if(entries, [&action](Entry const& entry) { return entry.action == action; }) == 0) {
+                return false;
             }
+            start_finished.wait(lock, [this, &action] {
+                return starting_action != action.get() || starting_thread == std::this_thread::get_id();
+            });
+            listener = _listen;
         }
 
-        if(_listen) {
-            _listen(action);
+        if(listener) {
+            listener(action);
         }
+        return true;
     }
 
-    auto remove(std::time_t const& time) -> void {
-        this->erase(time);
+    /// The count of contained jobs.
+    [[nodiscard]]
+    auto size() const -> std::size_t {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return entries.size();
     }
 
-    /// This methode checks the given list of actions for finished tasks.
-    /// <br/>If a task is finished, it will be removed from the timetable.
-    auto check_status(std::vector<std::shared_ptr<I_TimedAction>>& actions, const std::time_t& now) -> void {
-        for (auto& action : actions) {
-            std::future<Message> task = action->finished();
+    [[nodiscard]]
+    auto empty() const -> bool {
+        return this->size() == 0;
+    }
 
-            switch(const auto result = task.wait_for(std::chrono::milliseconds(10)); result) {
-                case std::future_status::ready: {
-                    std::cout << "[ TimeTable ] -> finished " << action->getName() << std::endl;
-                    // start remove execution time from job here...
-                    this->remove(now);
-                } break;
-
-                case std::future_status::deferred: {
-                    std::cout << "[ TimeTable ] -> deferred for " << action->getName() << std::endl;
-                } break;
-
-                case std::future_status::timeout: {
-                    std::cout << "[ TimeTable ] -> timeout for " << action->getName() << std::endl;
-                    this->remove(now);
-                } break;
-
-                default: {
-                    std::cout << "[ TimeTable | ERROR ] -> unknown status of " << action->getName() << std::endl;
-                }
-            }
-        }
+    /// The next execution time of the given job.
+    [[nodiscard]]
+    auto next_execution_of(std::shared_ptr<I_TimedAction> const& action) const -> std::optional<TimePoint> {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const auto entry = find_entry(action);
+        return entry != entries.end()
+                ? entry->next_execution
+                : std::nullopt;
     }
 
 
     /// Listener
 
-    auto on_listen(std::function<void(std::shared_ptr<I_TimedAction>)> listen) -> void {
+    /// Called when a job was dropped or its last execution is finished.
+    auto on_listen(Listener listen) -> void {
+        const std::lock_guard<std::mutex> lock(mutex_);
         this->_listen = std::move(listen);
     }
 
-    auto on_subscribe(std::function<void(std::shared_ptr<I_TimedAction>)> subscribe) -> void {
+    /// Called when a job was added.
+    auto on_subscribe(Listener subscribe) -> void {
+        const std::lock_guard<std::mutex> lock(mutex_);
         this->_subscribe = std::move(subscribe);
     }
 
-    auto watch(std::time_t const& now) -> void override {
-        auto time_t_vec = this->get(now);
 
-//        std::cout << "[ Watcher | CHECKING ] -> " << time_t_vec.size() << " found." << std::endl;
+    /// Watchable
 
-        /// check if jobs for execution
-        std::ranges::for_each(time_t_vec, [&](std::shared_ptr<I_TimedAction>& time_t) {
-            const auto asc_t = std::asctime(std::localtime(&now));
-            std::cout << "[ TimeTable | FOUND ] -> " << time_t->getName() << " for execution at " << asc_t << std::endl;
-            time_t->start();
-        });
+    auto watch(TimePoint const& now) -> void override {
+        for(auto const& action: take_due_actions(now)) {
+            start_action(action);
+        }
 
-        /// check if jobs for finished execution
-        this->check_status(time_t_vec, now);
+        drop_finished_actions();
     }
 
     auto inactive() -> bool override {
         return this->empty();
     }
 
+    [[nodiscard]]
+    auto next_wake_up() const -> std::optional<TimePoint> override {
+        auto result = std::optional<TimePoint>();
+        const std::lock_guard<std::mutex> lock(mutex_);
+
+        for(auto const& entry: entries) {
+            if(entry.next_execution && (!result || *entry.next_execution < *result)) {
+                result = entry.next_execution;
+            }
+        }
+
+        return result;
+    }
 };

@@ -4,12 +4,26 @@
 
 #pragma once
 
-#include <iostream>
+#include <chrono>
+#include <optional>
 
 /// This is interface defines the methods for a watchable object.
+/// <br/>
+/// All methods are called from the thread of the watcher.
 class Watchable {
 public:
-    virtual auto watch(std::time_t const& time) -> void = 0;
+    virtual ~Watchable() = default;
+
+    /// Called at least once per watch interval, it has to return quickly.
+    virtual auto watch(std::chrono::system_clock::time_point const& now) -> void = 0;
 
     virtual auto inactive() -> bool = 0;
+
+    /// The time when <code>watch</code> has to be called next.
+    /// <br/>
+    /// Without it, the watcher waits for the whole watch interval.
+    [[nodiscard]]
+    virtual auto next_wake_up() const -> std::optional<std::chrono::system_clock::time_point> {
+        return std::nullopt;
+    }
 };

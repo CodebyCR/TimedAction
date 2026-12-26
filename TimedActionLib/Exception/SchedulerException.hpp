@@ -4,18 +4,11 @@
 
 #pragma once
 
-#include <iostream>
-class SchedulerException : public std::exception {
-private:
-    std::string_view errorMessage;
+#include <stdexcept>
+#include <string>
+#include <string_view>
 
+class SchedulerException : public std::runtime_error {
 public:
-    explicit SchedulerException(std::string_view message): errorMessage(message) {}
-
-    [[nodiscard]]
-    auto what() const noexcept -> const char * override {
-        return errorMessage.data();
-    }
-
-    ~SchedulerException() override = default;
+    explicit SchedulerException(std::string_view message) : std::runtime_error(std::string(message)) {}
 };

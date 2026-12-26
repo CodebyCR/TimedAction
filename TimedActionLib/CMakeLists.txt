@@ -36,8 +36,12 @@ target_include_directories(${TIMED_ACTION_LIBS}
         INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
+# The scheduler and the jobs use threads
+find_package(Threads REQUIRED)
+
 target_link_libraries(${TIMED_ACTION_LIBS}
         INTERFACE
+        Threads::Threads
         ${UTILITY_LIBRARY}
         ${LIBRARY_INTERFACES}
         ${LIBRARY_CRON}

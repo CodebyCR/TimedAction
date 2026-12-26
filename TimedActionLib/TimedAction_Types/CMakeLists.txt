@@ -1,8 +1,7 @@
 
 set(TIMED_ACTION_SOURCES
-        "ScheduledAction.hpp"
-        "TimedAction.hpp"
-        "Light_TimedAction.hpp")
+        "Callback.hpp"
+        "ScheduledAction.hpp")
 
 add_library(${LIBRARY_TIMED_ACTION} INTERFACE ${TIMED_ACTION_SOURCES} )
 

@@ -4,77 +4,61 @@
 
 #pragma once
 
-#include "../Cron/Cron.hpp"
-#include "../Notification/JobLog.hpp"
-#include "Message.hpp"
-#include <future>
-#include <iostream>
+#include "../ExecutionTimer/ExecutionList.hpp"
+#include "I_ExecutionTimer.hpp"
+#include <chrono>
+#include <ctime>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
+/// <h3>I_TimedAction</h3>
+/// A job for the scheduler: a name, an execution timer and something to execute.
 class I_TimedAction {
-protected:
+private:
     std::string name;
-    std::vector<std::tm> execution_times = {};
-    std::function<void(void)> action;
-    I_ExecutionTimer* execution_timer;
-
+    std::shared_ptr<I_ExecutionTimer> execution_timer;
 
 public:
-
-    I_TimedAction(std::string_view name,
-                  std::vector<std::tm>const& execution_times,
-                  std::function<void(void)>const& action)
+    I_TimedAction(std::string_view name, std::shared_ptr<I_ExecutionTimer> execution_timer)
         : name(name),
-          execution_times(execution_times),
-          action(action) {}
+          execution_timer(std::move(execution_timer)) {}
 
-    I_TimedAction(std::string_view name,
-                  I_ExecutionTimer* execution_timer,
-                  std::function<void(void)> const& action)
-        : name(name),
-          action(action) {
-        this->execution_timer = execution_timer;
-    }
+    I_TimedAction(std::string_view name, std::vector<std::tm> const& execution_times)
+        : I_TimedAction(name, std::make_shared<ExecutionList>(execution_times)) {}
 
+    I_TimedAction(I_TimedAction const&) = delete;
+    auto operator=(I_TimedAction const&) -> I_TimedAction& = delete;
 
     virtual ~I_TimedAction() = default;
 
-    //virtual auto finished() -> std::future<Message> = 0;
-
+    /// Called by the scheduler for each execution.
+    /// It has to return immediately, otherwise all other jobs are delayed.
     virtual auto start() -> void = 0;
 
+    /// Waits until the current execution is finished.
     virtual auto stop() -> void = 0;
-//
-//    virtual auto restart() -> void = 0;
-//
-//    [[nodiscard]]
-//    virtual auto is_running() const -> bool = 0;
 
-
-    /// << ABSTRACT >>
+    /// The scheduler keeps a job at least as long as it is running.
+    [[nodiscard]]
+    virtual auto is_running() const -> bool = 0;
 
     [[nodiscard]]
-    auto getName() -> std::string_view {
+    auto getName() const -> std::string const& {
         return this->name;
     }
 
-    /// This methode returns a future which contains the JobLog.
+    /// Returns the first execution time <b>after</b> the given one,
+    /// or <code>std::nullopt</code> if there is none.
     [[nodiscard]]
-    auto finished() -> std::future<Message> {    // override {
-        return std::async(std::launch::async, [this]() -> Message {
-            auto jobLog = JobLog(this->name, "DATE");
-            jobLog.SUCCESS(this->name + " finished.");
-
-            return jobLog;
-        });
-    }
-
-    [[nodiscard]]
-    auto get_execution_times()  -> std::vector<std::tm> {
-        if(execution_timer) {
-            return execution_timer->get_execution_times();
+    auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
+            -> std::optional<std::chrono::system_clock::time_point> {
+        if(!execution_timer) {
+            return std::nullopt;
         }
-
-        return this->execution_times;
+        return execution_timer->next_execution_after(time_point);
     }
-
 };

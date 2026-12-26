@@ -4,12 +4,11 @@
 
 #pragma once
 
+#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/Message.hpp"
+#include "../Utilities/Console.hpp"
 #include <algorithm>
 #include <chrono>
-#include <ctime>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,46 +24,19 @@ namespace Log {
 
 class JobLog : public Message {
 private:
-    std::vector<std::pair<std::string_view, std::string_view>> log;
+    std::vector<std::pair<std::string, std::string>> log;
 
     static auto getTime(std::string_view const& logType) -> std::string {
-        const auto now = std::time(nullptr);
-        auto ss = std::stringstream();
-
-        ss << "[" << std::asctime(std::localtime(&now)) << "::" << logType << "]";
-        return ss.str();
+        return "[" + LocalTime::to_string(std::chrono::system_clock::now()) + "::" + std::string(logType) + "]";
     }
 
 public:
     JobLog(std::string_view name, std::string_view executionTime) : Message(name, executionTime) {}
 
-    ~JobLog() override = default;
-
-    // copy constructor
+    // copy the log of another job
     [[maybe_unused]]
     JobLog(std::string_view name, std::string_view executionTime, JobLog const& other)
         : Message(name, executionTime), log(other.log) {}
-
-    // copy assignment
-    auto operator=(JobLog const& other) -> JobLog& {
-        if (this != &other) {
-            Message::operator=(other);
-            log = other.log;
-        }
-        return *this;
-    }
-
-    // move constructor
-    JobLog(JobLog&& other) noexcept : Message(other), log(std::move(other.log)) {}
-
-    // move assignment
-    auto operator=(JobLog&& other) noexcept -> JobLog& {
-        if (this != &other) {
-            Message::operator=(other);
-            log = std::move(other.log);
-        }
-        return *this;
-    }
 
     auto INFO(std::string_view message) -> void {
         log.emplace_back(getTime(Log::INFO), message);
@@ -82,9 +54,9 @@ public:
         log.emplace_back(getTime(Log::WARNING), message);
     }
 
-    auto print() -> void {
-        std::ranges::for_each(log, [](auto& logEntry) {
-            std::cout << logEntry.first << " " << logEntry.second << std::endl;
+    auto print() const -> void {
+        std::ranges::for_each(log, [](auto const& logEntry) {
+            Console::print_line(logEntry.first + " " + logEntry.second);
         });
     }
 };

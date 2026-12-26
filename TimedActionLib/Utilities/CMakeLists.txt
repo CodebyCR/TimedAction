@@ -1,5 +1,6 @@
 
 set(UTILITY_SOURCES
+        "Console.hpp"
         "StringUtils.hpp"
         "Logger.hpp"
         "ConfigJSON.hpp"
