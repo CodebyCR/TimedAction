@@ -222,6 +222,39 @@ TEST(ScheduledActionTest, NEVER_RUNS_TWICE_AT_THE_SAME_TIME) {
     EXPECT_EQ(count, 2);
 }
 
+TEST(ScheduledActionTest, PARALLEL_EXECUTIONS) {
+    std::atomic<int> parallel = 0;
+    std::atomic<int> finished = 0;
+    auto action = ScheduledAction("job", nullptr, [&] {
+        ++parallel;
+        /// Each execution waits for the others, so this only ends if they really run at the same time
+        if(wait_for([&] { return parallel >= 3; })) {
+            ++finished;
+        }
+    }, true);
+
+    action.start();
+    action.start();
+    action.start();
+    action.stop();
+    EXPECT_EQ(finished, 3);
+    EXPECT_FALSE(action.is_running());
+}
+
+TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_PARALLEL_EXECUTIONS) {
+    std::atomic<int> finished = 0;
+    {
+        auto action = ScheduledAction("job", nullptr, [&] {
+            std::this_thread::sleep_for(milliseconds(20));
+            ++finished;
+        }, true);
+        for(int index = 0; index < 5; ++index) {
+            action.start();
+        }
+    }
+    EXPECT_EQ(finished, 5);
+}
+
 TEST(ScheduledActionTest, EXCEPTIONS_DO_NOT_END_THE_PROGRAM) {
     auto action = ScheduledAction("job", nullptr, [] { throw std::runtime_error("failed"); });
     action.start();

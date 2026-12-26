@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- New setting `Allow Parallel Executions` in the section `TimedAction` of the Scheduler.json (default: `false`).
 - The scheduler is thread safe, executes jobs without a limit and no longer misses execution times.
 - <b>Breaking:</b> `ActionCapsule::execution_timer` is a `std::shared_ptr`.
 - <b>Breaking:</b> `I_ExecutionTimer` has the method `next_execution_after` instead of `get_execution_times`.

@@ -49,9 +49,11 @@ public:
 
     /// Adds the job and returns it, so it can be dropped later.
     /// <br/>
+    /// The Scheduler.json defines whether its executions can run in parallel.
+    /// <br/>
     /// Returns <code>nullptr</code> if it has no upcoming execution time.
     auto add(ActionCapsule const& action) -> std::shared_ptr<I_TimedAction> {
-        const auto scheduled_action = std::make_shared<ScheduledAction>(action);
+        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions);
         return this->add(std::shared_ptr<I_TimedAction>(scheduled_action))
                 ? scheduled_action
                 : nullptr;
@@ -128,9 +130,11 @@ public:
 protected:
     /// Map Key
     constexpr static std::string_view SCHEDULER = "Scheduler";
+    constexpr static std::string_view TIMED_ACTION = "TimedAction";
 
     /// Configuration attributes
     constexpr static std::string_view ENABLE_BLACKLISTS = "Enable Blacklists";
+    constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
     std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
@@ -138,6 +142,9 @@ private:
     Dispatcher dispatcher;
     bool enable_blacklists = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(SCHEDULER, ENABLE_BLACKLISTS), true);
+    /// Start a job again, even if its last execution is still running?
+    bool allow_parallel_executions = Dispatcher::to_bool_or_else(
+            dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
     std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>();
 
     /// Has to be the last attribute: its thread is stopped first
