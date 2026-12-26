@@ -2,6 +2,6 @@
 build --color=yes
 build --cxxopt="--std=c++2b"
 build --sandbox_debug
---verbose_failures
---test_verbose_timeout_warnings
-
+build --verbose_failures
+test --test_verbose_timeout_warnings
+test --test_output=errors

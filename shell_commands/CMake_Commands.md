@@ -51,3 +51,16 @@ clang-tidy runs automatically during the build and fails it on code style violat
     # format a file with .clang-format
     /opt/homebrew/opt/llvm/bin/clang-format -i ../TimedActionLib/Cron/Cron.hpp
 ```
+
+### Dependencies (CPM)
+
+Google Test is downloaded by [CPM](https://github.com/cpm-cmake/CPM.cmake) while configuring the tests.
+Its version is defined in `tests/CMakeLists.txt` and has to be in sync with `MODULE.bazel`.
+
+```bash
+    # share the downloads between all build folders and projects
+    export CPM_SOURCE_CACHE=$HOME/.cache/CPM
+
+    # build without tests (no download needed)
+    cmake .. -DTIMED_ACTION_BUILD_TESTS=OFF
+```

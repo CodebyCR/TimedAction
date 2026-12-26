@@ -1,7 +1,8 @@
 # Bazel
 
 ## Bazel in a nutshell
-- ...
+- The dependencies are defined in `MODULE.bazel` (Bzlmod).
+- [Bazelisk](https://github.com/bazelbuild/bazelisk) uses the version of `.bazelversion` (macOS: `brew install bazelisk`).
 
 ### Build 
 
@@ -13,12 +14,6 @@
 
 ```bash
     bazel run //:TimedAction
-```
-
-or
-
-```bash
-    bazel run //...
 ```
 
 
