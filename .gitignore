@@ -6,6 +6,7 @@
 /cmake-build-debug-mingw/
 /cmake-build-release
 /build
+/build-coverage
 
 # Mac OS
 .DS_Store

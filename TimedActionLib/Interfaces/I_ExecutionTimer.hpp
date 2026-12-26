@@ -12,6 +12,8 @@
 /// Can used by the TimedActionLib Object to get the execution times.
 class I_ExecutionTimer {
 public:
+    virtual ~I_ExecutionTimer() = default;
+
     [[nodiscard]]
     virtual auto get_execution_times() -> std::vector<std::tm> = 0;
 };

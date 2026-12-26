@@ -13,7 +13,7 @@ public:
     explicit SchedulerException(std::string_view message): errorMessage(message) {}
 
     [[nodiscard]]
-    const char * what() const noexcept override {
+    auto what() const noexcept -> const char * override {
         return errorMessage.data();
     }
 

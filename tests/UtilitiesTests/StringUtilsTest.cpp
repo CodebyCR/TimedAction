@@ -102,3 +102,72 @@ TEST(StringUtils, is_number){
     const std::string demoString5 = "'123'";
     EXPECT_FALSE(StringUtils::is_number(demoString5));
 }
+
+TEST(StringUtilsTest, erase_first_and_last_of) {
+    std::string braces = "{{a}}";
+    EXPECT_EQ(StringUtils::erase_first_of(braces, '{'), "{a}}");
+    EXPECT_EQ(StringUtils::erase_last_of(braces, '}'), "{a}");
+    EXPECT_EQ(StringUtils::erase_first_of(braces, 'x'), "{a}") << "Nothing to erase.";
+}
+
+TEST(StringUtilsTest, get_substring) {
+    EXPECT_EQ(StringUtils::get_substring("add 'My Job' now", '\'', '\''), "'My Job'");
+    EXPECT_EQ(StringUtils::get_substring("f(a(b)) end", '(', ')'), "(a(b))");
+    EXPECT_EQ(StringUtils::get_substring("no brackets", '(', ')'), "");
+    EXPECT_EQ(StringUtils::get_substring(")(", '(', ')'), "");
+}
+
+TEST(StringUtilsTest, split_by_edge_cases) {
+    EXPECT_TRUE(StringUtils::split_by("", ' ').empty());
+    EXPECT_EQ(StringUtils::split_by("abc", ' '), (std::vector<std::string> {"abc"}));
+    EXPECT_EQ(StringUtils::split_by("  a  b ", ' '), (std::vector<std::string> {"a", "b"}));
+}
+
+TEST(StringUtilsTest, split_by_any_of) {
+    EXPECT_EQ(StringUtils::split_by_any_of("1-5/2", "-/"), (std::vector<std::string> {"1", "-", "5", "/", "2"}));
+    EXPECT_EQ(StringUtils::split_by_any_of("a-b-c", "-"), (std::vector<std::string> {"a", "-", "b-c"}));
+    EXPECT_EQ(StringUtils::split_by_any_of("abc", "-/"), (std::vector<std::string> {"abc"}));
+    EXPECT_TRUE(StringUtils::split_by_any_of("", "-").empty());
+}
+
+TEST(StringUtilsTest, ignore_mask_split) {
+    EXPECT_EQ(StringUtils::ignore_mask_split("a 'b c'", ' ', '\'', '\''), (std::vector<std::string> {"a", "'b c'"}));
+    EXPECT_EQ(StringUtils::ignore_mask_split("a,{b,c}", ',', '{', '}'), (std::vector<std::string> {"a", "{b,c}"}));
+}
+
+TEST(StringUtilsTest, replace_sequence) {
+    EXPECT_EQ(StringUtils::replace_sequence("a--b--c", "--", "+"), "a+b+c");
+    EXPECT_EQ(StringUtils::replace_sequence("aa", "a", "aa"), "aaaa") << "Replacements are not replaced again.";
+    EXPECT_EQ(StringUtils::replace_sequence("abc", "", "x"), "abc");
+}
+
+TEST(StringUtilsTest, trim_only_whitespace) {
+    EXPECT_EQ(StringUtils::trim(" \t\r\n "), "");
+    EXPECT_EQ(StringUtils::trim("line\r\n"), "line") << "Windows line ending.";
+}
+
+TEST(StringUtilsTest, to_upper) {
+    std::string text = "mon-Fri 1";
+    StringUtils::to_upper(text);
+    EXPECT_EQ(text, "MON-FRI 1");
+}
+
+TEST(StringUtilsTest, count_occurrences) {
+    EXPECT_EQ(StringUtils::count_occurrences("a,b,c", ','), 2);
+    EXPECT_EQ(StringUtils::count_occurrences("", ','), 0);
+}
+
+TEST(StringUtilsTest, non_ascii_characters) {
+    /// 'ü' as UTF-8, the bytes are negative if char is signed
+    std::string text = "\xC3\xBC" "a";
+    EXPECT_FALSE(StringUtils::is_number(text));
+    EXPECT_EQ(StringUtils::erase(text, 'A', true), "\xC3\xBC");
+    StringUtils::to_upper(text);
+    EXPECT_EQ(text, "\xC3\xBC" "A");
+}
+
+TEST(StringUtilsTest, is_number_edge_cases) {
+    EXPECT_FALSE(StringUtils::is_number(""));
+    EXPECT_FALSE(StringUtils::is_number("-1"));
+    EXPECT_FALSE(StringUtils::is_number("1.5"));
+}

@@ -1,208 +1,82 @@
-# Copyright (c) 2012 - 2017, Lars Bilke All rights reserved.
+# Code coverage with the source based coverage of Clang (llvm-cov).
 #
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are met:
+# Usage:
+#   timed_action_add_coverage_target()   Adds the target 'coverage', which runs all tests of the folder 'tests'
+#                                        and creates the report in <build folder>/coverage.
 #
-# 1. Redistributions of source code must retain the above copyright notice, this
-#   list of conditions and the following disclaimer.
-#
-# 1. Redistributions in binary form must reproduce the above copyright notice,
-#   this list of conditions and the following disclaimer in the documentation
-#   and/or other materials provided with the distribution.
-#
-# 1. Neither the name of the copyright holder nor the names of its contributors
-#   may be used to endorse or promote products derived from this software
-#   without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
+# Options:
+#   TIMED_ACTION_COVERAGE   Measure the code coverage of the tests (default: OFF).
 
-include(CMakeParseArguments)
+option(TIMED_ACTION_COVERAGE "Measure the code coverage of the tests" OFF)
 
-if(ENABLE_COVERAGE)
-    # Check prereqs
-    find_program(GCOV_PATH gcov)
-    find_program(
-            LCOV_PATH
-            NAMES lcov
-            lcov.bat
-            lcov.exe
-            lcov.perl)
-    find_program(GENHTML_PATH NAMES genhtml genhtml.perl genhtml.bat)
-    find_program(GCOVR_PATH gcovr PATHS ${CMAKE_SOURCE_DIR}/scripts/test)
-    find_program(CPPFILT_PATH NAMES c++filt)
-
-    if(NOT GCOV_PATH)
-        message(FATAL_ERROR "gcov not found! Aborting...")
-    endif() # NOT GCOV_PATH
-
-    if(CMAKE_C_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES
-            "Clang")
-        set(IS_CLANG TRUE)
-    else()
-        set(IS_CLANG FALSE)
-    endif()
-    if(CMAKE_C_COMPILER_ID MATCHES "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-        set(IS_GCC TRUE)
-    else()
-        set(IS_GCC FALSE)
+if(TIMED_ACTION_COVERAGE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "TIMED_ACTION_COVERAGE needs Clang or Apple Clang, but the compiler is ${CMAKE_CXX_COMPILER_ID}.")
     endif()
 
-    if(NOT ${IS_CLANG} AND NOT ${IS_GCC})
-        message(FATAL_ERROR "Compiler is not gcc/clang! Aborting...")
+    # The tools have to match the compiler version, so search next to the compiler first.
+    get_filename_component(COMPILER_REAL_PATH "${CMAKE_CXX_COMPILER}" REALPATH)
+    get_filename_component(COMPILER_FOLDER "${COMPILER_REAL_PATH}" DIRECTORY)
+
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+        # /usr/bin/clang++ is only a proxy for the selected Xcode toolchain
+        execute_process(COMMAND xcrun --find llvm-cov
+                OUTPUT_VARIABLE XCODE_LLVM_COV
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+        get_filename_component(COMPILER_FOLDER "${XCODE_LLVM_COV}" DIRECTORY)
     endif()
 
-    set(COVERAGE_COMPILER_FLAGS "-g -O0 -fprofile-arcs -ftest-coverage")
-    set(CMAKE_CXX_FLAGS_COVERAGE ${COVERAGE_COMPILER_FLAGS} FORCE)
-    set(CMAKE_C_FLAGS_COVERAGE ${COVERAGE_COMPILER_FLAGS} FORCE)
-    set(CMAKE_EXE_LINKER_FLAGS_COVERAGE "-lgcov" FORCE)
-    set(CMAKE_SHARED_LINKER_FLAGS_COVERAGE "" FORCE)
-    mark_as_advanced(
-            CMAKE_CXX_FLAGS_COVERAGE
-            CMAKE_C_FLAGS_COVERAGE
-            CMAKE_EXE_LINKER_FLAGS_COVERAGE
-            CMAKE_SHARED_LINKER_FLAGS_COVERAGE)
-
-    if(NOT
-            CMAKE_BUILD_TYPE
-            STREQUAL
-            "Debug")
-        message(WARNING "Cov results with non-Debug build may be misleading")
-    endif()
-
-    if(${IS_GCC})
-        link_libraries(gcov)
-    endif()
+    find_program(LLVM_COV_EXECUTABLE NAMES llvm-cov HINTS "${COMPILER_FOLDER}" REQUIRED)
+    find_program(LLVM_PROFDATA_EXECUTABLE NAMES llvm-profdata HINTS "${COMPILER_FOLDER}" REQUIRED)
+    message(STATUS "Code coverage: ${LLVM_COV_EXECUTABLE}")
 endif()
 
-# Defines a target for running and collection code coverage information Builds
-# dependencies, runs the given executable and outputs reports. NOTE! The
-# executable should always have a ZERO as exit code otherwise the coverage
-# generation will not complete.
-#
-function(setup_target_for_coverage_lcov)
-    set(options NO_DEMANGLE)
-    set(oneValueArgs BASE_DIRECTORY NAME)
-    set(multiValueArgs
-            EXCLUDE
-            EXECUTABLE
-            EXECUTABLE_ARGS
-            DEPENDENCIES
-            LCOV_ARGS
-            GENHTML_ARGS)
-    cmake_parse_arguments(
-            Coverage
-            "${options}"
-            "${oneValueArgs}"
-            "${multiValueArgs}"
-            ${ARGN})
-
-    if(NOT LCOV_PATH)
-        message(FATAL_ERROR "lcov not found! Aborting...")
-    endif()
-    if(NOT GENHTML_PATH)
-        message(FATAL_ERROR "genhtml not found! Aborting...")
+function(timed_action_add_coverage_target)
+    if(NOT TIMED_ACTION_COVERAGE)
+        return()
     endif()
 
-    # Set base directory (as absolute path), or default to PROJECT_SOURCE_DIR
-    if(${Coverage_BASE_DIRECTORY})
-        get_filename_component(BASEDIR ${Coverage_BASE_DIRECTORY} ABSOLUTE)
-    else()
-        set(BASEDIR ${PROJECT_SOURCE_DIR})
-    endif()
+    set(COVERAGE_FOLDER "${PROJECT_BINARY_DIR}/coverage")
 
-    # Collect excludes (CMake 3.4+: Also compute absolute paths)
-    set(LCOV_EXCLUDES "")
-    foreach(EXCLUDE ${Coverage_EXCLUDE} ${COVERAGE_EXCLUDES}
-            ${COVERAGE_LCOV_EXCLUDES})
-        if(CMAKE_VERSION VERSION_GREATER 3.4)
-            get_filename_component(
-                    EXCLUDE
-                    ${EXCLUDE}
-                    ABSOLUTE
-                    BASE_DIR
-                    ${BASEDIR})
-        endif()
-        list(APPEND LCOV_EXCLUDES "${EXCLUDE}")
+    # The library is header-only: a header which isn't included by any test would be missing in the report.
+    # This source file includes all headers, so untested headers are reported with 0 %.
+    file(GLOB_RECURSE LIBRARY_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/TimedActionLib/*.hpp")
+    list(FILTER LIBRARY_HEADERS EXCLUDE REGEX "/tests/")
+
+    set(BASELINE_CONTENT "")
+    foreach(HEADER IN LISTS LIBRARY_HEADERS)
+        string(APPEND BASELINE_CONTENT "#include \"${HEADER}\"\n")
     endforeach()
-    list(REMOVE_DUPLICATES LCOV_EXCLUDES)
 
-    # Conditional arguments
-    if(CPPFILT_PATH AND NOT ${Coverage_NO_DEMANGLE})
-        set(GENHTML_EXTRA_ARGS "--demangle-cpp")
-    endif()
+    set(BASELINE_SOURCE "${COVERAGE_FOLDER}/CoverageBaseline.cpp")
+    file(CONFIGURE OUTPUT "${BASELINE_SOURCE}" CONTENT "${BASELINE_CONTENT}" @ONLY)
 
-    # Setup target
-    add_custom_target(
-            ${Coverage_NAME}
-            # Cleanup lcov
-            COMMAND ${LCOV_PATH} ${Coverage_LCOV_ARGS} --gcov-tool ${GCOV_PATH}
-            -directory . -b ${BASEDIR} --zerocounters
-            # Create baseline to make sure untouched files show up in the report
-            COMMAND ${LCOV_PATH} ${Coverage_LCOV_ARGS} --gcov-tool ${GCOV_PATH} -c
-            -i -d . -b ${BASEDIR} -o ${Coverage_NAME}.base
-            # Run tests
-            COMMAND ${Coverage_EXECUTABLE} ${Coverage_EXECUTABLE_ARGS}
-            # Capturing lcov counters and generating report
-            COMMAND
-            ${LCOV_PATH} ${Coverage_LCOV_ARGS} --gcov-tool ${GCOV_PATH}
-            --directory . -b ${BASEDIR} --capture --output-file
-            ${Coverage_NAME}.capture
-            # add baseline counters
-            COMMAND
-            ${LCOV_PATH} ${Coverage_LCOV_ARGS} --gcov-tool ${GCOV_PATH} -a
-            ${Coverage_NAME}.base -a ${Coverage_NAME}.capture --output-file
-            ${Coverage_NAME}.total
-            # filter collected data to final coverage report
-            COMMAND
-            ${LCOV_PATH} ${Coverage_LCOV_ARGS} --gcov-tool ${GCOV_PATH} --remove
-            ${Coverage_NAME}.total ${LCOV_EXCLUDES} --output-file
-            ${Coverage_NAME}.info
-            # Generate HTML output
-            COMMAND ${GENHTML_PATH} ${GENHTML_EXTRA_ARGS} ${Coverage_GENHTML_ARGS}
-            -o ${Coverage_NAME} ${Coverage_NAME}.info
-            # Set output files as GENERATED (will be removed on 'make clean')
-            BYPRODUCTS ${Coverage_NAME}.base
-            ${Coverage_NAME}.capture
-            ${Coverage_NAME}.total
-            ${Coverage_NAME}.info
-            ${Coverage_NAME} # report directory
-            WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
-            DEPENDS ${Coverage_DEPENDENCIES}
-            VERBATIM # Protect arguments to commands
-    )
+    # All tests in a single executable: llvm-cov can't merge the same header functions of multiple executables,
+    # if they are unused in one of them ("functions have mismatched data").
+    file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/*.cpp")
+    add_executable(CoverageTests EXCLUDE_FROM_ALL ${TEST_SOURCES} "${BASELINE_SOURCE}")
+    target_link_libraries(CoverageTests PRIVATE TimedActionLib gtest gtest_main)
+    target_compile_options(CoverageTests PRIVATE -O0 -g -fprofile-instr-generate -fcoverage-mapping)
+    target_link_options(CoverageTests PRIVATE -fprofile-instr-generate)
 
-    # Show where to find the lcov info report
-    add_custom_command(
-            TARGET ${Coverage_NAME}
-            POST_BUILD
-            COMMAND ;)
+    set(RAW_PROFILE "${COVERAGE_FOLDER}/coverage.profraw")
+    set(PROFILE_DATA "${COVERAGE_FOLDER}/coverage.profdata")
+    # Only the library, without the tests, Google Test and the generated baseline
+    set(COVERAGE_ARGUMENTS
+            "$<TARGET_FILE:CoverageTests>"
+            "-instr-profile=${PROFILE_DATA}"
+            -sources "${PROJECT_SOURCE_DIR}/TimedActionLib")
 
-    # Show info where to find the report
-    add_custom_command(
-            TARGET ${Coverage_NAME}
-            POST_BUILD
-            COMMAND ;)
-endfunction()
-
-function(append_coverage_compiler_flags)
-    set(CMAKE_C_FLAGS
-            "${CMAKE_C_FLAGS} ${COVERAGE_COMPILER_FLAGS}"
-            PARENT_SCOPE)
-    set(CMAKE_CXX_FLAGS
-            "${CMAKE_CXX_FLAGS} ${COVERAGE_COMPILER_FLAGS}"
-            PARENT_SCOPE)
-    message(
-            STATUS
-            "Appending code coverage compiler flags: ${COVERAGE_COMPILER_FLAGS}"
-    )
+    add_custom_target(coverage
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${RAW_PROFILE}" "${COVERAGE_FOLDER}/html"
+            COMMAND ${CMAKE_COMMAND} -E env "LLVM_PROFILE_FILE=${RAW_PROFILE}" $<TARGET_FILE:CoverageTests> --gtest_brief=1
+            COMMAND ${LLVM_PROFDATA_EXECUTABLE} merge -sparse "${RAW_PROFILE}" -o "${PROFILE_DATA}"
+            COMMAND ${LLVM_COV_EXECUTABLE} show -format=html "-output-dir=${COVERAGE_FOLDER}/html"
+                    ${COVERAGE_ARGUMENTS}
+            COMMAND ${LLVM_COV_EXECUTABLE} report ${COVERAGE_ARGUMENTS}
+            COMMAND ${CMAKE_COMMAND} -E echo "HTML report: ${COVERAGE_FOLDER}/html/index.html"
+            WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
+            DEPENDS CoverageTests
+            COMMENT "Run all tests and measure the code coverage"
+            VERBATIM)
 endfunction()

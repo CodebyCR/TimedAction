@@ -4,19 +4,24 @@
 
 #pragma once
 
+#include <chrono>
+#include <cstddef>
 #include <ctime>
 #include <iostream>
-#include <sstream>
-#include <chrono>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
 
+#include "../Interfaces/I_ExecutionTimer.hpp"
+#include "../Utilities/StringUtils.hpp"
 #include "CronCapsule.hpp"
 #include "CronPart.hpp"
-#include "CronRegex.hpp"
-#include "Sort.hpp"
+#include "LocalTime.hpp"
 #include "WeekdayPart.hpp"
 #include "YearPart.hpp"
-#include "ExecutionTimeGenerator.hpp"
-#include "../Interfaces/I_ExecutionTimer.hpp"
 
 
 /**
@@ -31,8 +36,16 @@
  *                    .month = "*\/2",
  *                    .weekday = "*",
  *                    .year = "2023-2024"});
+ *
+ * The format is described on the wiki page 'Cron'.
+ * <br/>
+ * A time matches if <b>all</b> parts match, this includes the day of the month <b>and</b> the weekday.
  */
-class Cron : public I_ExecutionTimer{
+class Cron : public I_ExecutionTimer {
+public:
+    /// The count of execution times which are generated at once.
+    static constexpr std::size_t EXECUTION_TIME_BATCH_SIZE = 10;
+
 private:
     CronPart seconds;
     CronPart minutes;
@@ -42,210 +55,387 @@ private:
     WeekdayPart daysOfWeek;
     YearPart years;
 
-    ExecutionTimeGenerator generator;
-    std::vector<std::tm> execution_times;
-
-    auto processCronParts(std::vector<std::string>& cronParts) -> void {
-        if(!CronRegex::isValidCron(cronParts)) {
-            throw std::invalid_argument("Invalid cron string");
-        }
-
-        if(cronParts.size() != 7) {
-            throw std::invalid_argument("Cron string has to have 6 parts");
-        }
-
-        this->seconds       = CronPart("second",    cronParts[0]);
-        this->minutes       = CronPart("minute",    cronParts[1]);
-        this->hours         = CronPart("hour",      cronParts[2]);
-        this->daysOfMonth   = CronPart("day",       cronParts[3]);
-        this->months        = CronPart("month",     cronParts[4]);
-        this->daysOfWeek    = WeekdayPart(          cronParts[5]);
-        this->years         = YearPart(             cronParts[6]);
-    }
+    std::vector<std::chrono::local_seconds> execution_times;
 
     /// Constructor processing <br/>
     /// For outsourcing the constructor logic of the different constructors
-    auto constructor_processing(std::vector<std::string>& cronParts) -> void {
-        //std::cout << "-1-" << std::endl;
-        if(!CronRegex::isValidCron(cronParts)) {
-            throw std::invalid_argument("Invalid cron string");
-        }
-        //std::cout << "-2-" << std::endl;
-        if(cronParts.size() != 7) {
-            throw std::invalid_argument("Cron string has to have 6 parts");
-        }
-        //std::cout << "-3-" << std::endl;
-        processCronParts(cronParts);
-        std::cout << "-4-" << std::endl;
-
-        generator = ExecutionTimeGenerator::generate_from(
-                seconds.getTimes(),
-                minutes.getTimes(),
-                hours.getTimes(),
-                daysOfMonth.getTimes(),
-                months.getTimes(),
-                years.getTimes(),
-
-                daysOfWeek.getContainedWeekdays());
-
-
-        execution_times = generator();
-
-        if(execution_times.empty()) {
-            std::cout << "WARNING -> out of date Job." << std::endl;
-        }
-        else {
-            Sort::by_next_reached_time(execution_times);
+    auto constructor_processing(std::vector<std::string> cron_parts) -> void {
+        if(cron_parts.size() == 6) {
+            /// without seconds
+            cron_parts.emplace(cron_parts.begin(), "0");
         }
 
+        if(cron_parts.size() != 7) {
+            throw std::invalid_argument("A cron expression has to have 6 or 7 parts, but has " +
+                                        std::to_string(cron_parts.size()) + '.');
+        }
+
+        this->seconds = CronPart("second", cron_parts[0]);
+        this->minutes = CronPart("minute", cron_parts[1]);
+        this->hours = CronPart("hour", cron_parts[2]);
+        this->daysOfMonth = CronPart("day", cron_parts[3]);
+        this->months = CronPart("month", cron_parts[4]);
+        this->daysOfWeek = WeekdayPart(cron_parts[5]);
+        this->years = YearPart(cron_parts[6]);
+
+        this->execution_times = get_execution_times_after(LocalTime::now());
+    }
+
+    /// The date and time fields, which <code>next_execution_after</code> walks through.
+    struct SearchPosition {
+        int year = 0;
+        int month = 1;
+        int day = 1;
+        int hour = 0;
+        int minute = 0;
+        int second = 0;
+
+        [[nodiscard]]
+        static auto from(std::chrono::local_seconds const& time_point) -> SearchPosition {
+            const auto day_point = std::chrono::floor<std::chrono::days>(time_point);
+            const auto date = std::chrono::year_month_day{day_point};
+            const auto time_of_day = std::chrono::hh_mm_ss{time_point - day_point};
+
+            return {.year = static_cast<int>(date.year()),
+                    .month = static_cast<int>(static_cast<unsigned>(date.month())),
+                    .day = static_cast<int>(static_cast<unsigned>(date.day())),
+                    .hour = static_cast<int>(time_of_day.hours().count()),
+                    .minute = static_cast<int>(time_of_day.minutes().count()),
+                    .second = static_cast<int>(time_of_day.seconds().count())};
+        }
+
+        [[nodiscard]]
+        auto to_local_seconds() const -> std::chrono::local_seconds {
+            const auto date = std::chrono::year{year} /
+                              std::chrono::month{static_cast<unsigned>(month)} /
+                              std::chrono::day{static_cast<unsigned>(day)};
+
+            return std::chrono::local_days{date} +
+                   std::chrono::hours{hour} +
+                   std::chrono::minutes{minute} +
+                   std::chrono::seconds{second};
+        }
+
+        auto restart_month() -> void {
+            month = 1;
+            restart_day();
+        }
+
+        auto restart_day() -> void {
+            day = 1;
+            restart_hour();
+        }
+
+        auto restart_hour() -> void {
+            hour = 0;
+            restart_minute();
+        }
+
+        auto restart_minute() -> void {
+            minute = 0;
+            restart_second();
+        }
+
+        auto restart_second() -> void {
+            second = 0;
+        }
+    };
+
+    /// Returns the first day of the given month, which is equal to or after the given day
+    /// and matches the day of the month and the weekday part.
+    [[nodiscard]]
+    auto next_day(int const year, int const month, int const from_day) const -> std::optional<int> {
+        const auto year_month = std::chrono::year{year} / std::chrono::month{static_cast<unsigned>(month)};
+        const auto last_day = static_cast<int>(static_cast<unsigned>((year_month / std::chrono::last).day()));
+
+        for(auto day = from_day; day <= last_day; ++day) {
+            const auto date = std::chrono::local_days{year_month / std::chrono::day{static_cast<unsigned>(day)}};
+            const auto weekday = static_cast<int>(std::chrono::weekday{date}.c_encoding());
+
+            if(daysOfMonth.contains(day) && daysOfWeek.contains(weekday)) {
+                return day;
+            }
+        }
+
+        return std::nullopt;
     }
 
 
 public:
     Cron() = delete;
 
-    virtual ~Cron() = default;
+    ~Cron() override = default;
 
-    explicit Cron(const CronCapsule& capsule) {
+    explicit Cron(CronCapsule const& capsule) {
         const auto& [second, minute, hour, dayOfMonth, month, weekday, year] = capsule;
 
-        std::vector<std::string> cronParts = {
-                second, minute, hour, dayOfMonth, month, weekday, year};
-
-        constructor_processing(cronParts);
-
-        std::cout << "Cron Capsule " << std::endl;
+        constructor_processing({second, minute, hour, dayOfMonth, month, weekday, year});
     }
 
-    explicit Cron(std::string_view cronString) {
-
-        std::cout << "Cron String: " << cronString << std::endl;
-        if(cronString.empty()) {
+    explicit Cron(std::string_view const cron_string) {
+        const auto trimmed_cron_string = StringUtils::trim(cron_string);
+        if(trimmed_cron_string.empty()) {
             throw std::invalid_argument("Cron string can't be empty.");
         }
 
-        if(!cronString.contains(' ')) {
-            throw std::invalid_argument("Wrong cron string format exception.");
-        }
+        constructor_processing(StringUtils::split_by(trimmed_cron_string, ' '));
+    }
 
-        auto cronParts = StringUtils::split_by(cronString, ' ');
-
-        constructor_processing(cronParts);
-     }
-
-    friend std::ostream& operator<<(std::ostream& os, Cron& cron) {
-        if(bool has_execution_time = cron.execution_times.empty();
-                has_execution_time) {
-            os << "No execution times contained. -> out-of-date expression";
-        }
-        else {
-            auto first_execution = cron.get_execution_times().at(0);
-            std::time_t time = std::mktime(&first_execution);
-            auto pretty_time = std::ctime(&time);
-            os << pretty_time;
-        }
-
+    /// Writes the cron expression, like <code>0 30 *\/2 15 *\/2 * 2023-2024</code>.
+    friend auto operator<<(std::ostream& os, Cron const& cron) -> std::ostream& {
+        os << cron.to_string();
         return os;
     }
 
-    friend std::istream& operator>>(std::istream& is, Cron& cron) {
-        std::string cronString;
-        is >> cronString;
-        cron = Cron(cronString);
+    /// Reads a whole line as cron expression.
+    friend auto operator>>(std::istream& is, Cron& cron) -> std::istream& {
+        auto cron_string = std::string();
+        if(std::getline(is, cron_string)) {
+            cron = Cron(cron_string);
+        }
         return is;
     }
 
-    friend bool operator<( Cron& lhs, Cron& rhs) {
-        auto lhs_first_execution = lhs.get_execution_times().at(0);
-        auto rhs_first_execution = rhs.get_execution_times().at(0);
-        return std::mktime(&lhs_first_execution) < std::mktime(&rhs_first_execution);
+    /// Two crons are equal if their <b>next</b> execution times are equal.
+    friend auto operator==(Cron const& lhs, Cron const& rhs) -> bool {
+        return lhs.next_execution() == rhs.next_execution();
     }
 
-    friend bool operator>(Cron& lhs, Cron& rhs) {
-        auto lhs_first_execution = lhs.get_execution_times().at(0);
-        auto rhs_first_execution = rhs.get_execution_times().at(0);
-        return std::mktime(&lhs_first_execution) > std::mktime(&rhs_first_execution);
+    /// Smaller means the next execution time is sooner.
+    /// <br/>
+    /// A cron without upcoming execution times is greater than every other cron.
+    friend auto operator<(Cron const& lhs, Cron const& rhs) -> bool {
+        const auto lhs_next = lhs.next_execution();
+        const auto rhs_next = rhs.next_execution();
+
+        if(!lhs_next || !rhs_next) {
+            return lhs_next.has_value() && !rhs_next.has_value();
+        }
+        return *lhs_next < *rhs_next;
     }
 
-    friend auto operator""_cron(const char* str, std::size_t size) -> Cron {
-        return Cron(std::string(str, size));
+    friend auto operator>(Cron const& lhs, Cron const& rhs) -> bool {
+        return rhs < lhs;
     }
 
-    [[nodiscard]] auto getSecondTimes()  {
-        return this->seconds.getTimes();
-    }
-
-    [[nodiscard]] auto getMinuteTimes()  {
-        return this->minutes.getTimes();
+    /// The cron expression with all 7 parts.
+    [[nodiscard]]
+    auto to_string() const -> std::string {
+        return seconds.get_raw_value() + ' ' +
+               minutes.get_raw_value() + ' ' +
+               hours.get_raw_value() + ' ' +
+               daysOfMonth.get_raw_value() + ' ' +
+               months.get_raw_value() + ' ' +
+               daysOfWeek.get_raw_value() + ' ' +
+               years.get_raw_value();
     }
 
     [[nodiscard]]
-    auto getHourTimes()  {
-        return this->hours.getTimes();
+    auto getSecondTimes() const -> std::vector<int> const& {
+        return this->seconds.get_values();
     }
 
     [[nodiscard]]
-    auto getDayOfMonthTimes()  {
-        return this->daysOfMonth.getTimes();
+    auto getMinuteTimes() const -> std::vector<int> const& {
+        return this->minutes.get_values();
     }
 
     [[nodiscard]]
-    auto getMonthTimes()  {
-        return this->months.getTimes();
+    auto getHourTimes() const -> std::vector<int> const& {
+        return this->hours.get_values();
     }
 
     [[nodiscard]]
-    auto getWeekDayTimes() const {
+    auto getDayOfMonthTimes() const -> std::vector<int> const& {
+        return this->daysOfMonth.get_values();
+    }
+
+    [[nodiscard]]
+    auto getMonthTimes() const -> std::vector<int> const& {
+        return this->months.get_values();
+    }
+
+    [[nodiscard]]
+    auto getWeekDayTimes() const -> std::vector<int> const& {
         return this->daysOfWeek.getContainedWeekdays();
     }
 
     [[nodiscard]]
-    auto getYearTimes() {
-        return this->years.getTimes();
+    auto getYearTimes() const -> std::vector<int> const& {
+        return this->years.get_values();
     }
 
+    /// Returns the first time point <b>after</b> the given one, which matches this cron expression,
+    /// or <code>std::nullopt</code> if there is none (the expression is out of date).
+    [[nodiscard]]
+    auto next_execution_after(std::chrono::local_seconds const& time_point) const
+            -> std::optional<std::chrono::local_seconds> {
+        auto current = SearchPosition::from(time_point + std::chrono::seconds{1});
 
+        /// Each step searches the next matching value of a part.
+        /// If a part changes, all smaller parts restart at their minimum.
+        /// If a part has no further value, the next bigger part is increased.
+        while(true) {
+            const auto next_year = years.next(current.year);
+            if(!next_year) {
+                return std::nullopt;
+            }
+            if(*next_year != current.year) {
+                current.year = *next_year;
+                current.restart_month();
+            }
+
+            const auto next_month = months.next(current.month);
+            if(!next_month) {
+                ++current.year;
+                current.restart_month();
+                continue;
+            }
+            if(*next_month != current.month) {
+                current.month = *next_month;
+                current.restart_day();
+            }
+
+            const auto next_matching_day = next_day(current.year, current.month, current.day);
+            if(!next_matching_day) {
+                ++current.month;
+                current.restart_day();
+                continue;
+            }
+            if(*next_matching_day != current.day) {
+                current.day = *next_matching_day;
+                current.restart_hour();
+            }
+
+            const auto next_hour = hours.next(current.hour);
+            if(!next_hour) {
+                ++current.day;
+                current.restart_hour();
+                continue;
+            }
+            if(*next_hour != current.hour) {
+                current.hour = *next_hour;
+                current.restart_minute();
+            }
+
+            const auto next_minute = minutes.next(current.minute);
+            if(!next_minute) {
+                ++current.hour;
+                current.restart_minute();
+                continue;
+            }
+            if(*next_minute != current.minute) {
+                current.minute = *next_minute;
+                current.restart_second();
+            }
+
+            const auto next_second = seconds.next(current.second);
+            if(!next_second) {
+                ++current.minute;
+                current.restart_second();
+                continue;
+            }
+            current.second = *next_second;
+
+            return current.to_local_seconds();
+        }
+    }
+
+    /// Returns up to <code>count</code> execution times <b>after</b> the given time point.
+    [[nodiscard]]
+    auto get_execution_times_after(std::chrono::local_seconds time_point,
+                                   std::size_t const count = EXECUTION_TIME_BATCH_SIZE) const
+            -> std::vector<std::chrono::local_seconds> {
+        auto result = std::vector<std::chrono::local_seconds>();
+        result.reserve(count);
+
+        while(result.size() < count) {
+            const auto next = next_execution_after(time_point);
+            if(!next) {
+                break;
+            }
+            result.push_back(*next);
+            time_point = *next;
+        }
+
+        return result;
+    }
+
+    /// The next execution time of the current batch.
+    [[nodiscard]]
+    auto next_execution() const -> std::optional<std::chrono::local_seconds> {
+        if(execution_times.empty()) {
+            return std::nullopt;
+        }
+        return execution_times.front();
+    }
+
+    /// The current batch of (up to 10) execution times, sorted ascending.
     [[nodiscard]]
     auto get_execution_times() -> std::vector<std::tm> override {
-        return execution_times;
+        auto result = std::vector<std::tm>();
+        result.reserve(execution_times.size());
+
+        for(auto const& execution_time: execution_times) {
+            result.push_back(LocalTime::to_tm(execution_time));
+        }
+
+        return result;
     }
 
-    auto resume_execution_times() -> Cron {
-        execution_times = generator();
-        Sort::by_next_reached_time(execution_times);
+    /// Replaces the current batch by the next (up to 10) execution times,
+    /// which follow the last execution time of the current batch.
+    /// <br/>
+    /// If the current batch is empty, the next execution times after now are loaded.
+    auto resume_execution_times() -> Cron& {
+        const auto start = execution_times.empty()
+                                   ? LocalTime::now()
+                                   : execution_times.back();
+        execution_times = get_execution_times_after(start);
         return *this;
     }
-
 };
 
-namespace CronExpression {
-    // ! TODO: dont works
-    //    std::shared_ptr<Cron> cron;
 
-    constexpr std::string_view every_minute = "*/1 * * * * * *";
+/// Creates a cron out of a string literal.
+/// <br/>
+/// Example: <code>auto cron = "0 30 12 * * MON-FRI *"_cron;</code>
+[[nodiscard]]
+inline auto operator""_cron(const char* str, std::size_t size) -> Cron {
+    return Cron(std::string_view(str, size));
+}
+
+
+namespace CronExpression {
+
+    constexpr std::string_view every_minute = "0 * * * * * *";
+
+    static auto everyMinute() -> std::shared_ptr<Cron> {
+        return std::make_shared<Cron>(every_minute);
+    }
 
     static auto everyFiveMinutes() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("*/5 * * * * * *");
+        return std::make_shared<Cron>("0 */5 * * * * *");
     }
 
     static auto everyTenMinutes() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("*/10 * * * * * *");
+        return std::make_shared<Cron>("0 */10 * * * * *");
     }
 
     static auto everyFifteenMinutes() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("*/15 * * * * * *");
+        return std::make_shared<Cron>("0 */15 * * * * *");
     }
 
     static auto everyThirtyMinutes() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("*/30 * * * * * *");
+        return std::make_shared<Cron>("0 */30 * * * * *");
     }
 
     static auto everyHour() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("0 */1 * * * * *");
+        return std::make_shared<Cron>("0 0 * * * * *");
     }
 
     static auto everyTwoHours() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("0 */2 * * * * *");
+        return std::make_shared<Cron>("0 0 */2 * * * *");
     }
 
     static auto everyDay() -> std::shared_ptr<Cron> {
@@ -257,7 +447,7 @@ namespace CronExpression {
     }
 
     static auto everyWeek() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>("0 0 12 * * Mon *");
+        return std::make_shared<Cron>("0 0 12 * * MON *");
     }
 
     static auto everyMonth() -> std::shared_ptr<Cron> {

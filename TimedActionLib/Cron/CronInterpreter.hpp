@@ -4,42 +4,24 @@
 
 #pragma once
 
-#include <chrono>
+#include "Cron.hpp"
+#include <array>
 #include <ctime>
 #include <iomanip>
 #include <iostream>
-#include "Cron.hpp"
+#include <sstream>
+#include <string_view>
+#include <vector>
 
 
 namespace CronInterpreter {
 
-    auto get_year_dif_in_sec() -> long long {    //Current year as seconds
-        auto currentTime = std::chrono::duration_cast<std::chrono::seconds>(
-                std::chrono::system_clock::now().time_since_epoch());
-        auto yearVal = std::chrono::duration_cast<std::chrono::years>(currentTime);
-        auto currentYear = yearVal.count();
+    static auto get_month_from_index(const int index) -> std::string_view {
+        constexpr auto months = std::array<std::string_view, 12>{
+                "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"};
 
-        // 53 as seconds
-        auto weekDaySeconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::years(53));
-        auto count = weekDaySeconds.count();
-        return count;
-    }
-
-    auto get_month_from_index(const int index) { // put in month part
-        auto months = std::vector {"January",
-                                   "February",
-                                   "March",
-                                   "April",
-                                   "May",
-                                   "June",
-                                   "July",
-                                   "August",
-                                   "September",
-                                   "October",
-                                   "November",
-                                   "December"};
-
-        return months[index];
+        return months.at(index);
     }
 
 
@@ -64,7 +46,7 @@ namespace CronInterpreter {
         return ss.str();
     }
 
-    static auto pretty_print(std::vector<std::tm>& timePoints) {
+    static auto pretty_print(std::vector<std::tm>& timePoints) -> void {
         for(auto& timeStruct: timePoints) {
             std::time_t time = std::mktime(&timeStruct);
             std::cout << std::ctime(&time);
@@ -76,57 +58,23 @@ namespace CronInterpreter {
     /// <br/>
     /// It shows all the extracted values from the cron string,
     /// which are used to calculate the time points
-    static auto each_print(Cron cron) {
-        std::cout << "Second:\n\t" << std::flush;
-        for(auto const& entry: cron.getSecondTimes()) {
-            std::cout << entry.count() << " ";
-        }
-        std::cout << std::endl;
+    static auto each_print(Cron const& cron) -> void {
+        const auto print_values = [](std::string_view title, std::vector<int> const& values) {
+            std::cout << title << ":\n\t";
+            for(auto const& value: values) {
+                std::cout << value << ' ';
+            }
+            std::cout << std::endl;
+        };
 
-        std::cout << "Minute:\n\t" << std::flush;
-        for(auto const& entry: cron.getMinuteTimes()) {
-            auto minute = duration_cast<std::chrono::minutes>(entry);
-            std::cout << minute.count() << ' ';
-        }
+        print_values("Second", cron.getSecondTimes());
+        print_values("Minute", cron.getMinuteTimes());
+        print_values("Hour", cron.getHourTimes());
+        print_values("Day of month", cron.getDayOfMonthTimes());
+        print_values("Month", cron.getMonthTimes());
+        print_values("Year", cron.getYearTimes());
+        print_values("Allowed Weekdays", cron.getWeekDayTimes());
         std::cout << std::endl;
-
-        std::cout << "Hour:\n\t" << std::flush;
-        for(auto const& entry: cron.getHourTimes()) {
-            auto hour = duration_cast<std::chrono::hours>(entry);
-            std::cout << hour.count() << ' ';
-        }
-        std::cout << std::endl;
-
-        std::cout << "Day of month:\n\t" << std::flush;
-        for (auto const &entry: cron.getDayOfMonthTimes()) {
-            auto day = duration_cast<std::chrono::days>(entry);
-            std::cout << day.count() + 1 << ' '; // start at 0 ?
-        }
-        std::cout << std::endl;
-
-        std::cout << "Month:\n\t" << std::flush;
-        for (auto const &entry: cron.getMonthTimes()) {
-            auto day = duration_cast<std::chrono::months>(entry);
-            std::cout << day.count() << ' ';
-        }
-        std::cout << std::endl;
-
-        std::cout << "Year:\n\t" << std::flush;
-        for (auto const &entry: cron.getYearTimes()) {
-            auto day = duration_cast<std::chrono::years>(entry);
-            std::cout << day.count() << ' ';
-        }
-        std::cout << std::endl;
-
-        std::cout << "Allowed Weekdays:\n\t" << std::flush;
-        for (auto const &entry: cron.getWeekDayTimes()) {
-            std::cout << entry << ' ';
-        }
-        std::cout << "\n\n" << std::endl;
     }
-
-
-
-
 
 }    // namespace CronInterpreter

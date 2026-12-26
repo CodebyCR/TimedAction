@@ -1,12 +1,10 @@
-package(default_visibility = ["//visibility:public"])
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
 
 cc_test(
     name = "lib_gtest",
-    srcs = glob(["*.cpp"]) + glob(["**/*.cpp"]),
-    #includes = ["googletest/include"],
-    visibility = ["//visibility:public"],
+    srcs = glob(["**/*.cpp"]),
     deps = [
         "//TimedActionLib",
-        "@com_google_googletest//:gtest_main",
+        "@googletest//:gtest_main",
     ],
 )

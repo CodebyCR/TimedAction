@@ -11,7 +11,6 @@
 #include "TimedActionLib/TimedAction_Types/TimedAction.hpp"
 #include "TimedActionLib/Utilities/Logger.hpp"
 
-#include <codecvt>
 #include <iomanip>
 #include <iostream>
 #include <thread>
@@ -129,8 +128,7 @@ auto test_function() -> void {
 }
 
 auto main() -> int {
-    std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> converter;
-    constexpr auto brand = U"\x1B[31m"
+    constexpr auto brand = "\x1B[31m"
                            "===========================================================================\n"
                            "Timed Action •\x1B[3m since 2022\x1B[0m\x1B[31m •\n"
                            "Version: 0.4.0\n"
@@ -138,7 +136,7 @@ auto main() -> int {
                            "Copyright © 2023. Christoph Rohde\n"
                            "Licence: MIT\n"
                            "===========================================================================\n\x1B[0m";
-    std::cout << converter.to_bytes(brand) << std::endl;
+    std::cout << brand << std::endl;
 
 //    logger_test();
 

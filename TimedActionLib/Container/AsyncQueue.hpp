@@ -33,7 +33,7 @@ public:
     AsyncQueue(const AsyncQueue<T>&) = delete;
 
     // move assignment
-    AsyncQueue& operator=(const AsyncQueue<T>&) = delete;
+    auto operator=(const AsyncQueue<T>&) -> AsyncQueue& = delete;
 
     // move constructor
     AsyncQueue(AsyncQueue<T>&& other) noexcept {

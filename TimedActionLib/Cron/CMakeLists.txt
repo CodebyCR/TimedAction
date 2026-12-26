@@ -1,20 +1,18 @@
 
 
 # Add CronDebugger library
-set(LIBRARY_CRON_DEBUGGER "CronDebugger")
-add_subdirectory(${LIBRARY_CRON_DEBUGGER})
+set(LIBRARY_CRON_DEBUGGER "TimedAction_CronDebugger")
+add_subdirectory("CronDebugger")
 
 
 set(CRON_SOURCES
-    "CronRegex.hpp"
-    "LeapYearUtils.hpp"
+    "LocalTime.hpp"
     "CronPart.hpp"
     "Cron.hpp"
     "CronInterpreter.hpp"
     "CronCapsule.hpp"
     "WeekdayPart.hpp"
-    "YearPart.hpp"
-    "Sort.hpp")
+    "YearPart.hpp")
 
 add_library(${LIBRARY_CRON} INTERFACE ${CRON_SOURCES})
 
@@ -22,4 +20,4 @@ add_library(${LIBRARY_CRON} INTERFACE ${CRON_SOURCES})
 target_include_directories( ${LIBRARY_CRON}
         INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/${LIBRARY_CRON_DEBUGGER})
+        ${CMAKE_CURRENT_SOURCE_DIR}/CronDebugger)

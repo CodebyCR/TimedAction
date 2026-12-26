@@ -1,32 +1,40 @@
-set(UTILITY_LIBRARY "Utilities")
-add_subdirectory(${UTILITY_LIBRARY})
+set(UTILITY_LIBRARY "TimedAction_Utilities")
+add_subdirectory("Utilities")
 
-set(LIBRARY_INTERFACES "Interfaces")
-add_subdirectory(${LIBRARY_INTERFACES})
+set(LIBRARY_INTERFACES "TimedAction_Interfaces")
+add_subdirectory("Interfaces")
 
-set(LIBRARY_EXCEPTION "Exception")
-add_subdirectory(${LIBRARY_EXCEPTION})
+set(LIBRARY_EXCEPTION "TimedAction_Exception")
+add_subdirectory("Exception")
 
-set(LIBRARY_CRON "Cron")
-add_subdirectory(${LIBRARY_CRON})
+set(LIBRARY_CRON "TimedAction_Cron")
+add_subdirectory("Cron")
 
 set(LIBRARY_TIMED_ACTION "TimedAction_Types")
-add_subdirectory(${LIBRARY_TIMED_ACTION})
+add_subdirectory("TimedAction_Types")
 
-set(LIBRARY_CONTAINER "Container")
-add_subdirectory(${LIBRARY_CONTAINER})
+set(LIBRARY_CONTAINER "TimedAction_Container")
+add_subdirectory("Container")
 
-set(LIBRARY_EXECUTION_TIMER "ExecutionTimer")
-add_subdirectory(${LIBRARY_EXECUTION_TIMER})
+set(LIBRARY_EXECUTION_TIMER "TimedAction_ExecutionTimer")
+add_subdirectory("ExecutionTimer")
 
-set(LIBRARY_SCHEDULER "Scheduler")
-add_subdirectory(${LIBRARY_SCHEDULER})
+set(LIBRARY_SCHEDULER "TimedAction_Scheduler")
+add_subdirectory("Scheduler")
 
-set(LIBRARY_NOTIFICATION "Notification")
-add_subdirectory(${LIBRARY_NOTIFICATION})
+set(LIBRARY_NOTIFICATION "TimedAction_Notification")
+add_subdirectory("Notification")
 
 set(TIMED_ACTION_LIBS "TimedActionLib")
-add_library(${TIMED_ACTION_LIBS} INTERFACE "" )
+add_library(${TIMED_ACTION_LIBS} INTERFACE)
+add_library(TimedAction::${TIMED_ACTION_LIBS} ALIAS ${TIMED_ACTION_LIBS})
+
+target_compile_features(${TIMED_ACTION_LIBS} INTERFACE cxx_std_23)
+
+# Allows: #include "TimedActionLib/Cron/Cron.hpp"
+target_include_directories(${TIMED_ACTION_LIBS}
+        INTERFACE
+        ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 target_link_libraries(${TIMED_ACTION_LIBS}
         INTERFACE
@@ -39,6 +47,3 @@ target_link_libraries(${TIMED_ACTION_LIBS}
         ${LIBRARY_SCHEDULER}
         ${LIBRARY_NOTIFICATION}
         )
-
-install(TARGETS ${TIMED_ACTION_LIBS}
-        ARCHIVE DESTINATION lib)

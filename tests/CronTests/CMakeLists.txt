@@ -16,6 +16,7 @@ add_executable(CronTests CronTest.cpp)
 
 # Link your library and Google Test
 target_link_libraries(CronTests PRIVATE TimedActionLib gtest gtest_main)
+timed_action_enable_clang_tidy(CronTests)
 
 # Add a test
 add_test(NAME CronTests COMMAND CronTests)

@@ -4,13 +4,28 @@
 
 #pragma once
 
-#include <iostream>
-#include <string>
-#include <vector>
-#include <ranges>
 #include <algorithm>
+#include <cctype>
+#include <iostream>
+#include <iterator>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace StringUtils {
+
+    /// The functions of <cctype> are only defined for unsigned char values,
+    /// other values (like the bytes of UTF-8 umlauts) crash debug builds on Windows.
+    [[nodiscard]]
+    static auto to_lower(char const character) -> char {
+        return static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+    }
+
+    [[nodiscard]]
+    static auto to_upper(char const character) -> char {
+        return static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
+    }
 
     /// Remove all chars out of the given string where equals the given char.<br/>
     /// Optional with case sensitive comparison, default is case insensitive.
@@ -18,7 +33,7 @@ namespace StringUtils {
     static auto erase(std::string_view str, char character, bool case_sensitive=false) -> std::string {
         std::string result;
         case_sensitive
-        ? std::ranges::copy_if(str, std::back_inserter(result), [&](char c) { return std::tolower(c) != std::tolower(character); })
+        ? std::ranges::copy_if(str, std::back_inserter(result), [&](char c) { return to_lower(c) != to_lower(character); })
         : std::ranges::copy_if(str, std::back_inserter(result), [&](char c) { return c != character; });
 
         return result;
@@ -45,16 +60,20 @@ namespace StringUtils {
     /// Get a substring from the given string,
     /// starting at the given char(included)
     /// and ending at the given char(included).
+    /// Returns an empty string if there is no such substring.
     [[nodiscard]]
     static auto get_substring(std::string_view str, const char start, const char end) -> std::string {
         auto startPos = str.find_first_of(start);
         auto endPos = str.find_last_of(end);
-        return str.substr(startPos, endPos - startPos + 1).data();
+        if(startPos == std::string_view::npos || endPos == std::string_view::npos || endPos < startPos) {
+            return "";
+        }
+        return std::string(str.substr(startPos, endPos - startPos + 1));
     }
 
     static auto split_by(std::string_view str, const char delimiter) -> std::vector<std::string> {
         auto result = std::vector<std::string>();
-        auto start = 0;
+        auto start = std::size_t {0};
         auto end = str.find_first_of(delimiter);
 
         while(end <= std::string::npos) {
@@ -75,7 +94,7 @@ namespace StringUtils {
 
     /// Erase leading and trailing whitespaces & line breaks from the given string.
     [[nodiscard]]
-    auto trim(std::string_view input) -> std::string_view {
+    static auto trim(std::string_view input) -> std::string_view {
 //        auto trimChar = [](char c) { return std::isspace(c); };
 //        auto start = std::ranges::find_if_not(input, trimChar);
 //        auto end = std::ranges::find_if_not(input | std::views::reverse, trimChar).base();
@@ -90,30 +109,30 @@ namespace StringUtils {
     }
 
     /**
-     * returns a string as vector of strings, split by the delimiter characters
+     * Splits the string once by each delimiter, in the given order. The delimiters are part of the result.
+     * Delimiters which aren't contained are skipped.
+     * <br/>
+     * Example: "1-5/2" with the delimiters "-/" -> "1", "-", "5", "/", "2"
      * @param str
      * @param delimiters
      * @return
      */
     [[maybe_unused]]
-    static auto split_by_any_of(std::string& str, std::string_view delimiters) -> std::vector<std::string> {
+    static auto split_by_any_of(std::string_view str, std::string_view delimiters) -> std::vector<std::string> {
         std::vector<std::string> result;
 
         if(str.empty()) {
             return result;
         }
 
-        for(auto delimiter: delimiters) {
-            auto split = split_by(str, delimiter);
-            auto currentDelimiter = std::string(1, delimiter);
-            result.push_back(split.at(0));
-            result.push_back(currentDelimiter);
-
-            if(split.size() > 1) {
-                str = split.at(1);
+        for(const auto delimiter: delimiters) {
+            if(const auto position = str.find(delimiter); position != std::string_view::npos) {
+                result.emplace_back(str.substr(0, position));
+                result.emplace_back(1, delimiter);
+                str.remove_prefix(position + 1);
             }
         }
-        result.push_back(str);
+        result.emplace_back(str);
 
         return result;
     }
@@ -148,6 +167,10 @@ namespace StringUtils {
     [[maybe_unused]] [[nodiscard]]
     static auto replace_sequence(std::string_view str, std::string_view sequence, std::string_view replacement) -> std::string {
         auto result = std::string(str);
+        if(sequence.empty()) {
+            return result;
+        }
+
         auto pos = result.find(sequence);
         while(pos != std::string::npos) {
             result.replace(pos, sequence.length(), replacement);
@@ -158,11 +181,11 @@ namespace StringUtils {
 
     static auto is_number(std::string_view str) -> bool {
         return !str.empty() &&
-               std::ranges::find_if_not(str, [](char c) { return std::isdigit(c); }) == str.end();
+               std::ranges::find_if_not(str, [](char c) { return c >= '0' && c <= '9'; }) == str.end();
     }
 
     static auto to_upper(std::string& str) -> void {
-        std::ranges::transform(str, str.begin(), ::toupper);
+        std::ranges::transform(str, str.begin(), [](char c) { return to_upper(c); });
     }
 
     /// Helper function to count occurrences of a character in a string

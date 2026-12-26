@@ -1,0 +1,9 @@
+module(
+    name = "timed_action",
+    version = "0.4.0",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.31")
+
+# Only needed for the tests, keep the version in sync with tests/CMakeLists.txt.
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1", dev_dependency = True)

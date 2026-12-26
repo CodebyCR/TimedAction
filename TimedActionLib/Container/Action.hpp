@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <../Utilities/Logger.hpp>
+#include "../Utilities/Logger.hpp"
 
 #include <iostream>
 #include <variant>

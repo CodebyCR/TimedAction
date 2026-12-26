@@ -4,7 +4,12 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <iostream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 #include "ConfigJSON.hpp"
 
@@ -29,8 +34,8 @@ namespace ENV {
     public:
         explicit Environment(std::string_view input) : json(input) {}
         Environment(const Environment&) = delete;
-        Environment& operator=(const Environment&) = delete;
-        Environment& operator=(Environment&&) = delete;
+        auto operator=(const Environment&) -> Environment& = delete;
+        auto operator=(Environment&&) -> Environment& = delete;
         ~Environment() = default;
 
         friend auto operator<<(std::ostream& os, Environment& env) -> std::ostream& {
@@ -44,14 +49,19 @@ namespace ENV {
 
         auto lookup(std::string_view map_key, std::string_view sub_key) -> std::optional<std::string> {
             const auto map = json.get_optional_map(map_key);
-            return map
-                    ? std::optional(map.value().at(sub_key.data()))
+            if(!map) {
+                return std::nullopt;
+            }
+
+            const auto entry = map->find(std::string(sub_key));
+            return entry != map->end()
+                    ? std::optional(entry->second)
                     : std::nullopt;
         }
 
         ///// STATIC METHODS /////
 
-        static std::shared_ptr<Environment> getInstance(std::string_view input) {
+        static auto getInstance(std::string_view input) -> std::shared_ptr<Environment> {
             static std::shared_ptr<Environment> instance = std::make_shared<Environment> (input);
             return instance;
         }

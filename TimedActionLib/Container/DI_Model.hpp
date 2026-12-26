@@ -3,7 +3,6 @@
 #include <iostream>
 #include <memory>
 
-[[maybe_unused]]
 template <typename T>
 class DI_Model {
 public:

@@ -1,7 +1,7 @@
 <div align="center">
 <a href="https://github.com/CodebyCR/TimedAction/wiki">Wiki</a> 
 | 
-<a href="QuickStart.md">Quick Start</a>
+<a href="https://github.com/CodebyCR/TimedAction/wiki/Quick-Start">Quick Start</a>
 |
 <a href="examples">Examples</a>
 |
@@ -27,8 +27,57 @@
 
 ## Installation
 
-```bash
-# coming soon...
+TimedAction is a header-only library for Linux, macOS and Windows and needs a compiler with C++23 support,
+like Clang 18 or newer.<br/>
+Choose the build system you prefer, there is no release yet, so both examples use the `main` branch.
+
+### CMake (3.21 or newer)
+
+With [CPM](https://github.com/cpm-cmake/CPM.cmake):
+
+```cmake
+include(cmake/CPM.cmake)
+CPMAddPackage("gh:CodebyCR/TimedAction#main")
+
+target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
+```
+
+Or without any additional tool:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(TimedAction
+        GIT_REPOSITORY https://github.com/CodebyCR/TimedAction.git
+        GIT_TAG main)
+FetchContent_MakeAvailable(TimedAction)
+
+target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
+```
+
+### Bazel (8 or newer, Bzlmod)
+
+```starlark
+# MODULE.bazel
+bazel_dep(name = "timed_action", version = "0.4.0")
+git_override(
+    module_name = "timed_action",
+    remote = "https://github.com/CodebyCR/TimedAction.git",
+    branch = "main",
+)
+```
+
+```starlark
+# BUILD.bazel
+deps = ["@timed_action//TimedActionLib"]
+```
+
+Bazel doesn't inherit the C++ standard, add `build --cxxopt=-std=c++23` to your `.bazelrc`.
+
+### Include
+
+```C++
+#include "TimedActionLib/Cron/Cron.hpp"
+#include "TimedActionLib/Scheduler/Scheduler.hpp"
 ```
 
 ## Framework Targets
