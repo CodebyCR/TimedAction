@@ -49,7 +49,7 @@ namespace StringUtils {
     static auto get_substring(std::string_view str, const char start, const char end) -> std::string {
         auto startPos = str.find_first_of(start);
         auto endPos = str.find_last_of(end);
-        return str.substr(startPos, endPos - startPos + 1).data();
+        return std::string(str.substr(startPos, endPos - startPos + 1));
     }
 
     static auto split_by(std::string_view str, const char delimiter) -> std::vector<std::string> {
@@ -75,7 +75,7 @@ namespace StringUtils {
 
     /// Erase leading and trailing whitespaces & line breaks from the given string.
     [[nodiscard]]
-    auto trim(std::string_view input) -> std::string_view {
+    static auto trim(std::string_view input) -> std::string_view {
 //        auto trimChar = [](char c) { return std::isspace(c); };
 //        auto start = std::ranges::find_if_not(input, trimChar);
 //        auto end = std::ranges::find_if_not(input | std::views::reverse, trimChar).base();

@@ -14,6 +14,7 @@ add_executable(UtilitiesTest "StringUtilsTest.cpp")
 
 # Link your library and Google Test
 target_link_libraries(UtilitiesTest PRIVATE TimedActionLib gtest gtest_main)
+timed_action_enable_clang_tidy(UtilitiesTest)
 
 # Add a test
 add_test(NAME UtilitiesTest COMMAND UtilitiesTest)

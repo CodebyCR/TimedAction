@@ -29,8 +29,8 @@ namespace ENV {
     public:
         explicit Environment(std::string_view input) : json(input) {}
         Environment(const Environment&) = delete;
-        Environment& operator=(const Environment&) = delete;
-        Environment& operator=(Environment&&) = delete;
+        auto operator=(const Environment&) -> Environment& = delete;
+        auto operator=(Environment&&) -> Environment& = delete;
         ~Environment() = default;
 
         friend auto operator<<(std::ostream& os, Environment& env) -> std::ostream& {
@@ -51,7 +51,7 @@ namespace ENV {
 
         ///// STATIC METHODS /////
 
-        static std::shared_ptr<Environment> getInstance(std::string_view input) {
+        static auto getInstance(std::string_view input) -> std::shared_ptr<Environment> {
             static std::shared_ptr<Environment> instance = std::make_shared<Environment> (input);
             return instance;
         }

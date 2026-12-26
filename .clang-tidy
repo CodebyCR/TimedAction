@@ -1,0 +1,79 @@
+# C++ Code Style Christoph Rohde
+#
+# The layout (indentation, braces, spaces) is defined by .clang-format.
+# This file enforces the rules clang-format can't express.
+#
+# Errors (the build fails):
+#   - Trailing return types:          auto name(...) -> Type  (not required for lambdas)
+#                                     Note: clang-tidy doesn't report 'void' functions,
+#                                     write 'auto name() -> void' anyway.
+#   - Braces around every statement body
+#   - 'override' on overridden virtual functions
+#   - nullptr instead of NULL / 0
+#   - No non-inline definitions in headers (header-only library, ODR)
+#   - Names of classes, structs and namespaces in CamelCase,
+#     interface style prefixes like 'I_' or 'DI_' are allowed, macros in UPPER_CASE
+#
+# Warnings (shown, the build continues):
+#   - bugprone-* and performance-*
+
+Checks: >
+  -*,
+  modernize-use-trailing-return-type,
+  modernize-use-override,
+  modernize-use-nullptr,
+  readability-braces-around-statements,
+  readability-identifier-naming,
+  misc-definitions-in-headers,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  -performance-enum-size,
+  -performance-avoid-endl
+
+WarningsAsErrors: >
+  modernize-use-trailing-return-type,
+  modernize-use-override,
+  modernize-use-nullptr,
+  readability-braces-around-statements,
+  readability-identifier-naming,
+  misc-definitions-in-headers
+
+HeaderFilterRegex: '.*/TimedActionLib/.*'
+
+CheckOptions:
+  # Trailing return types for functions, lambdas may omit them: [](auto value) { return value; }
+  - key: modernize-use-trailing-return-type.TransformLambdas
+    value: none
+
+  # Types
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.ClassIgnoredRegexp
+    value: '^[A-Z][A-Za-z]*_[A-Z][A-Za-z]*$'
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructIgnoredRegexp
+    value: '^[A-Z][A-Za-z]*_[A-Z][A-Za-z]*$'
+  - key: readability-identifier-naming.EnumCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypeAliasCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypeAliasIgnoredRegexp
+    value: '^[a-z_]+$'
+  - key: readability-identifier-naming.TemplateParameterCase
+    value: CamelCase
+
+  # Namespaces: CamelCase, short upper case names like 'ENV' are allowed
+  - key: readability-identifier-naming.NamespaceCase
+    value: CamelCase
+  - key: readability-identifier-naming.NamespaceIgnoredRegexp
+    value: '^[A-Z]+$'
+
+  # Macros
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
+
+  # Braces are also required for single line bodies
+  - key: readability-braces-around-statements.ShortStatementLines
+    value: 0

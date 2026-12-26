@@ -6,15 +6,13 @@ add_subdirectory(${LIBRARY_CRON_DEBUGGER})
 
 
 set(CRON_SOURCES
-    "CronRegex.hpp"
-    "LeapYearUtils.hpp"
+    "LocalTime.hpp"
     "CronPart.hpp"
     "Cron.hpp"
     "CronInterpreter.hpp"
     "CronCapsule.hpp"
     "WeekdayPart.hpp"
-    "YearPart.hpp"
-    "Sort.hpp")
+    "YearPart.hpp")
 
 add_library(${LIBRARY_CRON} INTERFACE ${CRON_SOURCES})
 

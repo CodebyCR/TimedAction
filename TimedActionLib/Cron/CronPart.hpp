@@ -5,204 +5,228 @@
 #pragma once
 
 #include "../Utilities/StringUtils.hpp"
-#include "LeapYearUtils.hpp"
-#include <forward_list>
-#include <iostream>
+#include <algorithm>
+#include <functional>
+#include <optional>
+#include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 
+/// <h3>CronPart</h3>
+/// One field of a cron expression, like the minute or the hour field.
+/// <br/>
+/// Supported syntax (see the wiki page 'Cron'):
+/// <ul>
+///     <li><code>*</code> all possible values</li>
+///     <li><code>5</code> a single value</li>
+///     <li><code>2-5</code> a range of values (both included)</li>
+///     <li><code>*\/2</code>, <code>2-30/2</code>, <code>2/10</code> a step of values</li>
+///     <li><code>2,5,7</code> or <code>1-5,7,9</code> a list of all the above</li>
+/// </ul>
+/// The contained values are stored sorted and without duplicates.
+/// <br/>
+/// Invalid values throw a <code>std::invalid_argument</code> which names the field.
 class CronPart {
-private:
-    std::string name;
-    std::forward_list<std::chrono::seconds> times;
-    std::string rawValue;
-
-    bool isNumber;
-    bool isRange;
-    bool isList;
-    bool isWildcard;
-    bool isPeriodic;
-
-    u_long partMultiplier;
-    uint8_t partRange;
-
-
-    /** 1-31 || * || *\/2 || 1,2,3 || 1-5 || 1-5/2 || 1-5,7,9  String */
-    void processValue(const std::string& basicString) {
-        if(isNumber) {
-            numberValue(basicString);
-        }
-
-        if(this->isWildcard) {
-            // *
-            ////            else if (this->name == "hour") {
-            ////                // TODO: Stunden haben eine stunde versatz -> wahrscheinlich wegen der Winterzeit
-            ////                for (int index = 0; index < this->partRange; index++) {
-            ////                    this->times.emplace_front(index  * this->partMultiplier);
-            ////                }
-            ////
-            ////            }
-            //            else
-            //            {
-            /// Range works
-            if(name == "month") {
-                for(int index = 0; index < this->partRange; index++) {
-                    this->times.emplace_front((index) * this->partMultiplier);
-                }
-            }
-            else {
-                for(int index = 0; index < this->partRange; index++) {
-                    this->times.emplace_front((index + 1) * this->partMultiplier);
-                }
-            }
-        }
-
-
-        if(basicString.contains("*") && basicString.length() > 1) {
-            // */2
-            stepValue(basicString);
-        }
-
-        if(this->isRange) {
-            // 1-5
-            rangeValue(basicString);
-        }
-
-        if(this->isList) {
-            // 1,2,3
-            listValue(basicString);
-        }
-
-        if(this->isPeriodic) {
-            // 1-5/2
-            periodValue(basicString);
-        }
-    }
-
-    /**
-     * @return partMultiplier (value of section in seconds) & partRange (max value of section)
-     */
-    [[nodiscard]] auto getPartRangeSize() const -> std::pair<u_long, uint8_t> {
-        if(this->name == "second") {
-            return std::make_pair(1, 60);
-        }
-        if(this->name == "minute") {
-            return std::make_pair(60, 60);
-        }
-        if(this->name == "hour") {
-            return std::make_pair(3'600, 24);
-        }
-        if(this->name == "day") {
-            return std::make_pair(86'400, 31);
-        }
-        if(this->name == "month") {
-            auto monthMultiplier = LeapYearUtils::getDaysInCurrentMonth();
-            //            std::cout << "monthMultiplier: " << monthMultiplier << std::endl;
-
-            // seconds for the specific month in the current year, multiplied by
-            return std::make_pair(86'400 * monthMultiplier, 12);
-        }
-
-
-        std::cout << "CronPart::getPartRangeSize: unknown part name: " << this->name << std::endl;
-        return std::make_pair(1, 0);
-    }
-
-
-    /** processing of step values */
-    auto stepValue(const std::string& basicString) -> void {
-        // */2
-        auto components = StringUtils::split_by(basicString, '/');
-        const auto step = std::stoi(components.at(1));
-
-        for(int i = 0; i < this->partRange; i += step) {
-            this->times.emplace_front(i * this->partMultiplier);
-        }
-    }
-
-    /** processing of list values */
-    auto rangeValue(const std::string& basicString) -> void {
-        std::vector<std::string> range = StringUtils::split_by(basicString, '-');
-        auto min = std::stoi(range.at(0));
-        auto max = std::stoi(range.at(1));
-
-        for(auto i = min; i <= max; ++i) {
-            std::chrono::seconds currentTime(i);
-            this->times.push_front(currentTime);
-        }
-    }
-
-    /** processing of list values */
-    auto listValue(const std::string& basicString) -> void {
-        std::vector<std::string> list = StringUtils::split_by(basicString, ',');
-
-        for(const auto& time: list) {
-            this->times.emplace_front(std::stoi(time));
-        }
-    }
-
-    /** processing of number values */
-    auto numberValue(const std::string& basicString) -> void {
-        // 1
-        int value = std::stoi(basicString);
-
-        if(this->name == "month") {
-            value -= 1;
-        }
-
-        std::chrono::seconds currentTime(value * this->partMultiplier);
-        this->times.emplace_front(currentTime);
-    }
-
-    /** processing of period values */
-    auto periodValue(const std::string& basicString) -> void {
-        // 1-5/2
-        // basicString is periodic
-        std::vector<std::string> periodic = StringUtils::split_by(basicString, '/');
-        std::vector<std::string> range = StringUtils::split_by(periodic.at(0), '-');
-
-        auto min = std::stoi(range.at(0));
-        auto max = std::stoi(range.at(1));
-        auto step = std::stoi(periodic.at(1));
-
-        for(int i = min; i <= max; i += step) {
-            std::chrono::seconds currentTime(i * this->partMultiplier);
-            this->times.emplace_front(currentTime);
-        }
-    }
-
-
 public:
+    /// Translates a non-numeric token (like <code>MON</code>) into a number.
+    /// Returns <code>std::nullopt</code> if the token is unknown.
+    using NameResolver = std::function<std::optional<int>(std::string const& token)>;
+
     CronPart() = default;
 
-    CronPart(std::string name, const std::string& rawValue) : name(std::move(name)), rawValue(rawValue) {
-        this->isNumber = StringUtils::is_number(rawValue);
-        this->isWildcard = rawValue == "*";
-        this->isRange = rawValue.contains("-") && !rawValue.contains('/');
-        this->isList = rawValue.contains(",");
-        this->isPeriodic = rawValue.contains("/") && !rawValue.contains("*");
+    /// Creates the part by its field name: <br/>
+    /// <code>second</code>, <code>minute</code>, <code>hour</code>, <code>day</code> or <code>month</code>.
+    CronPart(std::string const& name, std::string const& raw_value) : CronPart(name, raw_value, get_limits(name).first, get_limits(name).second) {}
 
-        const auto [multiplier, range] = getPartRangeSize();
-        this->partMultiplier = multiplier;
-        this->partRange = range;
-
-        processValue(rawValue);
+    /// Creates the part with explicit limits (both included).
+    CronPart(std::string name,
+             std::string const& raw_value,
+             int const min,
+             int const max,
+             NameResolver resolve_name = {}) : name(std::move(name)),
+                                               rawValue(raw_value),
+                                               min(min),
+                                               max(max),
+                                               resolveName(std::move(resolve_name)) {
+        process();
     }
 
     ~CronPart() = default;
 
-    [[nodiscard]] auto getName() const -> std::string {
+    [[nodiscard]]
+    auto getName() const -> std::string {
         return name;
     }
 
-    struct compare{
-        constexpr auto operator()(const std::chrono::seconds& lhs, const std::chrono::seconds& rhs) -> bool {
-            return lhs < rhs;
-        }
-    };
+    [[nodiscard]]
+    auto get_raw_value() const -> std::string const& {
+        return rawValue;
+    }
 
-    [[nodiscard]] auto getTimes() -> std::forward_list<std::chrono::seconds> {
-        this->times.sort(compare());
-        return times;
+    /// All contained values, sorted ascending.
+    [[nodiscard]]
+    auto get_values() const -> std::vector<int> const& {
+        return values;
+    }
+
+    [[nodiscard]]
+    auto contains(int const value) const -> bool {
+        return std::ranges::binary_search(values, value);
+    }
+
+    /// Returns the smallest contained value that is greater than or equal to the given value,
+    /// or <code>std::nullopt</code> if there is none.
+    [[nodiscard]]
+    auto next(int const value) const -> std::optional<int> {
+        if(const auto position = std::ranges::lower_bound(values, value); position != values.end()) {
+            return *position;
+        }
+        return std::nullopt;
+    }
+
+    /// Replaces each value by the result of the given function and sorts again.
+    /// <br/>
+    /// Used by the weekday part to fold <code>7</code> into <code>0</code> (both mean Sunday).
+    auto transform_values(std::function<int(int)> const& transformation) -> void {
+        std::ranges::transform(values, values.begin(), transformation);
+        normalize();
+    }
+
+private:
+    std::string name;
+    std::string rawValue;
+    int min = 0;
+    int max = 0;
+    NameResolver resolveName;
+    std::vector<int> values;
+
+    /// @return The limits (min, max) of the field with the given name.
+    [[nodiscard]]
+    static auto get_limits(std::string const& name) -> std::pair<int, int> {
+        if(name == "second" || name == "minute") {
+            return {0, 59};
+        }
+        if(name == "hour") {
+            return {0, 23};
+        }
+        if(name == "day") {
+            return {1, 31};
+        }
+        if(name == "month") {
+            return {1, 12};
+        }
+
+        throw std::invalid_argument("Unknown cron part: '" + name + "'.");
+    }
+
+    [[nodiscard]]
+    auto error(std::string const& reason) const -> std::invalid_argument {
+        return std::invalid_argument("Invalid " + name + " '" + rawValue + "': " + reason);
+    }
+
+    /// Converts a single token (number or name) into a value within the limits.
+    [[nodiscard]]
+    auto to_value(std::string const& token) const -> int {
+        auto value = std::optional<int>();
+
+        if(StringUtils::is_number(token) && token.size() <= 4) {
+            value = std::stoi(token);
+        }
+        else if(resolveName) {
+            value = resolveName(token);
+        }
+
+        if(!value) {
+            throw error("'" + token + "' is not a valid value.");
+        }
+
+        if(*value < min || *value > max) {
+            throw error(std::to_string(*value) + " is out of range (" +
+                        std::to_string(min) + '-' + std::to_string(max) + ").");
+        }
+
+        return *value;
+    }
+
+    /// Parses the step of an expression like <code>*\/2</code>.
+    [[nodiscard]]
+    auto to_step(std::string const& token) const -> int {
+        if(!StringUtils::is_number(token) || token.size() > 4 || std::stoi(token) == 0) {
+            throw error("'" + token + "' is not a valid step.");
+        }
+        return std::stoi(token);
+    }
+
+    /// Processes a single list element: <code>*</code>, <code>5</code>, <code>2-5</code> with an optional step.
+    auto process_element(std::string const& element) -> void {
+        const auto step_position = element.find('/');
+        const auto range_part = element.substr(0, step_position);
+        const bool has_step = step_position != std::string::npos;
+        const auto step = has_step ? to_step(element.substr(step_position + 1)) : 1;
+
+        if(range_part.empty()) {
+            throw error("missing value before '/'.");
+        }
+
+        auto first = min;
+        auto last = max;
+
+        if(range_part != "*") {
+            if(const auto dash_position = range_part.find('-', 1); dash_position != std::string::npos) {
+                first = to_value(range_part.substr(0, dash_position));
+                last = to_value(range_part.substr(dash_position + 1));
+                last = wrap_range_end(first, last);
+
+                if(first > last) {
+                    throw error("the range start is greater than the range end.");
+                }
+            }
+            else {
+                first = to_value(range_part);
+                /// '5' means only 5, but '5/10' means 5, 15, 25, ... (like Quartz)
+                last = has_step ? max : first;
+            }
+        }
+
+        for(auto value = first; value <= last; value += step) {
+            values.push_back(value);
+        }
+    }
+
+    /// Weekday ranges like <code>FRI-SUN</code> end on Sunday (0),
+    /// so the end is interpreted as 7 if the field allows it.
+    [[nodiscard]]
+    auto wrap_range_end(int const first, int const last) const -> int {
+        if(last == 0 && first > 0 && max == 7) {
+            return 7;
+        }
+        return last;
+    }
+
+    auto process() -> void {
+        if(rawValue.empty()) {
+            throw error("the value is empty.");
+        }
+
+        if(rawValue.front() == ',' || rawValue.back() == ',' || rawValue.contains(",,")) {
+            throw error("the list contains an empty element.");
+        }
+
+        auto upper_value = rawValue;
+        StringUtils::to_upper(upper_value);
+
+        for(auto const& element: StringUtils::split_by(upper_value, ',')) {
+            process_element(element);
+        }
+
+        normalize();
+    }
+
+    auto normalize() -> void {
+        std::ranges::sort(values);
+        const auto [first, last] = std::ranges::unique(values);
+        values.erase(first, last);
     }
 };

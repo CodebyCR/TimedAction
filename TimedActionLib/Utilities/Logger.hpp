@@ -46,7 +46,7 @@ private:
 
 
 protected:
-    int_type overflow(int_type c) override {
+    auto overflow(int_type c) -> int_type override {
         if (c == '\n') {
             // write the current line to the log file
             m_logfile << m_buffer.str() << std::endl;

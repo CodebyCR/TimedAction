@@ -15,7 +15,7 @@ private:
 public:
     EventQueue() = default;
     EventQueue(const EventQueue&) = delete;
-    EventQueue& operator=(const EventQueue&) = delete;
+    auto operator=(const EventQueue&) -> EventQueue& = delete;
 
     EventQueue(EventQueue&& other) noexcept {
         std::lock_guard<std::mutex> lock(mutex_);
