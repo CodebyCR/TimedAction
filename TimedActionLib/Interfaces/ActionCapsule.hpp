@@ -5,6 +5,7 @@
 #pragma once
 
 #include "I_ExecutionTimer.hpp"
+#include "Priority.hpp"
 #include <functional>
 #include <memory>
 #include <string>
@@ -13,6 +14,7 @@ struct ActionCapsule {
     std::string name;
     std::shared_ptr<I_ExecutionTimer> execution_timer;
     std::function<void(void)> action;
+    Priority priority = Priority::MEDIUM;
 };
 
 
@@ -21,6 +23,7 @@ struct ActionCapsule {
 ///     .name = "action",
 ///     .execution_timer = CronExpression::everyMinute(),
 ///     .action = []() -> void {
-///         std::cout << "action" << std::endl;
-///     }
+///         Console::print_line("action");
+///     },
+///     .priority = Priority::HIGH
 /// };

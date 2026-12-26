@@ -241,18 +241,104 @@ TEST(ScheduledActionTest, PARALLEL_EXECUTIONS) {
     EXPECT_FALSE(action.is_running());
 }
 
-TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_PARALLEL_EXECUTIONS) {
+TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_RUNNING_EXECUTIONS) {
+    std::atomic<int> started = 0;
     std::atomic<int> finished = 0;
     {
         auto action = ScheduledAction("job", nullptr, [&] {
+            ++started;
             std::this_thread::sleep_for(milliseconds(20));
             ++finished;
         }, true);
-        for(int index = 0; index < 5; ++index) {
-            action.start();
-        }
+        action.start();
+        action.start();
+        EXPECT_TRUE(wait_for([&] { return started > 0; }));
     }
-    EXPECT_EQ(finished, 5);
+    EXPECT_EQ(finished, started);
+}
+
+/// A pool with a single thread, which is blocked until <code>release</code> is called.
+class BusyPoolTest : public ::testing::Test {
+protected:
+    std::atomic<bool> is_released = false;
+    std::atomic<int> count = 0;
+    std::shared_ptr<ThreadPool> pool = std::make_shared<ThreadPool>(1);
+
+    auto SetUp() -> void override {
+        std::atomic<bool> is_blocked = false;
+        pool->submit([&] {
+            is_blocked = true;
+            while(!is_released) {
+                std::this_thread::yield();
+            }
+        });
+        ASSERT_TRUE(wait_for([&] { return is_blocked.load(); }));
+    }
+
+    auto TearDown() -> void override {
+        release();
+    }
+
+    auto release() -> void {
+        is_released = true;
+    }
+
+    /// Waits until all tasks which are already submitted are finished.
+    auto finish_all() -> void {
+        release();
+        std::atomic<bool> is_finished = false;
+        pool->submit([&] { is_finished = true; }, Priority::BACKGROUND);
+        ASSERT_TRUE(wait_for([&] { return is_finished.load(); }));
+    }
+
+    [[nodiscard]]
+    auto create_job(bool const allow_parallel_executions = false) -> std::shared_ptr<ScheduledAction> {
+        return std::make_shared<ScheduledAction>("job", every(milliseconds(1)), [this] { ++count; },
+                                                 allow_parallel_executions, Priority::MEDIUM, pool);
+    }
+};
+
+TEST_F(BusyPoolTest, WAITING_EXECUTIONS_ARE_LIMITED) {
+    const auto job = create_job();
+    const auto parallel_job = create_job(true);
+    for(int index = 0; index < 10; ++index) {
+        job->start();
+        parallel_job->start();
+    }
+    EXPECT_TRUE(job->is_running());
+    EXPECT_EQ(pool->get_waiting_tasks(), 2);
+
+    release();
+    job->stop();
+    parallel_job->stop();
+    EXPECT_EQ(count, 2);
+}
+
+TEST_F(BusyPoolTest, DISCARD) {
+    const auto job = create_job();
+    job->start();
+    job->discard_waiting();
+    EXPECT_FALSE(job->is_running());
+    job->stop();
+
+    /// Can be started again
+    job->start();
+    finish_all();
+    EXPECT_EQ(count, 1);
+}
+
+TEST_F(BusyPoolTest, DROPPED_JOB_IS_NOT_EXECUTED) {
+    auto job = create_job();
+    TimeTable time_table;
+    ASSERT_TRUE(time_table.add(job));
+    time_table.watch(std::chrono::system_clock::now() + std::chrono::seconds(1));
+    EXPECT_TRUE(job->is_running());
+
+    EXPECT_TRUE(time_table.drop(job));
+    EXPECT_FALSE(job->is_running());
+    job.reset();
+    finish_all();
+    EXPECT_EQ(count, 0);
 }
 
 TEST(ScheduledActionTest, EXCEPTIONS_DO_NOT_END_THE_PROGRAM) {

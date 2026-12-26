@@ -42,7 +42,12 @@ public:
     /// Waits until the current execution is finished.
     virtual auto stop() -> void = 0;
 
-    /// The scheduler keeps a job at least as long as it is running.
+    /// Discards executions which are already started, but still waiting for a thread.
+    /// <br/>
+    /// Called when the job is dropped or the scheduler is stopped, it must not wait.
+    virtual auto discard_waiting() -> void {}
+
+    /// The scheduler keeps a job at least as long as it is running or waiting for a thread.
     [[nodiscard]]
     virtual auto is_running() const -> bool = 0;
 

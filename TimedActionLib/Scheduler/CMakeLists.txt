@@ -1,6 +1,7 @@
 
 set(SCHEDULER_SOURCES
         "EventQueue.hpp"
+        "ThreadPool.hpp"
         "TimeTable.hpp"
         "Watcher.hpp"
         "Scheduler.hpp")
