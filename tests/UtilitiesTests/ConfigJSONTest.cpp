@@ -111,11 +111,30 @@ TEST_F(ConfigJSONTest, MALFORMED_INPUT) {
             R"({"a": {"b": "c"})",
             R"({"a": "b})",
             R"({: "b"})",
+            R"({"a": "b" "c"})",
+            R"({"a": "b"c})",
+            R"({"a": "\x"})",
+            R"({"a": "\u12"})",
+            R"({"a": "\ud83d"})",
     };
 
     for(auto const& json: malformed_inputs) {
         EXPECT_THROW(static_cast<void>(parse(json)), std::invalid_argument) << json;
     }
+}
+
+TEST_F(ConfigJSONTest, ESCAPE_SEQUENCES) {
+    auto config = parse(R"({"a": {"k": "x\ny\t\/\u00fc\u20ac\ud83d\ude00"}})");
+    const auto expected = StringMap {{"k", "x\ny\t/\xC3\xBC\xE2\x82\xAC\xF0\x9F\x98\x80"}};
+
+    EXPECT_EQ(config.get_optional_map("a"), expected);
+    EXPECT_EQ(parse(config.to_string()).get_optional_map("a"), expected);
+}
+
+TEST_F(ConfigJSONTest, INSERT_INTO_A_STRING) {
+    auto config = parse(R"({"a": "text"})");
+    EXPECT_THROW(config.insert_into_sub_map("a", "k", "v"), std::invalid_argument);
+    EXPECT_EQ(config.to_string(), "{\n    \"a\": \"text\"\n}");
 }
 
 TEST_F(ConfigJSONTest, EMPTY_INPUT) {

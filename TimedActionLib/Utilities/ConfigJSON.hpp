@@ -5,9 +5,10 @@
 #pragma once
 
 #include "StringUtils.hpp"
+#include <charconv>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <iomanip>
 #include <iostream>
 #include <map>
 #include <optional>
@@ -15,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -46,18 +48,18 @@ public:
         json << '{';
 
         for(auto const& [key, value]: this->self) {
-            json << separator << indent << std::quoted(key) << ": ";
+            json << separator << indent << quote(key) << ": ";
             separator = ",\n";
 
             if(std::holds_alternative<std::string>(value)) {
-                json << std::quoted(std::get<std::string>(value));
+                json << quote(std::get<std::string>(value));
                 continue;
             }
 
             auto sub_separator = std::string_view("\n");
             json << '{';
             for(auto const& [key2, value2]: std::get<std::map<std::string, std::string>>(value)) {
-                json << sub_separator << indent << indent << std::quoted(key2) << ": " << std::quoted(value2);
+                json << sub_separator << indent << indent << quote(key2) << ": " << quote(value2);
                 sub_separator = ",\n";
             }
             json << '\n'
@@ -82,6 +84,9 @@ public:
 
     auto insert_into_sub_map(const std::string& key, const std::string& sub_key, const std::string& value) -> void {
         if (self.contains(key)) {
+            if(!std::holds_alternative<std::map<std::string, std::string>>(self.at(key))) {
+                throw std::invalid_argument("'" + key + "' is not an object.");
+            }
             auto& sub_map = std::get<std::map<std::string, std::string>>(self.at(key));
             sub_map[sub_key] = value;
         }
@@ -154,7 +159,73 @@ private:
         return result;
     }
 
-    /// Removes the surrounding quotes and resolves escaped quotes and backslashes.
+    /// Reads the four hex digits of an escape sequence like <code>\\u00fc</code>.
+    [[nodiscard]]
+    static auto parse_code_unit(std::string_view digits) -> unsigned {
+        unsigned code_unit = 0;
+        const auto* const end = digits.data() + digits.size();
+        if(const auto [position, error] = std::from_chars(digits.data(), end, code_unit, 16);
+           digits.size() != 4 || error != std::errc() || position != end) {
+            throw std::invalid_argument("Invalid JSON: '\\u" + std::string(digits) + "' is not a valid character.");
+        }
+        return code_unit;
+    }
+
+    /// Appends the character as UTF-8.
+    static auto append_code_point(std::string& result, unsigned const code_point) -> void {
+        const auto append = [&result](unsigned const byte) { result += static_cast<char>(byte); };
+
+        if(code_point < 0x80U) {
+            append(code_point);
+        }
+        else if(code_point < 0x800U) {
+            append(0xC0U | (code_point >> 6U));
+            append(0x80U | (code_point & 0x3FU));
+        }
+        else if(code_point < 0x10000U) {
+            append(0xE0U | (code_point >> 12U));
+            append(0x80U | ((code_point >> 6U) & 0x3FU));
+            append(0x80U | (code_point & 0x3FU));
+        }
+        else {
+            append(0xF0U | (code_point >> 18U));
+            append(0x80U | ((code_point >> 12U) & 0x3FU));
+            append(0x80U | ((code_point >> 6U) & 0x3FU));
+            append(0x80U | (code_point & 0x3FU));
+        }
+    }
+
+    /// Resolves the escape sequence at the start of the text (behind the backslash)
+    /// and returns its length.
+    static auto unescape(std::string_view text, std::string& result) -> std::size_t {
+        constexpr std::string_view ESCAPED = "\"\\/bfnrt";
+        constexpr std::string_view RESOLVED = "\"\\/\b\f\n\r\t";
+
+        if(const auto index = ESCAPED.find(text.front()); index != std::string_view::npos) {
+            result += RESOLVED.at(index);
+            return 1;
+        }
+
+        if(text.front() != 'u') {
+            throw std::invalid_argument("Invalid JSON: unknown escape sequence '\\" + std::string(1, text.front()) + "'.");
+        }
+
+        const auto first = parse_code_unit(text.substr(1, 4));
+        if(first < 0xD800 || first > 0xDFFF) {
+            append_code_point(result, first);
+            return 5;
+        }
+
+        /// Characters like emojis consist of two parts
+        const auto second = text.substr(5).starts_with("\\u") ? parse_code_unit(text.substr(7, 4)) : 0U;
+        if(first > 0xDBFF || second < 0xDC00 || second > 0xDFFF) {
+            throw std::invalid_argument("Invalid JSON: incomplete character in '" + std::string(text) + "'.");
+        }
+        append_code_point(result, 0x10000U + ((first - 0xD800U) << 10U) + (second - 0xDC00U));
+        return 11;
+    }
+
+    /// Removes the surrounding quotes and resolves the escape sequences.
     [[nodiscard]]
     static auto unquote(std::string_view input) -> std::string {
         const auto trimmed = StringUtils::trim(input);
@@ -163,8 +234,48 @@ private:
         }
 
         std::string result;
-        std::stringstream(std::string(trimmed)) >> std::quoted(result);
-        return result;
+        const auto text = std::string_view(trimmed);
+        for(std::size_t position = 1; position < text.size(); ++position) {
+            if(text[position] == '"') {
+                if(position + 1 != text.size()) {
+                    break;
+                }
+                return result;
+            }
+
+            if(text[position] == '\\' && position + 1 < text.size()) {
+                position += unescape(text.substr(position + 1), result);
+            }
+            else {
+                result += text[position];
+            }
+        }
+
+        throw std::invalid_argument("Invalid JSON: '" + std::string(text) + "' is not a single string.");
+    }
+
+    /// Adds the surrounding quotes and escapes special characters, the counterpart of <code>unquote</code>.
+    [[nodiscard]]
+    static auto quote(std::string_view text) -> std::string {
+        constexpr std::string_view HEX_DIGITS = "0123456789abcdef";
+        std::string result = "\"";
+
+        for(const char character: text) {
+            if(character == '"' || character == '\\') {
+                result += '\\';
+                result += character;
+            }
+            else if(const auto code = static_cast<unsigned char>(character); code < 0x20) {
+                result += "\\u00";
+                result += HEX_DIGITS.at(code >> 4U);
+                result += HEX_DIGITS.at(code & 0xFU);
+            }
+            else {
+                result += character;
+            }
+        }
+
+        return result + '"';
     }
 
     /// parse a key value pair from a string, the value is returned unprocessed

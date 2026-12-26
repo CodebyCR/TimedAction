@@ -32,6 +32,11 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build
 
+      # The Microsoft STL needs a newer Clang than the preinstalled one
+      - name: Update LLVM
+        if: runner.os == 'Windows'
+        run: choco upgrade llvm --yes --no-progress
+
       - name: Configure
         run: >-
           cmake -S . -B build -G Ninja
