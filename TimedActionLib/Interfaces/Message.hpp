@@ -4,17 +4,23 @@
 
 #pragma once
 
-#include <iostream>
+#include <string>
+#include <string_view>
 
 /// ABSTRACT CLASS
 class Message {
 protected:
-    std::string_view name;
-    std::string_view execution_time;
+    std::string name;
+    std::string execution_time;
 
 public:
     explicit Message(std::string_view name, std::string_view execution_time)
         : name(name), execution_time(execution_time) {}
+
+    Message(Message const&) = default;
+    Message(Message&&) = default;
+    auto operator=(Message const&) -> Message& = default;
+    auto operator=(Message&&) -> Message& = default;
 
     virtual ~Message() = default;
 
@@ -24,12 +30,12 @@ public:
 
 
     [[nodiscard]]
-    virtual auto getName() const -> std::string_view {
+    virtual auto getName() const -> std::string const& {
         return name;
     }
 
     [[nodiscard]]
-    auto get_execution_time() const -> std::string_view {
+    auto get_execution_time() const -> std::string const& {
         return execution_time;
     }
 

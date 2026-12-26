@@ -3,26 +3,27 @@
 //
 
 #pragma once
-#include <iostream>
-#include <vector>
-#include <chrono>
-#include "../Interfaces/I_ExecutionTimer.hpp"
 
-class IntervalExecution : public std::chrono::milliseconds, I_ExecutionTimer {
+#include "../Interfaces/I_ExecutionTimer.hpp"
+#include <chrono>
+#include <optional>
+
+/// <h3>IntervalExecution</h3>
+/// Executes a job again and again with the same distance, the first time after one interval.
+/// <br/>
+/// Example: <code>IntervalExecution(std::chrono::milliseconds(500))</code>
+class IntervalExecution : public std::chrono::milliseconds, public I_ExecutionTimer {
 public:
     IntervalExecution() = default;
 
-    IntervalExecution(std::chrono::milliseconds &interval) {
-        this->operator=(interval);
-    }
-
-    IntervalExecution(std::chrono::milliseconds &&interval) {
-        this->operator=(interval);
-    }
+    explicit IntervalExecution(std::chrono::milliseconds const& interval) : std::chrono::milliseconds(interval) {}
 
     [[nodiscard]]
-    auto get_execution_times() -> std::vector<std::tm> override {
-        std::cout << "NOT IMPLEMENTED YET!" << std::endl;
-        return {};
+    auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
+            -> std::optional<std::chrono::system_clock::time_point> override {
+        if(this->count() <= 0) {
+            return std::nullopt;
+        }
+        return time_point + std::chrono::milliseconds(this->count());
     }
 };

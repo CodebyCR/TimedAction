@@ -4,23 +4,25 @@
 
 #pragma once
 
+#include <cstddef>
 #include <deque>
 #include <functional>
-#include <iostream>
 #include <mutex>
 #include <optional>
+#include <utility>
+#include <vector>
 
 
 /////////////////////////////////////////////////
 /// * AsyncQueue * | Author: Christoph Rohde ///
 ///////////////////////////////////////////////
 
+/// All methods are thread safe. The listeners are called without a lock, so they can access the queue.
 template<typename T>
 class AsyncQueue {
-protected:
+private:
     std::deque<T> queue_;
     mutable std::mutex mutex_;
-    int currentSize = 0;
     std::function<void(T)> _subscribe;
     std::function<void(T)> _listen;
     std::function<void(T)> _empty;
@@ -32,84 +34,95 @@ public:
     // copy constructor
     AsyncQueue(const AsyncQueue<T>&) = delete;
 
-    // move assignment
+    // copy assignment
     auto operator=(const AsyncQueue<T>&) -> AsyncQueue& = delete;
 
     // move constructor
     AsyncQueue(AsyncQueue<T>&& other) noexcept {
-        std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(other.mutex_);
         this->queue_ = std::move(other.queue_);
+        this->_subscribe = std::move(other._subscribe);
+        this->_listen = std::move(other._listen);
+        this->_empty = std::move(other._empty);
+        other.queue_.clear();
     }
 
     virtual ~AsyncQueue() = default;
 
-    friend auto operator<=>(const AsyncQueue<T>& lhs, const AsyncQueue<T>& rhs) = default;
-
-    /// iterator
-    auto begin() const -> decltype(queue_.begin()) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        return queue_.begin();
+    /// A copy of the current items, because other threads can change the queue at any time.
+    [[nodiscard]]
+    auto to_vector() const -> std::vector<T> {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return std::vector<T>(queue_.begin(), queue_.end());
     }
 
-    auto end() const -> decltype(queue_.end()) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        return queue_.end();
-    }
-
-    auto size() const -> unsigned long {
-        std::lock_guard<std::mutex> lock(mutex_);
+    [[nodiscard]]
+    auto size() const -> std::size_t {
+        const std::lock_guard<std::mutex> lock(mutex_);
         return queue_.size();
     }
 
 
     auto push(const T& item) -> void {
-        std::lock_guard<std::mutex> lock(mutex_);
-        queue_.push_back(item);
+        std::function<void(T)> listener;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            queue_.push_back(item);
+            listener = _subscribe;
+        }
 
-        currentSize++;
-
-        if(_subscribe) {
-            _subscribe(item);
+        if(listener) {
+            listener(item);
         }
     }
 
     auto pop() -> std::optional<T> {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if(queue_.empty()) {
-            return {};
+        std::optional<T> item;
+        std::function<void(T)> listener;
+        std::function<void(T)> empty_listener;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(queue_.empty()) {
+                return std::nullopt;
+            }
+            item = std::move(queue_.front());
+            queue_.pop_front();
+
+            listener = _listen;
+            if(queue_.empty()) {
+                empty_listener = _empty;
+            }
         }
-        T tmp = queue_.front();
-        queue_.pop_front();
 
-        currentSize--;
-
-        if(currentSize == 0 && _empty) {
-            _empty(tmp);
+        if(empty_listener) {
+            empty_listener(*item);
         }
 
-        if(_listen) {
-            _listen(tmp);
+        if(listener) {
+            listener(*item);
         }
 
-        return tmp;
+        return item;
     }
 
     /// ? use pop without listening instead ?
     auto clear() -> void {
-        while(this->size() > 0) {
-            this->pop();
+        while(this->pop()) {
         }
     }
 
     auto on_listen(std::function<void(T)> listen) -> void {
-        this->_listen = listen;
+        const std::lock_guard<std::mutex> lock(mutex_);
+        this->_listen = std::move(listen);
     }
 
     auto on_subscribe(std::function<void(T)> subscribe) -> void {
-        this->_subscribe = subscribe;
+        const std::lock_guard<std::mutex> lock(mutex_);
+        this->_subscribe = std::move(subscribe);
     }
 
     auto on_empty(std::function<void(T)> empty) -> void {
-        this->_empty = empty;
+        const std::lock_guard<std::mutex> lock(mutex_);
+        this->_empty = std::move(empty);
     }
 };

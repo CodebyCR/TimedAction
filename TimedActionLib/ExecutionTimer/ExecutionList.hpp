@@ -4,29 +4,37 @@
 
 #pragma once
 
-#include <iostream>
-#include <vector>
-#include <chrono>
 #include "../Interfaces/I_ExecutionTimer.hpp"
+#include <chrono>
+#include <ctime>
+#include <initializer_list>
+#include <optional>
+#include <utility>
+#include <vector>
 
-class ExecutionList : public std::vector<std::tm>, I_ExecutionTimer {
+/// <h3>ExecutionList</h3>
+/// A fixed list of execution times (wall clock times), the order doesn't matter.
+class ExecutionList : public std::vector<std::tm>, public I_ExecutionTimer {
 public:
     ExecutionList() = default;
 
-    ExecutionList(std::vector<std::tm> &execution_times) {
-        this->insert(this->begin(), execution_times.begin(), execution_times.end());
-    }
+    explicit ExecutionList(std::vector<std::tm> execution_times) : std::vector<std::tm>(std::move(execution_times)) {}
 
-    ExecutionList(std::vector<std::tm> &&execution_times) {
-        this->insert(this->begin(), execution_times.begin(), execution_times.end());
-    }
-
-    ExecutionList(std::initializer_list<std::tm> execution_times) {
-        this->insert(this->begin(), execution_times.begin(), execution_times.end());
-    }
+    ExecutionList(std::initializer_list<std::tm> execution_times) : std::vector<std::tm>(execution_times) {}
 
     [[nodiscard]]
-    auto get_execution_times() -> std::vector<std::tm> override {
-        return *this;
+    auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
+            -> std::optional<std::chrono::system_clock::time_point> override {
+        auto result = std::optional<std::chrono::system_clock::time_point>();
+
+        for(auto execution_time: *this) {
+            const auto candidate = std::chrono::system_clock::from_time_t(std::mktime(&execution_time));
+
+            if(candidate > time_point && (!result || candidate < *result)) {
+                result = candidate;
+            }
+        }
+
+        return result;
     }
 };

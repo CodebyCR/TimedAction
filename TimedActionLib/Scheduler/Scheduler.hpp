@@ -4,64 +4,92 @@
 
 #pragma once
 
-#include "../Cron/CronInterpreter.hpp"
+#include "../Cron/Cron.hpp"
+#include "../Cron/LocalTime.hpp"
+#include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/I_TimedAction.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
+#include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
-#include "EventQueue.hpp"
-#include "JobManager.hpp"
 #include "TimeTable.hpp"
-#include "WatchableList.hpp"
 #include "Watcher.hpp"
-#include <cmath>
-#include <iostream>
-#include <map>
+#include <chrono>
 #include <memory>
+#include <sstream>
 #include <string>
-#include <vector>
+#include <string_view>
 
 
+/// <h3>Scheduler</h3>
+/// Executes jobs at their execution times.
+/// <br/>
+/// All methods are thread safe and can also be called by the jobs.
+/// <br/>
+/// At the end of the program the scheduler waits until the running jobs are finished.
 class Scheduler {
 public:
-    virtual ~Scheduler() = default;
+    ~Scheduler() = default;
 
     // Singleton
+    [[nodiscard]]
     static auto get_instance() -> std::shared_ptr<Scheduler> {
-        static Scheduler instance;
-        return std::make_shared<Scheduler>(instance);
+        static const std::shared_ptr<Scheduler> instance(new Scheduler());
+        return instance;
     }
 
-    Scheduler(Scheduler const&) = default;
-    void operator=(Scheduler const&) = delete;
+    Scheduler(Scheduler const&) = delete;
+    auto operator=(Scheduler const&) -> Scheduler& = delete;
 
-    auto add(std::shared_ptr<I_TimedAction> const& action) -> void {
-        timeTable_ptr->add(action);
+    /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
+    auto add(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        const bool is_added = timeTable_ptr->add(action);
+        watcher.notify();
+        return is_added;
     }
 
-    auto add(ActionCapsule const& action) -> void {
-        timeTable_ptr->add(std::make_shared<ScheduledAction>(action));
+    /// Adds the job and returns it, so it can be dropped later.
+    /// <br/>
+    /// The Scheduler.json defines whether its executions can run in parallel.
+    /// <br/>
+    /// Returns <code>nullptr</code> if it has no upcoming execution time.
+    auto add(ActionCapsule const& action) -> std::shared_ptr<I_TimedAction> {
+        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions);
+        return this->add(std::shared_ptr<I_TimedAction>(scheduled_action))
+                ? scheduled_action
+                : nullptr;
     }
 
     auto add(std::shared_ptr<Watchable> const& watchable) -> void {
         if(!watchable) {
-            std::cout << "[ WatchableList | ERROR ] -> uninitialised Watchable." << std::endl;
+            Console::print_line("[ Scheduler | ERROR ] -> uninitialised Watchable.");
             return;
         }
 
-        this->watchables.emplace_back(watchable);
+        watcher.add(watchable);
     }
 
-    /// Starts a new independent thread that watches the watchables.
+    /// Removes the job, returns <code>false</code> if it isn't contained.
+    /// <br/>
+    /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
+    /// Call <code>stop()</code> of the job to wait for it.
+    auto drop(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        return timeTable_ptr->drop(action);
+    }
+
+    /// Starts the thread that watches the watchables, does nothing if it is already running.
     auto start() -> void {
-        watcher.isRunning = true;
-        auto watcher_thread = watcher.open_watch_thread(watchables);
-        watcher_thread.detach();
-        std::cout << "[ Scheduler | STARTED ]" << std::endl;
+        if(watcher.start()) {
+            Console::print_line("[ Scheduler | STARTED ]");
+        }
     }
 
+    /// Stops the scheduler, no job will be started afterwards.
+    /// <br/>
+    /// The jobs are kept and running executions aren't interrupted.
     auto stop() -> void {
-        watcher.isRunning = false;
-        std::cout << "[ Scheduler | STOPPED ]" << std::endl;
+        if(watcher.stop()) {
+            Console::print_line("[ Scheduler | STOPPED ]");
+        }
     }
 
     auto restart() -> void {
@@ -71,103 +99,80 @@ public:
 
     [[nodiscard]]
     auto is_running() const -> bool {
-        return watcher.isRunning;
+        return watcher.is_running();
     }
 
     /////////////////////////
 
-    auto get_runtime_info() -> std::string {
-        const auto time_t = std::chrono::system_clock::to_time_t(up_time);
-        const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-        const auto run_time = std::difftime(now, time_t);
-        const auto days = std::floor(run_time / DAY_SECONDS);
-        const auto hours = std::floor((run_time - (days * DAY_SECONDS)) / HOUR_SECONDS);
-        const auto minutes = std::floor((run_time - (days * DAY_SECONDS) - (hours * HOUR_SECONDS)) / MINUTE_SECONDS);
-        const auto seconds = std::floor((run_time - (days * DAY_SECONDS) - (hours * HOUR_SECONDS) - (minutes * MINUTE_SECONDS)));
+    [[nodiscard]]
+    auto get_runtime_info() const -> std::string {
+        const auto now = std::chrono::system_clock::now();
+        const auto run_time = std::chrono::floor<std::chrono::seconds>(std::chrono::steady_clock::now() - start_time);
+        const auto days = std::chrono::floor<std::chrono::days>(run_time);
+        const auto time_of_day = std::chrono::hh_mm_ss{run_time - days};
+        const auto line = std::string(80, '-');
 
-        auto ss = new std::stringstream();
-        *ss << "[ SCHEDULER | RUNTIME INFO ]" << std::endl;
-        *ss << "--------------------------------------------------------------------------------" << std::endl;
-        *ss << "Running since       " << std::ctime(&time_t) << std::endl;
-        *ss << "Current time:       " << std::ctime(&now) << std::endl;
-        *ss << "Run time:           " << days << " days, " << hours << " hours, "
-            << minutes << " minutes and " << seconds << " seconds." << std::endl;
-        *ss << "Scheduler contains  " << watchables.size() << " watchable(s)." << std::endl;
-        *ss << "Time Table has      " << timeTable_ptr->size() << " entries." << std::endl;
-        *ss << "Scheduler is        " << (watcher.isRunning ? "running" : "stopped") << "." << std::endl;
-        *ss << "--------------------------------------------------------------------------------" << std::endl;
+        auto ss = std::stringstream();
+        ss << "[ SCHEDULER | RUNTIME INFO ]\n"
+           << line << '\n'
+           << "Running since       " << LocalTime::to_string(up_time) << '\n'
+           << "Current time:       " << LocalTime::to_string(now) << '\n'
+           << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
+           << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
+           << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
+           << "Time Table has      " << timeTable_ptr->size() << " entries.\n"
+           << "Scheduler is        " << (is_running() ? "running" : "stopped") << ".\n"
+           << line << '\n';
 
-        std::string result = ss->str();
-        delete ss;
-        return result;
+        return ss.str();
     }
 
 protected:
     /// Map Key
     constexpr static std::string_view SCHEDULER = "Scheduler";
+    constexpr static std::string_view TIMED_ACTION = "TimedAction";
 
     /// Configuration attributes
     constexpr static std::string_view ENABLE_BLACKLISTS = "Enable Blacklists";
+    constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
-    std::chrono::system_clock::time_point up_time = {};
+    std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
+    std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
     Dispatcher dispatcher;
     bool enable_blacklists = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(SCHEDULER, ENABLE_BLACKLISTS), true);
-    std::vector<std::shared_ptr<Watchable>> watchables;
-    std::shared_ptr<TimeTable> timeTable_ptr;
+    /// Start a job again, even if its last execution is still running?
+    bool allow_parallel_executions = Dispatcher::to_bool_or_else(
+            dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
+    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>();
+
+    /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
 
-    /// STATIC CONSTANTS
-    static constexpr int DAY_SECONDS = 86'400;
-    static constexpr int HOUR_SECONDS = 3'600;
-    static constexpr int MINUTE_SECONDS = 60;
-
     Scheduler() {
-        up_time = std::chrono::system_clock::now();
-        timeTable_ptr = std::make_shared<TimeTable>();
-        watchables.emplace_back(timeTable_ptr);
         // drop folder support
         timeTable_subscribe_listener();
         timeTable_drop_listener();
-    };
+        watcher.add(timeTable_ptr);
+    }
 
     /// \brief <h3>Time Table subscribe listener</h3>
     /// \details This method is called when a new job is added to the time table.
-    /// \note This listener is <b>only</b> active when the scheduler is running.
     auto timeTable_subscribe_listener() -> void {
-        timeTable_ptr->on_subscribe([this](std::shared_ptr<I_TimedAction> const& job) {
-            std::cout << "[ TimeTable | SUBSCRIBE ] -> '" << job->getName() << "' " << std::endl;
-
-            if(job->get_execution_times().empty()) {
-                std::cout << "[ TimeTable | WARNING ] -> '" << job->getName()
-                          << "' has no execution times." << std::endl;
-
-                timeTable_ptr->drop(job);
-            }
-            else {
-                const auto execution_count = job->get_execution_times().size();
-                const bool is_single_execution = execution_count == 1;
-
-                if(is_single_execution) {
-                    std::cout << "[ TimeTable | INFO ] -> '" << job->getName()
-                              << "' will be executed at " << std::asctime(&job->get_execution_times()[0]) << '.' << std::endl;
-                }
-                else {
-                    std::cout << "[ TimeTable | INFO ] -> '" << job->getName()
-                              << "' will be executed at " << std::asctime(&job->get_execution_times()[0]) << " and "
-                              << execution_count - 1 << " more times." << std::endl;
-                }
-            }
+        /// A raw pointer, a shared one would be a cycle
+        timeTable_ptr->on_subscribe([time_table = timeTable_ptr.get()](std::shared_ptr<I_TimedAction> const& job) {
+            const auto next_execution = time_table->next_execution_of(job);
+            Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->getName() + "'" +
+                                (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
         });
     }
 
     /// \brief <h3>Time Table drop listener</h3>
     /// \details This listener is called when a job is dropped from the timeTable.
-    /// \note This listener is <b>only</b> active when the scheduler is running.
     auto timeTable_drop_listener() -> void {
         timeTable_ptr->on_listen([](std::shared_ptr<I_TimedAction> const& job) {
-            std::cout << "[ TimeTable | DROPPED ] -> '" << job->getName() << "'" << std::endl;
+            Console::print_line("[ TimeTable | DROPPED ] -> '" + job->getName() + "'");
         });
     }
 };

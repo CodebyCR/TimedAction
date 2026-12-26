@@ -6,27 +6,14 @@
 
 #include "../Container/AsyncQueue.hpp"
 #include "../Interfaces/I_TimedAction.hpp"
-#include <iostream>
 
 class EventQueue : public AsyncQueue<I_TimedAction*> {
-private:
-    std::vector<std::tm> executionTimes;
-
 public:
     EventQueue() = default;
     EventQueue(const EventQueue&) = delete;
     auto operator=(const EventQueue&) -> EventQueue& = delete;
-
-    EventQueue(EventQueue&& other) noexcept {
-        std::lock_guard<std::mutex> lock(mutex_);
-        this->queue_ = std::move(other.queue_);
-    }
-
+    EventQueue(EventQueue&& other) noexcept = default;
     ~EventQueue() override = default;
-
-    auto get_execution_times() const -> std::vector<std::tm> {
-        return executionTimes;
-    }
 };
 
 /// Example implementation of the EventQueue

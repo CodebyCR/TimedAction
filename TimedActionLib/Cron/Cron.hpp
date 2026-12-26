@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <ctime>
@@ -158,6 +159,55 @@ private:
         }
 
         return std::nullopt;
+    }
+
+
+    /// Every hour: the clock changes don't matter, so an hour which the clock shows twice is executed twice.
+    [[nodiscard]]
+    auto next_execution_of_every_hour(std::chrono::sys_seconds const& time_point) const -> std::optional<std::chrono::sys_seconds> {
+        const auto utc_offset = LocalTime::get_utc_offset(time_point);
+        const auto next = next_execution_after(LocalTime::from_system_time(time_point));
+        if(!next) {
+            return std::nullopt;
+        }
+        if(const auto result = LocalTime::to_system_time(*next, utc_offset)) {
+            return result;
+        }
+
+        /// The clock changes before the next execution, so search again with the new offset
+        const auto new_offset = LocalTime::get_utc_offset(std::chrono::sys_seconds{next->time_since_epoch() - utc_offset});
+        auto local_time = std::chrono::local_seconds{time_point.time_since_epoch() + new_offset};
+
+        while(const auto next_local_time = next_execution_after(local_time)) {
+            if(const auto result = LocalTime::to_system_time(*next_local_time, new_offset)) {
+                return result;
+            }
+            local_time = *next_local_time;
+        }
+        return std::nullopt;
+    }
+
+    /// Certain hours: each wall clock time is executed once, even if the clock shows it twice.
+    /// If the clock skips it, it is executed later (02:30 at 03:30).
+    [[nodiscard]]
+    auto next_execution_of_certain_hours(std::chrono::sys_seconds const& time_point) const -> std::optional<std::chrono::sys_seconds> {
+        auto result = std::optional<std::chrono::sys_seconds>();
+        auto local_time = LocalTime::from_system_time(time_point);
+
+        while(const auto next_local_time = next_execution_after(local_time)) {
+            local_time = *next_local_time;
+            const auto next = LocalTime::to_system_time(local_time);
+
+            if(next.time_point > time_point) {
+                result = result ? std::min(*result, next.time_point) : next.time_point;
+
+                /// A skipped time is shifted, so a following time can be earlier
+                if(next.exists) {
+                    break;
+                }
+            }
+        }
+        return result;
     }
 
 
@@ -341,6 +391,24 @@ public:
         }
     }
 
+    /// Returns the first time point <b>after</b> the given one, which matches this cron expression.
+    /// <br/>
+    /// Considers the clock changes of the local time zone:
+    /// <ul>
+    ///     <li>If the hour field is <code>*</code>, the cron is executed continuously,
+    ///         also in the hour which the clock shows twice.</li>
+    ///     <li>Otherwise each time is executed exactly once.
+    ///         If the clock skips it, it is executed later: 02:30 at 03:30.</li>
+    /// </ul>
+    [[nodiscard]]
+    auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
+            -> std::optional<std::chrono::system_clock::time_point> override {
+        const auto seconds_point = std::chrono::floor<std::chrono::seconds>(time_point);
+        return hours.get_raw_value() == "*"
+                ? next_execution_of_every_hour(seconds_point)
+                : next_execution_of_certain_hours(seconds_point);
+    }
+
     /// Returns up to <code>count</code> execution times <b>after</b> the given time point.
     [[nodiscard]]
     auto get_execution_times_after(std::chrono::local_seconds time_point,
@@ -372,7 +440,7 @@ public:
 
     /// The current batch of (up to 10) execution times, sorted ascending.
     [[nodiscard]]
-    auto get_execution_times() -> std::vector<std::tm> override {
+    auto get_execution_times() const -> std::vector<std::tm> {
         auto result = std::vector<std::tm>();
         result.reserve(execution_times.size());
 

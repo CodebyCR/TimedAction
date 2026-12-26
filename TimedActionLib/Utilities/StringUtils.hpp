@@ -32,9 +32,11 @@ namespace StringUtils {
     [[nodiscard]]
     static auto erase(std::string_view str, char character, bool case_sensitive=false) -> std::string {
         std::string result;
-        case_sensitive
-        ? std::ranges::copy_if(str, std::back_inserter(result), [&](char c) { return to_lower(c) != to_lower(character); })
-        : std::ranges::copy_if(str, std::back_inserter(result), [&](char c) { return c != character; });
+        std::ranges::copy_if(str, std::back_inserter(result), [&](char c) {
+            return case_sensitive
+                    ? c != character
+                    : to_lower(c) != to_lower(character);
+        });
 
         return result;
     }

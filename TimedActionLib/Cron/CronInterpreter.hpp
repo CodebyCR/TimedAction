@@ -46,10 +46,9 @@ namespace CronInterpreter {
         return ss.str();
     }
 
-    static auto pretty_print(std::vector<std::tm>& timePoints) -> void {
-        for(auto& timeStruct: timePoints) {
-            std::time_t time = std::mktime(&timeStruct);
-            std::cout << std::ctime(&time);
+    static auto pretty_print(std::vector<std::tm> const& timePoints) -> void {
+        for(auto const& timeStruct: timePoints) {
+            std::cout << std::put_time(&timeStruct, "%Y-%m-%d %H:%M:%S") << std::endl;
         }
     }
 

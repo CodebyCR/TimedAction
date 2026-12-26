@@ -82,7 +82,7 @@ Bazel doesn't inherit the C++ standard, add `build --cxxopt=-std=c++23` to your 
 
 ## Framework Targets
 
-- [ ] Thread safe
+- [x] Thread safe
 - [ ] Simple
 - [x] Strong, example based Documentation
 - [x] Cross-platform support (CMake | Bazel)

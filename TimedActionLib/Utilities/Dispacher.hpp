@@ -5,6 +5,13 @@
 #pragma once
 
 #include "Environment.hpp"
+#include <charconv>
+#include <iostream>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
 
 class Dispatcher{
 public:
@@ -26,9 +33,17 @@ public:
     }
 
     static auto to_int_or_else(std::optional<std::string> const& value, int default_value = 0) -> int {
-        return value
-               ? std::stoi(value.value())
-               : default_value;
+        if(!value) {
+            return default_value;
+        }
+
+        int result = default_value;
+        const auto* const end = value->data() + value->size();
+        if(const auto [position, error] = std::from_chars(value->data(), end, result); error != std::errc() || position != end) {
+            std::cerr << "'" << *value << "' is not a valid number, " << default_value << " is used instead." << std::endl;
+            return default_value;
+        }
+        return result;
     }
 
 private:

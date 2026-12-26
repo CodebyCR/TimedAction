@@ -4,23 +4,30 @@
 
 #pragma once
 
-#include "../Interfaces/Message.hpp"
+#include "../Interfaces/Watchable.hpp"
+#include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
-#include "TimeTable.hpp"
-#include <future>
-#include <iostream>
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <exception>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
+#include <vector>
 
+/// <h3>Watcher</h3>
+/// Owns the thread which watches the watchables.
+/// <br/>
+/// The thread sleeps until the next watchable wants to be woken up, but at most for the watch interval,
+/// so it also notices changes of the system clock.
+/// <br/>
+/// All methods are thread safe and can also be called from a watchable.
 class Watcher {
-private:
-    Dispatcher dispatcher;
-
-    std::chrono::milliseconds watchInterval = std::chrono::milliseconds(
-            Dispatcher::to_int_or_else(
-                    dispatcher.env_lookup(WATCHER, WATCH_INTERVAL),
-                    1'000));
-
 public:
     /// Map Key
     constexpr static std::string_view WATCHER = "Watcher";
@@ -31,41 +38,183 @@ public:
     /// STATICS
     constexpr static std::string_view watch_sleep = "[ Watcher | SLEEP ] -> No active Watchables found.";
 
-    /// ! for std::format
-    /// constexpr static std::string_view found_jobs = "[ Watcher | FOUND ] -> {0} found.";
-    /// constexpr static std::string_view watcher_checking = "[ Watcher | CHECKING ] -> {0} for execution at {1}.";
-    /// and so on...
+    constexpr static int DEFAULT_WATCH_INTERVAL = 1'000;
 
-    constexpr static unsigned long trigger_sleep_message = 300;
+private:
+    using Clock = std::chrono::system_clock;
 
-    bool isRunning = true;
-    inline static long empty_table_counter = 300;
+    std::chrono::milliseconds watchInterval;
 
+    /// Only one thread can start or stop the watcher at the same time. Is always locked before mutex_.
+    std::mutex thread_mutex;
+    std::thread thread;
+
+    /// Protects all following attributes
+    mutable std::mutex mutex_;
+    std::condition_variable wake_up;
+    std::vector<std::shared_ptr<Watchable>> watchables;
+    std::thread::id watcher_id;
+    bool isRunning = false;
+    bool has_changed = false;
 
     [[nodiscard]]
-    auto open_watch_thread(std::vector<std::shared_ptr<Watchable>> const& watchables) const -> std::thread {
-        return std::thread([&] {
-            while(isRunning) {
-                std::this_thread::sleep_for(watchInterval);
+    static auto get_configured_interval() -> std::chrono::milliseconds {
+        Dispatcher dispatcher;
+        const auto interval = Dispatcher::to_int_or_else(dispatcher.env_lookup(WATCHER, WATCH_INTERVAL), DEFAULT_WATCH_INTERVAL);
+        return std::chrono::milliseconds(interval);
+    }
 
-                bool inactive_watchables = std::ranges::all_of(watchables, [](auto& watchable) {
-                    return watchable->inactive();
-                });
+    /// Watches all watchables and returns how long the thread can sleep.
+    [[nodiscard]]
+    auto watch_all(std::vector<std::shared_ptr<Watchable>> const& current_watchables) const -> std::chrono::nanoseconds {
+        auto sleep_time = std::chrono::nanoseconds(watchInterval);
 
-                if(inactive_watchables) {
-                    if(empty_table_counter++ > trigger_sleep_message) {
-                        std::cout << watch_sleep << std::endl;
-                        empty_table_counter = 0;
+        for(auto const& watchable: current_watchables) {
+            try {
+                watchable->watch(Clock::now());
+
+                if(const auto next = watchable->next_wake_up()) {
+                    /// Compare first, the difference to a far time point could overflow
+                    const auto now = Clock::now();
+                    if(*next < now + watchInterval) {
+                        sleep_time = std::min(sleep_time, std::chrono::nanoseconds(*next - now));
                     }
-                    continue;
                 }
-
-                const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-
-                std::ranges::for_each(watchables, [&](auto& watchable) {
-                    watchable->watch(now);
-                });
             }
-        });
+            catch(std::exception const& exception) {
+                Console::print_line(std::string("[ Watcher | ERROR ] -> ") + exception.what());
+            }
+            catch(...) {
+                Console::print_line("[ Watcher | ERROR ] -> unknown exception.");
+            }
+        }
+
+        return std::max(sleep_time, std::chrono::nanoseconds(0));
+    }
+
+    [[nodiscard]]
+    static auto all_inactive(std::vector<std::shared_ptr<Watchable>> const& current_watchables) -> bool {
+        return std::ranges::all_of(current_watchables, [](auto const& watchable) { return watchable->inactive(); });
+    }
+
+    auto run() -> void {
+        bool is_sleep_reported = false;
+        std::unique_lock<std::mutex> lock(mutex_);
+        watcher_id = std::this_thread::get_id();
+
+        while(isRunning) {
+            const auto current_watchables = watchables;
+            has_changed = false;
+
+            /// The watchables are called without a lock, so they can access the watcher
+            lock.unlock();
+            const auto sleep_time = watch_all(current_watchables);
+            const bool is_inactive = all_inactive(current_watchables);
+            if(is_inactive && !is_sleep_reported) {
+                Console::print_line(watch_sleep);
+            }
+            is_sleep_reported = is_inactive;
+            lock.lock();
+
+            wake_up.wait_for(lock, sleep_time, [this] { return !isRunning || has_changed; });
+        }
+
+        watcher_id = std::thread::id();
+    }
+
+public:
+    Watcher() : Watcher(get_configured_interval()) {}
+
+    explicit Watcher(std::chrono::milliseconds const& interval)
+        : watchInterval(interval.count() > 0 ? interval : std::chrono::milliseconds(DEFAULT_WATCH_INTERVAL)) {}
+
+    Watcher(Watcher const&) = delete;
+    auto operator=(Watcher const&) -> Watcher& = delete;
+
+    ~Watcher() {
+        stop();
+        if(thread.joinable()) {
+            thread.get_id() == std::this_thread::get_id()
+                    ? thread.detach()
+                    : thread.join();
+        }
+    }
+
+    auto add(std::shared_ptr<Watchable> watchable) -> void {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            watchables.push_back(std::move(watchable));
+            has_changed = true;
+        }
+        wake_up.notify_all();
+    }
+
+    /// Wakes up the thread, because a watchable has changed.
+    auto notify() -> void {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            has_changed = true;
+        }
+        wake_up.notify_all();
+    }
+
+    /// Starts the thread, returns <code>false</code> if it is already running.
+    auto start() -> bool {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(isRunning) {
+                return false;
+            }
+            if(watcher_id == std::this_thread::get_id()) {
+                /// Restarted by a watchable, the thread just continues
+                isRunning = true;
+                return true;
+            }
+        }
+
+        const std::lock_guard<std::mutex> thread_lock(thread_mutex);
+        if(is_running()) {
+            return false;
+        }
+        if(thread.joinable()) {
+            thread.join();
+        }
+
+        const std::lock_guard<std::mutex> lock(mutex_);
+        thread = std::thread(&Watcher::run, this);
+        isRunning = true;
+        return true;
+    }
+
+    /// Stops the thread and waits until it is finished, returns <code>false</code> if it isn't running.
+    auto stop() -> bool {
+        bool was_running = false;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            was_running = std::exchange(isRunning, false);
+            if(watcher_id == std::this_thread::get_id()) {
+                /// Stopped by a watchable, a thread can't wait for itself
+                return was_running;
+            }
+        }
+        wake_up.notify_all();
+
+        const std::lock_guard<std::mutex> thread_lock(thread_mutex);
+        if(thread.joinable() && !is_running()) {
+            thread.join();
+        }
+        return was_running;
+    }
+
+    [[nodiscard]]
+    auto is_running() const -> bool {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return isRunning;
+    }
+
+    [[nodiscard]]
+    auto size() const -> std::size_t {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return watchables.size();
     }
 };

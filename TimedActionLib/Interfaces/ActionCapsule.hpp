@@ -3,25 +3,24 @@
 //
 
 #pragma once
+
 #include "I_ExecutionTimer.hpp"
 #include <functional>
-#include <iostream>
+#include <memory>
 #include <string>
 
 struct ActionCapsule {
     std::string name;
-    I_ExecutionTimer* execution_timer;
-//    std::vector<std::tm> const& execution_times;
+    std::shared_ptr<I_ExecutionTimer> execution_timer;
     std::function<void(void)> action;
-
 };
 
 
 /// Example:
-/// auto action = ActionCapsule(
-///     "action",
-///     execution_times,
-///     []() -> void {
+/// auto action = ActionCapsule{
+///     .name = "action",
+///     .execution_timer = CronExpression::everyMinute(),
+///     .action = []() -> void {
 ///         std::cout << "action" << std::endl;
 ///     }
-/// );
+/// };

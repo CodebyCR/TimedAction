@@ -6,19 +6,24 @@
 
 #include "../Utilities/Logger.hpp"
 
-#include <iostream>
-#include <variant>
 #include <functional>
+#include <utility>
+#include <variant>
 
 
-class Action: public std::variant<std::function<void()>, std::function<Logger(Logger)>> {
+class Action: public std::variant<std::function<void()>, std::function<void(Logger&)>> {
 public:
-    explicit Action(std::function<void()> func) : std::variant<std::function<void()>, std::function<Logger(Logger)>>(std::move(func)) {}
-    explicit Action(std::function<Logger(Logger)> func) : std::variant<std::function<void()>, std::function<Logger(Logger)>>(std::move(func)) {}
+    explicit Action(std::function<void()> func) : std::variant<std::function<void()>, std::function<void(Logger&)>>(std::move(func)) {}
+    explicit Action(std::function<void(Logger&)> func) : std::variant<std::function<void()>, std::function<void(Logger&)>>(std::move(func)) {}
     ~Action() = default;
 
-    // state with switch
-    auto execute() -> Logger {
-
+    /// Executes the function, the logger is only used if the function takes one.
+    auto execute(Logger& logger) const -> void {
+        if(std::holds_alternative<std::function<void()>>(*this)) {
+            std::get<std::function<void()>>(*this)();
+        }
+        else {
+            std::get<std::function<void(Logger&)>>(*this)(logger);
+        }
     }
 };

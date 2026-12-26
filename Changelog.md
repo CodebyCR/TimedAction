@@ -8,6 +8,18 @@
 
 ---
 
+### Unreleased
+
+- New setting `Allow Parallel Executions` in the section `TimedAction` of the Scheduler.json (default: `false`).
+- The scheduler is thread safe, executes jobs without a limit and no longer misses execution times.
+- <b>Breaking:</b> `ActionCapsule::execution_timer` is a `std::shared_ptr`.
+- <b>Breaking:</b> `I_ExecutionTimer` has the method `next_execution_after` instead of `get_execution_times`.
+- <b>Breaking:</b> `Watchable::watch` gets a `std::chrono::system_clock::time_point`.
+- <b>Breaking:</b> `I_TimedAction` has the method `is_running`, `finished` is removed.
+- <b>Breaking:</b> `StringUtils::erase` with `case_sensitive = true` is case sensitive now (it was inverted).
+- <b>Breaking:</b> `AsyncQueue::to_vector` replaces the iterators.
+- Removed `TimedAction<T, A, I, E>`, `Light_TimedAction<T>` (both couldn't be compiled) and `WatchableList`.
+
 ### Version 1.0.0) - TARGET -
 
 - [x] You can build TimedAction jobs which are executed in a separate thread

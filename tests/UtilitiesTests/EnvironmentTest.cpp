@@ -38,4 +38,6 @@ TEST(DispatcherTest, CONVERT_OR_DEFAULT) {
     EXPECT_TRUE(Dispatcher::to_bool_or_else(std::nullopt, true));
     EXPECT_EQ(Dispatcher::to_int_or_else("42"), 42);
     EXPECT_EQ(Dispatcher::to_int_or_else(std::nullopt, 7), 7);
+    EXPECT_EQ(Dispatcher::to_int_or_else("abc", 7), 7);
+    EXPECT_EQ(Dispatcher::to_int_or_else("12abc", 7), 7);
 }

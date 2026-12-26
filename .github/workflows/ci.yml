@@ -19,6 +19,14 @@ jobs:
           - name: Linux, Clang
             os: ubuntu-latest
             compiler: clang++
+          - name: Linux, Clang, ThreadSanitizer
+            os: ubuntu-latest
+            compiler: clang++
+            flags: -fsanitize=thread
+          - name: Linux, Clang, AddressSanitizer
+            os: ubuntu-latest
+            compiler: clang++
+            flags: -fsanitize=address,undefined -fno-sanitize-recover=all
           - name: macOS, Apple Clang
             os: macos-latest
             compiler: clang++
@@ -42,6 +50,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+          -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
           -DTIMED_ACTION_CLANG_TIDY=OFF
 
       - name: Build

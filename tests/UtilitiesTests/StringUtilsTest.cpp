@@ -87,11 +87,11 @@ TEST(StringUtilsTest, erase) {
     EXPECT_EQ(result2, "Ths s a test.");
 
     const std::string demoString3 = "This is a 'T' test.";
-    const auto result3 = StringUtils::erase(demoString3, 't', true);
+    const auto result3 = StringUtils::erase(demoString3, 't');
     EXPECT_EQ(result3, "his is a '' es.");
 
     const std::string demoString4 = "This is a 'T' test.";
-    const auto result4 = StringUtils::erase(demoString3, 't', false);
+    const auto result4 = StringUtils::erase(demoString3, 't', true);
     EXPECT_EQ(result4, "This is a 'T' es.");
 }
 
@@ -161,7 +161,7 @@ TEST(StringUtilsTest, non_ascii_characters) {
     /// 'ü' as UTF-8, the bytes are negative if char is signed
     std::string text = "\xC3\xBC" "a";
     EXPECT_FALSE(StringUtils::is_number(text));
-    EXPECT_EQ(StringUtils::erase(text, 'A', true), "\xC3\xBC");
+    EXPECT_EQ(StringUtils::erase(text, 'A'), "\xC3\xBC");
     StringUtils::to_upper(text);
     EXPECT_EQ(text, "\xC3\xBC" "A");
 }

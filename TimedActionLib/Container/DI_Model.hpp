@@ -31,7 +31,7 @@ public:
     }
 
     DI_Model& operator=(const DI_Model& value) {
-        *ptr_ = value;
+        *ptr_ = *value.ptr_;
         return *this;
     }
 
