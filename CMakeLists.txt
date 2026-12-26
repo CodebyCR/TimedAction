@@ -1,9 +1,5 @@
 cmake_minimum_required(VERSION 3.21...4.5)
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 set(PROJECT_VERSION_MAJOR 0)
 set(PROJECT_VERSION_MINOR 4)
 set(PROJECT_VERSION_PATCH 0)
@@ -14,6 +10,12 @@ project(
         VERSION ${PROJECT_VERSION}
         DESCRIPTION "An easy, state-of-the-art timing Framework."
         LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# There are no C++ modules, the scan would need 'clang-scan-deps', which is a separate package on many Linux systems.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 message(NOTICE "${PROJECT_NAME}: ${PROJECT_VERSION}")
 

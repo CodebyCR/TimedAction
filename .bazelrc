@@ -1,7 +1,13 @@
 # Bazel rc
+common --enable_platform_specific_config
+
 build --color=yes
-build --cxxopt="--std=c++2b"
 build --sandbox_debug
 build --verbose_failures
 test --test_verbose_timeout_warnings
 test --test_output=errors
+
+# C++23, the flag depends on the compiler of the platform
+build:linux --cxxopt="--std=c++2b"
+build:macos --cxxopt="--std=c++2b"
+build:windows --cxxopt="/std:c++latest" --cxxopt="/utf-8"

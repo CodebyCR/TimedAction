@@ -16,6 +16,21 @@
     cmake ..
 ```
 
+### Choose the compiler
+
+```bash
+    # Linux
+    cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++
+
+    # macOS with the LLVM Clang of Homebrew instead of Apple Clang
+    cmake -S . -B build -G Ninja \
+        -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
+        -DCMAKE_EXE_LINKER_FLAGS="-L/opt/homebrew/opt/llvm/lib/c++ -Wl,-rpath,/opt/homebrew/opt/llvm/lib/c++"
+
+    # Windows (needs LLVM and the Visual Studio Build Tools)
+    cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++
+```
+
 ### Run
 
 ```bash

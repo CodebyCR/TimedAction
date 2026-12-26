@@ -27,7 +27,8 @@
 
 ## Installation
 
-TimedAction is a header-only library and needs a compiler with C++23 support.<br/>
+TimedAction is a header-only library for Linux, macOS and Windows and needs a compiler with C++23 support,
+like Clang 18 or newer.<br/>
 Choose the build system you prefer, there is no release yet, so both examples use the `main` branch.
 
 ### CMake (3.21 or newer)

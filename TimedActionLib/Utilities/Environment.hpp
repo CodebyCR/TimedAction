@@ -4,7 +4,12 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <iostream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 #include "ConfigJSON.hpp"
 
@@ -44,8 +49,13 @@ namespace ENV {
 
         auto lookup(std::string_view map_key, std::string_view sub_key) -> std::optional<std::string> {
             const auto map = json.get_optional_map(map_key);
-            return map
-                    ? std::optional(map.value().at(sub_key.data()))
+            if(!map) {
+                return std::nullopt;
+            }
+
+            const auto entry = map->find(std::string(sub_key));
+            return entry != map->end()
+                    ? std::optional(entry->second)
                     : std::nullopt;
         }
 
