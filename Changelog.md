@@ -10,6 +10,8 @@
 
 ### Unreleased
 
+- The jobs run in a thread pool, the setting `Max Threads` of the Scheduler.json limits its threads (default: `4`).
+- Jobs have a priority: `HIGH`, `MEDIUM` (default), `LOW` or `BACKGROUND`.
 - New setting `Allow Parallel Executions` in the section `TimedAction` of the Scheduler.json (default: `false`).
 - The scheduler is thread safe, executes jobs without a limit and no longer misses execution times.
 - <b>Breaking:</b> `ActionCapsule::execution_timer` is a `std::shared_ptr`.

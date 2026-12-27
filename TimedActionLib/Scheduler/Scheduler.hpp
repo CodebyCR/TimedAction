@@ -11,6 +11,7 @@
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
+#include "ThreadPool.hpp"
 #include "TimeTable.hpp"
 #include "Watcher.hpp"
 #include <chrono>
@@ -53,7 +54,7 @@ public:
     /// <br/>
     /// Returns <code>nullptr</code> if it has no upcoming execution time.
     auto add(ActionCapsule const& action) -> std::shared_ptr<I_TimedAction> {
-        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions);
+        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions, thread_pool);
         return this->add(std::shared_ptr<I_TimedAction>(scheduled_action))
                 ? scheduled_action
                 : nullptr;
@@ -86,8 +87,11 @@ public:
     /// Stops the scheduler, no job will be started afterwards.
     /// <br/>
     /// The jobs are kept and running executions aren't interrupted.
+    /// Executions which are waiting for a thread are discarded.
     auto stop() -> void {
-        if(watcher.stop()) {
+        const bool was_running = watcher.stop();
+        timeTable_ptr->discard_waiting();
+        if(was_running) {
             Console::print_line("[ Scheduler | STOPPED ]");
         }
     }
@@ -121,6 +125,8 @@ public:
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
            << "Time Table has      " << timeTable_ptr->size() << " entries.\n"
+           << "Thread pool has     " << thread_pool->size() << " of " << thread_pool->get_max_threads() << " threads, "
+           << thread_pool->get_waiting_tasks() << " waiting execution(s).\n"
            << "Scheduler is        " << (is_running() ? "running" : "stopped") << ".\n"
            << line << '\n';
 
@@ -145,6 +151,7 @@ private:
     /// Start a job again, even if its last execution is still running?
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
+    std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance();
     std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>();
 
     /// Has to be the last attribute: its thread is stopped first

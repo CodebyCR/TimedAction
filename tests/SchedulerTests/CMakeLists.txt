@@ -5,7 +5,8 @@ add_executable(SchedulerTests
         "AsyncQueueTest.cpp"
         "ExecutionTimerTest.cpp"
         "NotificationTest.cpp"
-        "SchedulerTest.cpp")
+        "SchedulerTest.cpp"
+        "ThreadPoolTest.cpp")
 
 # Link your library and Google Test
 target_link_libraries(SchedulerTests PRIVATE TimedActionLib gtest gtest_main)

@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <exception>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -191,11 +192,24 @@ public:
             });
             listener = _listen;
         }
+        action->discard_waiting();
 
         if(listener) {
             listener(action);
         }
         return true;
+    }
+
+    /// Discards all executions which are waiting for a thread, the jobs are kept.
+    auto discard_waiting() -> void {
+        std::vector<std::shared_ptr<I_TimedAction>> actions;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            std::ranges::transform(entries, std::back_inserter(actions), &Entry::action);
+        }
+        for(auto const& action: actions) {
+            action->discard_waiting();
+        }
     }
 
     /// The count of contained jobs.

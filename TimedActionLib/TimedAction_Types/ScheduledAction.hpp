@@ -5,13 +5,17 @@
 
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/I_TimedAction.hpp"
+#include "../Interfaces/Priority.hpp"
+#include "../Scheduler/ThreadPool.hpp"
 #include "../Utilities/Console.hpp"
 #include <algorithm>
 #include <condition_variable>
+#include <cstddef>
 #include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -20,37 +24,54 @@
 
 
 /// <h3>ScheduledAction</h3>
-/// Executes its action in an own thread.
+/// Executes its action in the thread pool.
 /// <br/>
-/// By default an action never runs twice at the same time: if it is still running, the next execution is skipped.
-/// With parallel executions each execution gets its own thread, so the action itself has to be thread safe.
+/// By default an action never runs twice at the same time: if it is still running or waiting for a thread,
+/// the next execution is skipped.
+/// With parallel executions it can run multiple times at once, so the action itself has to be thread safe.
+/// Then only as many executions as the pool has threads can wait, all others are skipped.
 /// <br/>
-/// The destructor waits until the current executions are finished.
+/// The destructor discards waiting executions and waits until the running ones are finished.
 class ScheduledAction : public I_TimedAction {
 private:
-    /// Shared with the threads, so an action can even drop its own job.
+    /// Shared with the thread pool, so an action can even drop its own job.
     struct State {
         std::string name;
         std::function<void(void)> action;
 
         std::mutex mutex;
         std::condition_variable finished;
-        /// The threads of the current executions, protected by the mutex
+
+        /// Protected by the mutex
+        /// The threads of the current executions
         std::vector<std::thread::id> running;
+        /// The count of executions which are waiting for a thread
+        std::size_t waiting = 0;
+        /// Is increased to discard the waiting executions, they compare it with their own generation
+        std::size_t generation = 0;
 
         /// The mutex has to be locked.
         [[nodiscard]]
-        auto contains(std::thread::id const& thread_id) const -> bool {
-            return std::ranges::find(running, thread_id) != running.end();
+        auto is_called_by_action() const -> bool {
+            return std::ranges::find(running, std::this_thread::get_id()) != running.end();
         }
     };
 
     std::shared_ptr<State> state;
     bool allow_parallel_executions;
-    /// All threads which aren't joined yet, protected by the mutex of the state
-    std::vector<std::thread> threads;
+    Priority priority;
+    std::shared_ptr<ThreadPool> thread_pool;
 
-    static auto run(State& state) -> void {
+    static auto run(State& state, std::size_t const generation) -> void {
+        {
+            const std::lock_guard<std::mutex> lock(state.mutex);
+            if(generation != state.generation) {
+                return;
+            }
+            state.running.push_back(std::this_thread::get_id());
+            --state.waiting;
+        }
+
         try {
             state.action();
         }
@@ -68,45 +89,51 @@ private:
         state.finished.notify_all();
     }
 
-    /// Joins the threads of finished executions, the mutex has to be locked.
-    auto join_finished_threads() -> void {
-        std::erase_if(threads, [this](std::thread& thread) {
-            if(state->contains(thread.get_id())) {
-                return false;
-            }
-            thread.join();
-            return true;
-        });
+    /// Reserves the execution, returns its generation or <code>std::nullopt</code> if it has to be skipped.
+    [[nodiscard]]
+    auto reserve_execution() -> std::optional<std::size_t> {
+        const std::lock_guard<std::mutex> lock(state->mutex);
+        const bool is_allowed = allow_parallel_executions
+                                        ? state->waiting < thread_pool->get_max_threads()
+                                        : state->waiting == 0 && state->running.empty();
+        if(!is_allowed) {
+            return std::nullopt;
+        }
+        ++state->waiting;
+        return state->generation;
     }
 
 public:
     ScheduledAction(std::string_view name,
                     std::shared_ptr<I_ExecutionTimer> execution_timer,
                     std::function<void(void)> action,
-                    bool allow_parallel_executions = false)
+                    bool allow_parallel_executions = false,
+                    Priority priority = Priority::MEDIUM,
+                    std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
         : I_TimedAction(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
-          allow_parallel_executions(allow_parallel_executions) {
+          allow_parallel_executions(allow_parallel_executions),
+          priority(priority),
+          thread_pool(std::move(thread_pool)) {
         state->name = name;
         state->action = std::move(action);
     }
 
-    explicit ScheduledAction(ActionCapsule const& action, bool allow_parallel_executions = false)
-        : ScheduledAction(action.name, action.execution_timer, action.action, allow_parallel_executions) {}
+    explicit ScheduledAction(ActionCapsule const& action,
+                             bool allow_parallel_executions = false,
+                             std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
+        : ScheduledAction(action.name, action.execution_timer, action.action,
+                          allow_parallel_executions, action.priority, std::move(thread_pool)) {}
 
     ScheduledAction(ScheduledAction const& other) = delete;
     auto operator=(ScheduledAction const& other) -> ScheduledAction& = delete;
 
     ~ScheduledAction() override {
-        for(auto& thread: threads) {
-            if(thread.get_id() == std::this_thread::get_id()) {
-                /// The action dropped its own job, a thread can't wait for itself
-                thread.detach();
-            }
-            else {
-                thread.join();
-            }
-        }
+        std::unique_lock<std::mutex> lock(state->mutex);
+        ++state->generation;
+        /// If the action destroys its own job, it can't wait for itself
+        const std::size_t own_executions = state->is_called_by_action() ? 1 : 0;
+        state->finished.wait(lock, [this, own_executions] { return state->running.size() == own_executions; });
     }
 
     auto start() -> void override {
@@ -115,38 +142,52 @@ public:
             return;
         }
 
-        {
-            const std::lock_guard<std::mutex> lock(state->mutex);
-            join_finished_threads();
-
-            if(allow_parallel_executions || state->running.empty()) {
-                /// Reserve first, afterwards nothing can fail while the thread is already running
-                threads.reserve(threads.size() + 1);
-                state->running.reserve(state->running.size() + 1);
-
-                /// The thread can't finish before it is registered, because it needs the mutex
-                threads.emplace_back([state = this->state] { run(*state); });
-                state->running.push_back(threads.back().get_id());
-                return;
-            }
-        }
-
-        Console::print_line("[ ScheduledAction | WARNING ] -> '" + getName() + "' is still running, this execution is skipped.");
-    }
-
-    /// Waits until all current executions are finished.
-    /// Does nothing if it is called by the action itself.
-    auto stop() -> void override {
-        std::unique_lock<std::mutex> lock(state->mutex);
-        if(state->contains(std::this_thread::get_id())) {
+        const auto generation = reserve_execution();
+        if(!generation) {
+            Console::print_line("[ ScheduledAction | WARNING ] -> '" + getName() +
+                                "' is still running or waiting for a thread, this execution is skipped.");
             return;
         }
-        state->finished.wait(lock, [this] { return state->running.empty(); });
+
+        try {
+            thread_pool->submit([state = this->state, generation = *generation] { run(*state, generation); }, priority);
+        }
+        catch(...) {
+            {
+                const std::lock_guard<std::mutex> lock(state->mutex);
+                if(*generation == state->generation) {
+                    --state->waiting;
+                }
+            }
+            state->finished.notify_all();
+            throw;
+        }
+    }
+
+    /// Waits until all executions are finished, including those which are waiting for a thread.
+    /// <br/>
+    /// Does nothing if it is called by the action itself.
+    /// An action shouldn't wait for other jobs: it blocks its thread, which they possibly need.
+    auto stop() -> void override {
+        std::unique_lock<std::mutex> lock(state->mutex);
+        if(state->is_called_by_action()) {
+            return;
+        }
+        state->finished.wait(lock, [this] { return state->running.empty() && state->waiting == 0; });
+    }
+
+    auto discard_waiting() -> void override {
+        {
+            const std::lock_guard<std::mutex> lock(state->mutex);
+            ++state->generation;
+            state->waiting = 0;
+        }
+        state->finished.notify_all();
     }
 
     [[nodiscard]]
     auto is_running() const -> bool override {
         const std::lock_guard<std::mutex> lock(state->mutex);
-        return !state->running.empty();
+        return !state->running.empty() || state->waiting > 0;
     }
 };
