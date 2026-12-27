@@ -53,6 +53,20 @@ public:
     /// Only actions which check their cancel token end early. The next executions aren't affected.
     virtual auto cancel() -> void {}
 
+    /// Called repeatedly when the job has no further execution times and isn't running,
+    /// until it returns <code>true</code>. Then the job is dropped.
+    /// <br/>
+    /// It has to return immediately and must not access the scheduler.
+    virtual auto end() -> bool {
+        return true;
+    }
+
+    /// Is the job also executed in denied periods?
+    [[nodiscard]]
+    virtual auto is_ignoring_deny_list() const -> bool {
+        return false;
+    }
+
     /// The scheduler keeps a job at least as long as it is running or waiting for a thread.
     [[nodiscard]]
     virtual auto is_running() const -> bool = 0;

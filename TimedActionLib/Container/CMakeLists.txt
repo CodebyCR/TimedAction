@@ -1,6 +1,7 @@
 set(CONTAINER_SOURCES
         "Action.hpp"
-        "CancelToken.hpp")
+        "CancelToken.hpp"
+        "JobOptions.hpp")
 
 add_library(${LIBRARY_CONTAINER} INTERFACE ${CONTAINER_SOURCES} )
 

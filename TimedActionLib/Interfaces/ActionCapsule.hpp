@@ -5,9 +5,11 @@
 #pragma once
 
 #include "../Container/Action.hpp"
+#include "../Notification/JobLog.hpp"
 #include "Timeable.hpp"
 #include "Priority.hpp"
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -20,6 +22,18 @@ struct ActionCapsule {
     Priority priority = Priority::MEDIUM;
     /// Only used until the first execution is finished, then the job knows its duration
     std::optional<std::chrono::nanoseconds> expected_duration = std::nullopt;
+
+    /// The callbacks run in the thread of the execution, <code>stop()</code> also waits for them.
+    /// <br/>
+    /// Called after each execution without a failure, but not if it was cancelled
+    std::function<void(JobLog const&)> on_success = nullptr;
+    /// Called after each execution with a failure or an exception
+    std::function<void(JobLog const&)> on_failure = nullptr;
+    /// Called once when the job has no further execution times, but not if it is dropped
+    std::function<void()> on_end = nullptr;
+
+    /// Execute the job also in denied periods?
+    bool ignore_deny_list = false;
 };
 
 

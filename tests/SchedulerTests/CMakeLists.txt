@@ -2,6 +2,7 @@
 
 # Create an executable for your tests
 add_executable(SchedulerTests
+        "CallbackTest.cpp"
         "DenyListTest.cpp"
         "ExecutionTimerTest.cpp"
         "HotFolderTest.cpp"

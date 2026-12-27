@@ -187,7 +187,8 @@ private:
                 throw;
             }
             finish();
-        }, false, priority, thread_pool, notification_center, expected_duration);
+        }, false, priority, thread_pool, notification_center,
+           JobOptions {.expected_duration = expected_duration});
 
         Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");
         try {
