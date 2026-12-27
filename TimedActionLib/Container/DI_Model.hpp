@@ -44,7 +44,7 @@ private:
 };
 
 // example usage:
-// DI_Model<I_ExecutionTimer> di = Cron("0 */1 * * 7 * 2023");
+// DI_Model<Timeable> di = Cron("0 */1 * * 7 * 2023");
 // di->execute();
 // di = Cron("0 */1 * * 7 * 2024");
 // di->execute();

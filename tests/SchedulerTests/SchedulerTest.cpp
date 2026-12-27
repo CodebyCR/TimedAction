@@ -21,7 +21,7 @@ using TimePoint = std::chrono::system_clock::time_point;
 
 
 /// A fixed list of time points with the full precision.
-class TimePoints : public I_ExecutionTimer {
+class TimePoints : public Timeable {
 private:
     std::vector<TimePoint> time_points;
 
@@ -40,12 +40,12 @@ public:
 };
 
 [[nodiscard]]
-static auto once_in(milliseconds const& delay) -> std::shared_ptr<I_ExecutionTimer> {
+static auto once_in(milliseconds const& delay) -> std::shared_ptr<Timeable> {
     return std::make_shared<TimePoints>(std::vector<TimePoint> {std::chrono::system_clock::now() + delay});
 }
 
 [[nodiscard]]
-static auto every(milliseconds const& interval) -> std::shared_ptr<I_ExecutionTimer> {
+static auto every(milliseconds const& interval) -> std::shared_ptr<Timeable> {
     return std::make_shared<IntervalExecution>(interval);
 }
 
@@ -72,7 +72,7 @@ protected:
     TimeTable time_table;
 
     [[nodiscard]]
-    auto create_job(std::shared_ptr<I_ExecutionTimer> timer) -> std::shared_ptr<ScheduledAction> {
+    auto create_job(std::shared_ptr<Timeable> timer) -> std::shared_ptr<ScheduledAction> {
         return std::make_shared<ScheduledAction>("job", std::move(timer), [this] { ++count; });
     }
 
@@ -122,7 +122,7 @@ TEST_F(TimeTableTest, OLD_EXECUTIONS_ARE_SKIPPED) {
 TEST_F(TimeTableTest, DROP) {
     const auto job = create_job(every(milliseconds(1)));
     std::vector<std::string> dropped;
-    time_table.on_listen([&](std::shared_ptr<I_TimedAction> const& action) {
+    time_table.on_listen([&](std::shared_ptr<Schedulable> const& action) {
         dropped.push_back(action->getName() + std::to_string(time_table.size()));
     });
 
@@ -202,7 +202,7 @@ TEST_F(TimeTableTest, LONG_ACTION_IS_KEPT_UNTIL_IT_IS_FINISHED) {
 }
 
 TEST_F(TimeTableTest, FAULTY_TIMER) {
-    class FaultyTimer : public I_ExecutionTimer {
+    class FaultyTimer : public Timeable {
     public:
         [[nodiscard]]
         auto next_execution_after(TimePoint const& time_point) const -> std::optional<TimePoint> override {
@@ -564,7 +564,7 @@ TEST_F(SchedulerTest, NOTHING_IS_STARTED_AFTER_STOP) {
 TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
     std::atomic<bool> is_executed = false;
     std::atomic<bool> is_dropped = false;
-    std::shared_ptr<I_TimedAction> job;
+    std::shared_ptr<Schedulable> job;
     std::atomic<bool> is_ready = false;
 
     job = scheduler->add(ActionCapsule {.name = "self drop", .execution_timer = every(milliseconds(5)), .action = [&] {

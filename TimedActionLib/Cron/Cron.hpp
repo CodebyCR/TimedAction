@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-#include "../Interfaces/I_ExecutionTimer.hpp"
+#include "../Interfaces/Timeable.hpp"
 #include "../Utilities/StringUtils.hpp"
 #include "CronCapsule.hpp"
 #include "CronPart.hpp"
@@ -42,7 +42,7 @@
  * <br/>
  * A time matches if <b>all</b> parts match, this includes the day of the month <b>and</b> the weekday.
  */
-class Cron : public I_ExecutionTimer {
+class Cron : public Timeable {
 public:
     /// The count of execution times which are generated at once.
     static constexpr std::size_t EXECUTION_TIME_BATCH_SIZE = 10;

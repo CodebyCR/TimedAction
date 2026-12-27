@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../Cron/LocalTime.hpp"
-#include "../Interfaces/I_TimedAction.hpp"
+#include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Watchable.hpp"
 #include "../Utilities/Console.hpp"
 #include <algorithm>
@@ -31,7 +31,7 @@
 class TimeTable : public Watchable {
 public:
     using TimePoint = std::chrono::system_clock::time_point;
-    using Listener = std::function<void(std::shared_ptr<I_TimedAction> const&)>;
+    using Listener = std::function<void(std::shared_ptr<Schedulable> const&)>;
 
     /// If the time table is late (for example because the computer was sleeping),
     /// a job is executed once and older execution times than this are skipped.
@@ -39,7 +39,7 @@ public:
 
 private:
     struct Entry {
-        std::shared_ptr<I_TimedAction> action;
+        std::shared_ptr<Schedulable> action;
         /// Empty after the last execution and while the job is paused
         std::optional<TimePoint> next_execution;
         bool is_paused = false;
@@ -49,7 +49,7 @@ private:
     std::vector<Entry> entries;
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
-    I_TimedAction const* starting_action = nullptr;
+    Schedulable const* starting_action = nullptr;
     std::thread::id starting_thread;
     std::condition_variable start_finished;
 
@@ -58,7 +58,7 @@ private:
 
     /// A faulty timer must neither stop the watcher nor cause an endless loop.
     [[nodiscard]]
-    static auto get_next_execution(I_TimedAction const& action, TimePoint const& time_point) -> std::optional<TimePoint> {
+    static auto get_next_execution(Schedulable const& action, TimePoint const& time_point) -> std::optional<TimePoint> {
         try {
             const auto next = action.next_execution_after(time_point);
             return next && *next > time_point ? next : std::nullopt;
@@ -71,8 +71,8 @@ private:
 
     /// Returns all due actions and sets their next execution time.
     [[nodiscard]]
-    auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<I_TimedAction>> {
-        std::vector<std::shared_ptr<I_TimedAction>> result;
+    auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<Schedulable>> {
+        std::vector<std::shared_ptr<Schedulable>> result;
         const std::lock_guard<std::mutex> lock(mutex_);
 
         for(auto& entry: entries) {
@@ -86,19 +86,19 @@ private:
     }
 
     [[nodiscard]]
-    auto find_entry(std::shared_ptr<I_TimedAction> const& action) const -> std::vector<Entry>::const_iterator {
+    auto find_entry(std::shared_ptr<Schedulable> const& action) const -> std::vector<Entry>::const_iterator {
         return std::ranges::find(entries, action, &Entry::action);
     }
 
     /// Waits until the action isn't being started anymore, except it is called by this start itself.
-    auto wait_for_start(std::unique_lock<std::mutex>& lock, std::shared_ptr<I_TimedAction> const& action) -> void {
+    auto wait_for_start(std::unique_lock<std::mutex>& lock, std::shared_ptr<Schedulable> const& action) -> void {
         start_finished.wait(lock, [this, &action] {
             return starting_action != action.get() || starting_thread == std::this_thread::get_id();
         });
     }
 
     /// Starts the action, if it wasn't dropped or paused in the meantime.
-    auto start_action(std::shared_ptr<I_TimedAction> const& action) -> void {
+    auto start_action(std::shared_ptr<Schedulable> const& action) -> void {
         {
             const std::lock_guard<std::mutex> lock(mutex_);
             const auto entry = find_entry(action);
@@ -131,7 +131,7 @@ private:
 
     /// Removes the jobs without further execution times, if their last execution is finished.
     auto drop_finished_actions() -> void {
-        std::vector<std::shared_ptr<I_TimedAction>> finished;
+        std::vector<std::shared_ptr<Schedulable>> finished;
         auto listener = Listener();
         {
             const std::lock_guard<std::mutex> lock(mutex_);
@@ -157,7 +157,7 @@ public:
     ~TimeTable() override = default;
 
     /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
-    auto add(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         if(!action) {
             Console::print_line("[ TimeTable | ERROR ] -> uninitialised action.");
             return false;
@@ -189,7 +189,7 @@ public:
     /// <br/>
     /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
     /// Call <code>stop()</code> of the job to wait for it.
-    auto drop(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
         auto listener = Listener();
         {
             std::unique_lock<std::mutex> lock(mutex_);
@@ -211,7 +211,7 @@ public:
     /// Returns <code>false</code> if it isn't contained or already paused.
     /// <br/>
     /// A running execution isn't interrupted, waiting ones are discarded.
-    auto pause(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         {
             std::unique_lock<std::mutex> lock(mutex_);
             const auto entry = std::ranges::find(entries, action, &Entry::action);
@@ -231,7 +231,7 @@ public:
     /// Returns <code>false</code> if the job isn't contained or not paused.
     /// <br/>
     /// If there are no further execution times, the job is dropped.
-    auto resume(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
         const std::lock_guard<std::mutex> lock(mutex_);
         const auto entry = std::ranges::find(entries, action, &Entry::action);
         if(entry == entries.end() || !entry->is_paused) {
@@ -243,7 +243,7 @@ public:
     }
 
     [[nodiscard]]
-    auto is_paused(std::shared_ptr<I_TimedAction> const& action) const -> bool {
+    auto is_paused(std::shared_ptr<Schedulable> const& action) const -> bool {
         const std::lock_guard<std::mutex> lock(mutex_);
         const auto entry = find_entry(action);
         return entry != entries.end() && entry->is_paused;
@@ -251,7 +251,7 @@ public:
 
     /// Discards all executions which are waiting for a thread, the jobs are kept.
     auto discard_waiting() -> void {
-        std::vector<std::shared_ptr<I_TimedAction>> actions;
+        std::vector<std::shared_ptr<Schedulable>> actions;
         {
             const std::lock_guard<std::mutex> lock(mutex_);
             std::ranges::transform(entries, std::back_inserter(actions), &Entry::action);
@@ -275,7 +275,7 @@ public:
 
     /// The next execution time of the given job.
     [[nodiscard]]
-    auto next_execution_of(std::shared_ptr<I_TimedAction> const& action) const -> std::optional<TimePoint> {
+    auto next_execution_of(std::shared_ptr<Schedulable> const& action) const -> std::optional<TimePoint> {
         const std::lock_guard<std::mutex> lock(mutex_);
         const auto entry = find_entry(action);
         return entry != entries.end()

@@ -6,7 +6,7 @@
 
 #include "../ExecutionTimer/ExecutionList.hpp"
 #include "../Notification/JobLog.hpp"
-#include "I_ExecutionTimer.hpp"
+#include "Timeable.hpp"
 #include <chrono>
 #include <ctime>
 #include <memory>
@@ -16,25 +16,25 @@
 #include <utility>
 #include <vector>
 
-/// <h3>I_TimedAction</h3>
+/// <h3>Schedulable</h3>
 /// A job for the scheduler: a name, an execution timer and something to execute.
-class I_TimedAction {
+class Schedulable {
 private:
     std::string name;
-    std::shared_ptr<I_ExecutionTimer> execution_timer;
+    std::shared_ptr<Timeable> execution_timer;
 
 public:
-    I_TimedAction(std::string_view name, std::shared_ptr<I_ExecutionTimer> execution_timer)
+    Schedulable(std::string_view name, std::shared_ptr<Timeable> execution_timer)
         : name(name),
           execution_timer(std::move(execution_timer)) {}
 
-    I_TimedAction(std::string_view name, std::vector<std::tm> const& execution_times)
-        : I_TimedAction(name, std::make_shared<ExecutionList>(execution_times)) {}
+    Schedulable(std::string_view name, std::vector<std::tm> const& execution_times)
+        : Schedulable(name, std::make_shared<ExecutionList>(execution_times)) {}
 
-    I_TimedAction(I_TimedAction const&) = delete;
-    auto operator=(I_TimedAction const&) -> I_TimedAction& = delete;
+    Schedulable(Schedulable const&) = delete;
+    auto operator=(Schedulable const&) -> Schedulable& = delete;
 
-    virtual ~I_TimedAction() = default;
+    virtual ~Schedulable() = default;
 
     /// Called by the scheduler for each execution.
     /// It has to return immediately, otherwise all other jobs are delayed.

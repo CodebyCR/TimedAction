@@ -7,7 +7,7 @@
 #include "../Container/CancelToken.hpp"
 #include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
-#include "../Interfaces/I_TimedAction.hpp"
+#include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Priority.hpp"
 #include "../Notification/JobLog.hpp"
 #include "../Notification/NotificationCenter.hpp"
@@ -40,7 +40,7 @@
 /// An exception of the action is added to the log as a failure.
 /// <br/>
 /// The destructor discards waiting executions and waits until the running ones are finished.
-class ScheduledAction : public I_TimedAction {
+class ScheduledAction : public Schedulable {
 private:
     struct Execution {
         std::thread::id thread;
@@ -133,13 +133,13 @@ private:
 
 public:
     ScheduledAction(std::string_view name,
-                    std::shared_ptr<I_ExecutionTimer> execution_timer,
+                    std::shared_ptr<Timeable> execution_timer,
                     Action action,
                     bool allow_parallel_executions = false,
                     Priority priority = Priority::MEDIUM,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
                     std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
-        : I_TimedAction(name, std::move(execution_timer)),
+        : Schedulable(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
           allow_parallel_executions(allow_parallel_executions),
           priority(priority),

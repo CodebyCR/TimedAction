@@ -5,14 +5,14 @@
 #pragma once
 
 #include "../Container/Action.hpp"
-#include "I_ExecutionTimer.hpp"
+#include "Timeable.hpp"
 #include "Priority.hpp"
 #include <memory>
 #include <string>
 
 struct ActionCapsule {
     std::string name;
-    std::shared_ptr<I_ExecutionTimer> execution_timer;
+    std::shared_ptr<Timeable> execution_timer;
     /// Can take the log and the cancel token of its execution: [](JobLog& log, CancelToken const& token) { ... }
     Action action;
     Priority priority = Priority::MEDIUM;

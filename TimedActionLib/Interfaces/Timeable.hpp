@@ -7,14 +7,14 @@
 #include <chrono>
 #include <optional>
 
-/// <br/><b>I_ExecutionTimer</b><br/>
+/// <br/><b>Timeable</b><br/>
 /// Tells the scheduler when a job has to be executed.
 /// <br/>
 /// The scheduler calls it from different threads, so implementations must not change their state
 /// and must not access the scheduler.
-class I_ExecutionTimer {
+class Timeable {
 public:
-    virtual ~I_ExecutionTimer() = default;
+    virtual ~Timeable() = default;
 
     /// Returns the first execution time <b>after</b> the given one,
     /// or <code>std::nullopt</code> if there is none.

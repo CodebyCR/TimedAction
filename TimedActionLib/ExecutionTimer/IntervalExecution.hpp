@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../Interfaces/I_ExecutionTimer.hpp"
+#include "../Interfaces/Timeable.hpp"
 #include <chrono>
 #include <optional>
 
@@ -12,7 +12,7 @@
 /// Executes a job again and again with the same distance, the first time after one interval.
 /// <br/>
 /// Example: <code>IntervalExecution(std::chrono::milliseconds(500))</code>
-class IntervalExecution : public std::chrono::milliseconds, public I_ExecutionTimer {
+class IntervalExecution : public std::chrono::milliseconds, public Timeable {
 public:
     IntervalExecution() = default;
 
