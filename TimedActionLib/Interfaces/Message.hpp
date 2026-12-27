@@ -24,11 +24,6 @@ public:
 
     virtual ~Message() = default;
 
-    // TODO: Add buffer for message
-
-    // TODO: overload operator<< for std::format
-
-
     [[nodiscard]]
     virtual auto getName() const -> std::string const& {
         return name;
@@ -38,5 +33,4 @@ public:
     auto get_execution_time() const -> std::string const& {
         return execution_time;
     }
-
 };

@@ -2,6 +2,8 @@
 // Created by Christoph Rohde on 27.12.26.
 //
 
+#include <format>
+#include <sstream>
 #include <atomic>
 #include <cstddef>
 #include <filesystem>
@@ -238,4 +240,16 @@ TEST_F(LoggerTest, STILL_WRITES_TO_COUT) {
     }
     std::cout.rdbuf(cout_buffer);
     EXPECT_TRUE(original.str().ends_with("first line\nwithout line break")) << original.str();
+}
+
+TEST(JobLogTest, STREAM_AND_FORMAT) {
+    auto log = JobLog("job", "now");
+    EXPECT_EQ(std::format("{}", log), "");
+    log.INFO("first");
+    log.FAILURE("second");
+
+    auto stream = std::ostringstream();
+    stream << log;
+    EXPECT_EQ(stream.str(), log.to_string());
+    EXPECT_EQ(std::format("Log: {}", log), "Log: " + log.to_string());
 }

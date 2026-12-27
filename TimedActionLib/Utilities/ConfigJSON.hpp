@@ -5,6 +5,7 @@
 #pragma once
 
 #include "StringUtils.hpp"
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <filesystem>
@@ -21,14 +22,27 @@
 #include <variant>
 #include <vector>
 
-/** BUG: map should be a linked map*/
 /// <h3>ConfigJSON</h3>
 /// Reads and writes the JSON subset of the Scheduler.json: an object of strings and objects of strings.
 /// <br/>
-/// Other values (numbers, booleans, arrays) are kept as text.
+/// Other values (numbers, booleans, arrays) are kept as text and written unchanged.
+/// <br/>
+/// The order of the keys is kept.
 /// <br/>
 /// Malformed input throws a <code>std::invalid_argument</code>.
 class ConfigJSON {
+private:
+    struct Value {
+        std::string text;
+        /// <code>false</code> for numbers, booleans and arrays, they are written without quotes
+        bool is_string = true;
+    };
+
+    /// Keeps the order of the keys, the few settings don't need a faster search.
+    template<typename T>
+    using Object = std::vector<std::pair<std::string, T>>;
+    using Member = std::variant<Value, Object<Value>>;
+
 public:
     explicit ConfigJSON(const std::filesystem::path& path) {
         this->path = path;
@@ -51,15 +65,15 @@ public:
             json << separator << indent << quote(key) << ": ";
             separator = ",\n";
 
-            if(std::holds_alternative<std::string>(value)) {
-                json << quote(std::get<std::string>(value));
+            if(std::holds_alternative<Value>(value)) {
+                json << to_json(std::get<Value>(value));
                 continue;
             }
 
             auto sub_separator = std::string_view("\n");
             json << '{';
-            for(auto const& [key2, value2]: std::get<std::map<std::string, std::string>>(value)) {
-                json << sub_separator << indent << indent << quote(key2) << ": " << quote(value2);
+            for(auto const& [key2, value2]: std::get<Object<Value>>(value)) {
+                json << sub_separator << indent << indent << quote(key2) << ": " << to_json(value2);
                 sub_separator = ",\n";
             }
             json << '\n'
@@ -74,27 +88,27 @@ public:
     /// Returns the object with the given key,
     /// or <code>std::nullopt</code> if the key is missing or its value isn't an object.
     auto get_optional_map(std::string_view key) -> std::optional<std::map<std::string, std::string>> {
-        const std::string key_str = std::string(key); /// refactor
-        if(const auto entry = this->self.find(key_str);
-           entry != this->self.end() && std::holds_alternative<std::map<std::string, std::string>>(entry->second)) {
-            return std::get<std::map<std::string, std::string>>(entry->second);
+        const auto entry = find(this->self, key);
+        if(entry == this->self.end() || !std::holds_alternative<Object<Value>>(entry->second)) {
+            return std::nullopt;
         }
-        return std::nullopt;
+
+        auto result = std::map<std::string, std::string>();
+        for(auto const& [sub_key, value]: std::get<Object<Value>>(entry->second)) {
+            result.emplace(sub_key, value.text);
+        }
+        return result;
     }
 
     auto insert_into_sub_map(const std::string& key, const std::string& sub_key, const std::string& value) -> void {
-        if (self.contains(key)) {
-            if(!std::holds_alternative<std::map<std::string, std::string>>(self.at(key))) {
-                throw std::invalid_argument("'" + key + "' is not an object.");
-            }
-            auto& sub_map = std::get<std::map<std::string, std::string>>(self.at(key));
-            sub_map[sub_key] = value;
+        auto entry = find(self, key);
+        if(entry == self.end()) {
+            entry = self.insert(self.end(), {key, Object<Value>()});
         }
-        else {
-            std::map<std::string, std::string> sub_map;
-            sub_map[sub_key] = value;
-            self[key] = sub_map;
+        if(!std::holds_alternative<Object<Value>>(entry->second)) {
+            throw std::invalid_argument("'" + key + "' is not an object.");
         }
+        insert_or_assign(std::get<Object<Value>>(entry->second), sub_key, Value {.text = value});
 
         if (!path.empty()) {
             write();
@@ -104,7 +118,34 @@ public:
 
 private:
     std::filesystem::path path;
-    std::map<std::string, std::variant<std::string, std::map<std::string, std::string>>> self;
+    Object<Member> self;
+
+    template<typename T>
+    [[nodiscard]]
+    static auto find(Object<T>& object, std::string_view const key) -> typename Object<T>::iterator {
+        return std::ranges::find(object, key, &std::pair<std::string, T>::first);
+    }
+
+    /// An existing key keeps its position.
+    template<typename T>
+    static auto insert_or_assign(Object<T>& object, std::string const& key, T value) -> void {
+        if(const auto entry = find(object, key); entry != object.end()) {
+            entry->second = std::move(value);
+        }
+        else {
+            object.emplace_back(key, std::move(value));
+        }
+    }
+
+    [[nodiscard]]
+    static auto to_value(std::string_view const raw_value) -> Value {
+        return {.text = unquote(raw_value), .is_string = StringUtils::trim(raw_value).starts_with('"')};
+    }
+
+    [[nodiscard]]
+    static auto to_json(Value const& value) -> std::string {
+        return value.is_string ? quote(value.text) : value.text;
+    }
 
     auto readJsonFile() -> std::string {
         std::ifstream file(this->path);
@@ -304,17 +345,17 @@ private:
         return split_outside_of_values(content, ',');
     }
 
-    /// Parse a std::map<std::string, std::string> from a string.
+    /// Parses an object which only contains values.
     [[nodiscard]]
-    static auto parse_string_map(std::string_view sub_map) -> std::map<std::string, std::string> {
-        std::map<std::string, std::string> translationMap;
+    static auto parse_sub_object(std::string_view const sub_object) -> Object<Value> {
+        auto result = Object<Value>();
 
-        for(auto const& pair: split_object(sub_map)) {
+        for(auto const& pair: split_object(sub_object)) {
             const auto [key, raw_value] = split_key_value_pair(pair);
-            translationMap.insert_or_assign(key, unquote(raw_value));
+            insert_or_assign(result, key, to_value(raw_value));
         }
 
-        return translationMap;
+        return result;
     }
 
     /// Insert the key value pairs into the Object
@@ -333,10 +374,10 @@ private:
             const auto [key, raw_value] = split_key_value_pair(pair);
 
             if(StringUtils::trim(raw_value).starts_with('{')) {
-                this->self.insert_or_assign(key, parse_string_map(raw_value));
+                insert_or_assign(this->self, key, Member(parse_sub_object(raw_value)));
             }
             else {
-                this->self.insert_or_assign(key, unquote(raw_value));
+                insert_or_assign(this->self, key, Member(to_value(raw_value)));
             }
         }
     }
