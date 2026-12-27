@@ -12,7 +12,10 @@
 ## CMakeLists.txt in the 'CronTests' directory
 
 # Create an executable for your tests
-add_executable(CronTests CronTest.cpp)
+add_executable(CronTests
+        "CronTest.cpp"
+        "TimeZoneLiteralsTest.cpp"
+        "TimeZoneTest.cpp")
 
 # Link your library and Google Test
 target_link_libraries(CronTests PRIVATE TimedActionLib gtest gtest_main)

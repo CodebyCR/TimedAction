@@ -85,12 +85,14 @@ public:
 
     /// Returns the first execution time <b>after</b> the given one,
     /// or <code>std::nullopt</code> if there is none.
+    /// @param time_zone Is used if the execution timer has no own time zone.
     [[nodiscard]]
-    auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
+    auto next_execution_after(std::chrono::system_clock::time_point const& time_point,
+                              TimeZone const& time_zone = TimeZone()) const
             -> std::optional<std::chrono::system_clock::time_point> {
         if(!execution_timer) {
             return std::nullopt;
         }
-        return execution_timer->next_execution_after(time_point);
+        return execution_timer->next_execution_in_time_zone(time_point, time_zone);
     }
 };

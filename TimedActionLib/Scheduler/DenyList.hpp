@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../Cron/CronPart.hpp"
-#include "../Cron/LocalTime.hpp"
+#include "../Cron/TimeZone.hpp"
 #include "../Cron/WeekdayPart.hpp"
 #include "../Cron/YearPart.hpp"
 #include <algorithm>
@@ -30,6 +30,8 @@ struct DenyCapsule {
     std::string month = "*";
     std::string weekday = "*";
     std::string year = "*";
+    /// The fields describe the wall clock time of this time zone, without it the one of the scheduler is used
+    std::optional<TimeZone> time_zone = std::nullopt;
 };
 
 /// <h3>DenyRule</h3>
@@ -45,16 +47,28 @@ private:
     CronPart months;
     WeekdayPart daysOfWeek;
     YearPart years;
+    std::optional<TimeZone> time_zone;
 
     /// All times within this unit are denied or none of them
     std::chrono::seconds unit;
 
     [[nodiscard]]
-    static auto get_unit(DenyCapsule const& capsule) -> std::chrono::seconds {
-        if(capsule.minute != "*") {
+    static auto contains_all(CronPart const& part, int const count) -> bool {
+        for(int value = 0; value < count; ++value) {
+            if(!part.contains(value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The values count, not the text: <code>0-23</code> is the same as <code>*</code>.
+    [[nodiscard]]
+    static auto get_unit(CronPart const& minutes, CronPart const& hours) -> std::chrono::seconds {
+        if(!contains_all(minutes, 60)) {
             return std::chrono::minutes(1);
         }
-        return capsule.hour != "*"
+        return !contains_all(hours, 24)
                 ? std::chrono::seconds(std::chrono::hours(1))
                 : std::chrono::seconds(std::chrono::days(1));
     }
@@ -68,7 +82,8 @@ public:
           months("month", capsule.month),
           daysOfWeek(capsule.weekday),
           years(capsule.year),
-          unit(get_unit(capsule)) {
+          time_zone(capsule.time_zone),
+          unit(get_unit(minutes, hours)) {
         const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
                             capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
         if(fields == "* * * * * *") {
@@ -82,6 +97,11 @@ public:
     [[nodiscard]]
     auto getName() const -> std::string const& {
         return name;
+    }
+
+    [[nodiscard]]
+    auto get_time_zone_or(TimeZone const& default_time_zone) const -> TimeZone const& {
+        return time_zone ? *time_zone : default_time_zone;
     }
 
     [[nodiscard]]
@@ -118,19 +138,48 @@ public:
 private:
     /// Prevents an endless search if the rules deny everything
     static constexpr std::size_t MAX_STEPS = 100'000;
+    /// The calendar repeats itself every 28 years, so a longer denied period is considered endless
+    static constexpr std::chrono::years MAX_PERIOD = std::chrono::years(30);
+
+    /// A period in which all times are denied
+    struct Period {
+        TimePoint start;
+        /// The search has reached this time
+        TimePoint searched_until;
+        /// The first allowed time, <code>std::nullopt</code> if none was found
+        std::optional<TimePoint> end;
+
+        [[nodiscard]]
+        auto contains(TimePoint const& time_point) const -> bool {
+            return time_point >= start && time_point < searched_until;
+        }
+    };
 
     std::map<std::size_t, DenyRule> rules;
     std::size_t next_id = 0;
+    TimeZone default_time_zone;
+
+    /// The result of the last search, it is the same for all jobs in this period.
+    /// Otherwise a rule which denies everything would block the time table for a long time.
+    mutable std::optional<Period> last_period;
 
 public:
     /// @return The id to remove the rule.
     auto add(DenyRule rule) -> std::size_t {
+        last_period.reset();
         rules.emplace(next_id, std::move(rule));
         return next_id++;
     }
 
+    /// Is used by the rules without an own time zone.
+    auto set_time_zone(TimeZone time_zone) -> void {
+        last_period.reset();
+        default_time_zone = std::move(time_zone);
+    }
+
     /// Returns <code>false</code> if the rule isn't contained.
     auto remove(std::size_t const id) -> bool {
+        last_period.reset();
         return rules.erase(id) > 0;
     }
 
@@ -145,27 +194,42 @@ public:
         if(rules.empty()) {
             return nullptr;
         }
-        const auto local_time = LocalTime::from_system_time(time_point);
-        const auto entry = std::ranges::find_if(rules, [&local_time](auto const& rule) { return rule.second.is_denied(local_time); });
+        const auto entry = std::ranges::find_if(rules, [this, &time_point](auto const& rule) {
+            return rule.second.is_denied(rule.second.get_time_zone_or(default_time_zone).from_system_time(time_point));
+        });
         return entry != rules.end() ? &entry->second : nullptr;
     }
 
     /// Returns the first allowed time after the given denied one, or <code>std::nullopt</code> if none is found.
     [[nodiscard]]
-    auto find_end(TimePoint time_point) const -> std::optional<TimePoint> {
-        for(std::size_t step = 0; step < MAX_STEPS; ++step) {
+    auto find_end(TimePoint const& denied_time) const -> std::optional<TimePoint> {
+        auto time_point = denied_time;
+        for(std::size_t step = 0; step < MAX_STEPS && time_point - denied_time < MAX_PERIOD; ++step) {
             const auto* const rule = find_rule(time_point);
             if(rule == nullptr) {
+                last_period = Period {.start = denied_time, .searched_until = time_point, .end = time_point};
                 return time_point;
             }
+            if(last_period && last_period->contains(time_point)) {
+                last_period->start = std::min(last_period->start, denied_time);
+                return last_period->end;
+            }
 
-            const auto next_unit = rule->get_next_unit(LocalTime::from_system_time(time_point));
-            const auto next = TimePoint(LocalTime::to_system_time(next_unit).time_point);
+            auto const& time_zone = rule->get_time_zone_or(default_time_zone);
+            const auto next_unit = rule->get_next_unit(time_zone.from_system_time(time_point));
+            const auto next = TimePoint(time_zone.to_system_time(next_unit).time_point);
             /// In the second pass of an hour which the clock shows twice, the conversion returns the first one
             time_point = next > time_point
                     ? next
                     : TimePoint(std::chrono::floor<std::chrono::minutes>(time_point) + std::chrono::minutes(1));
         }
+        last_period = Period {.start = denied_time, .searched_until = time_point, .end = std::nullopt};
         return std::nullopt;
+    }
+
+    /// Is everything denied from the given denied time on?
+    [[nodiscard]]
+    auto is_endless(TimePoint const& denied_time) const -> bool {
+        return !find_end(denied_time) && last_period && last_period->searched_until - last_period->start >= MAX_PERIOD;
     }
 };
