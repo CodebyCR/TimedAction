@@ -263,13 +263,13 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
             Priority::MEDIUM, milliseconds(50));
     scheduler->add(hot_folder);
 
-    /// These jobs have to be executed every second
+    /// These jobs have to be executed every second, half of them in the time zone of the scheduler
     auto steady_counts = std::vector<std::atomic<long>>(20);
     auto steady_jobs = std::vector<std::shared_ptr<Schedulable>>();
     for(std::size_t index = 0; index < steady_counts.size(); ++index) {
         steady_jobs.push_back(scheduler->add(ActionCapsule {
                 .name = "steady",
-                .execution_timer = std::make_shared<Cron>("* * * * * * *", index % 2 == 0 ? TimeZone() : TimeZone("America/New_York")),
+                .execution_timer = std::make_shared<Cron>("* * * * * * *", index % 2 == 0 ? std::nullopt : std::optional(TimeZone("America/New_York"))),
                 .action = [&steady_counts, index] { ++steady_counts[index]; },
                 .priority = Priority::HIGH,
                 .expected_duration = milliseconds(1)}));
