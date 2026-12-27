@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- Jobs can be paused and resumed: `Scheduler::pause`, `resume` and `is_paused`.
+- Executions can be cancelled with `cancel()` of the job, the action takes a `CancelToken` to notice it.
+- <b>Breaking:</b> The setting `Enable Blacklists` of the Scheduler.json is renamed to `Enable Deny List` (still without an effect).
 - Each execution has a `JobLog`: the action can take it as parameter, the job returns the last one with `get_last_log`.
 - `NotificationCenter` is the central point for the logs of all jobs, listeners can be subscribed.
 - The settings `Notify` (`always`, `failure` or `never`) and `Output to std::cout` of the Scheduler.json take effect.
@@ -31,7 +34,7 @@
 ### Version 1.0.0) - TARGET -
 
 - [x] You can build TimedAction jobs which are executed in a separate thread
-- [ ] TimedAction jobs can be started and stopped
+- [x] TimedAction jobs can be started and stopped
 - [x] TimedAction jobs can be executed once or periodically per cron
 - [ ] TimedActions can contain callback functions
 - [x] TimedActions create & contain a log 

@@ -77,6 +77,38 @@ public:
         return timeTable_ptr->drop(action);
     }
 
+    /// Keeps the job, but doesn't start it until it is resumed.
+    /// Returns <code>false</code> if it isn't contained or already paused.
+    /// <br/>
+    /// A running execution isn't interrupted, call <code>cancel()</code> of the job to end it early.
+    auto pause(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        const bool is_changed = timeTable_ptr->pause(action);
+        if(is_changed) {
+            Console::print_line("[ TimeTable | PAUSED ] -> '" + action->getName() + "'");
+        }
+        return is_changed;
+    }
+
+    /// Continues a paused job with its next execution time, missed ones aren't caught up.
+    /// Returns <code>false</code> if it isn't contained or not paused.
+    /// <br/>
+    /// If there are no further execution times, the job is dropped.
+    auto resume(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        const bool is_changed = timeTable_ptr->resume(action);
+        if(is_changed) {
+            const auto next_execution = timeTable_ptr->next_execution_of(action);
+            Console::print_line("[ TimeTable | RESUMED ] -> '" + action->getName() + "'" +
+                                (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
+            watcher.notify();
+        }
+        return is_changed;
+    }
+
+    [[nodiscard]]
+    auto is_paused(std::shared_ptr<I_TimedAction> const& action) const -> bool {
+        return timeTable_ptr->is_paused(action);
+    }
+
     /// Starts the thread that watches the watchables, does nothing if it is already running.
     auto start() -> void {
         if(watcher.start()) {
@@ -139,15 +171,15 @@ protected:
     constexpr static std::string_view TIMED_ACTION = "TimedAction";
 
     /// Configuration attributes
-    constexpr static std::string_view ENABLE_BLACKLISTS = "Enable Blacklists";
+    constexpr static std::string_view ENABLE_DENY_LIST = "Enable Deny List";
     constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
     std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
     Dispatcher dispatcher;
-    bool enable_blacklists = Dispatcher::to_bool_or_else(
-            dispatcher.env_lookup(SCHEDULER, ENABLE_BLACKLISTS), true);
+    bool enable_deny_list = Dispatcher::to_bool_or_else(
+            dispatcher.env_lookup(SCHEDULER, ENABLE_DENY_LIST), true);
     /// Start a job again, even if its last execution is still running?
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);

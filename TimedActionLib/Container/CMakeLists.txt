@@ -2,7 +2,8 @@ set(CONTAINER_SOURCES
         "AsyncQueue.hpp"
         "DI_Model.hpp"
         "Consumer.hpp"
-        "Action.hpp")
+        "Action.hpp"
+        "CancelToken.hpp")
 
 add_library(${LIBRARY_CONTAINER} INTERFACE ${CONTAINER_SOURCES} )
 

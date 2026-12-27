@@ -40,8 +40,9 @@ public:
 private:
     struct Entry {
         std::shared_ptr<I_TimedAction> action;
-        /// Empty after the last execution
+        /// Empty after the last execution and while the job is paused
         std::optional<TimePoint> next_execution;
+        bool is_paused = false;
     };
 
     mutable std::mutex mutex_;
@@ -89,11 +90,19 @@ private:
         return std::ranges::find(entries, action, &Entry::action);
     }
 
-    /// Starts the action, if it wasn't dropped in the meantime.
+    /// Waits until the action isn't being started anymore, except it is called by this start itself.
+    auto wait_for_start(std::unique_lock<std::mutex>& lock, std::shared_ptr<I_TimedAction> const& action) -> void {
+        start_finished.wait(lock, [this, &action] {
+            return starting_action != action.get() || starting_thread == std::this_thread::get_id();
+        });
+    }
+
+    /// Starts the action, if it wasn't dropped or paused in the meantime.
     auto start_action(std::shared_ptr<I_TimedAction> const& action) -> void {
         {
             const std::lock_guard<std::mutex> lock(mutex_);
-            if(find_entry(action) == entries.end()) {
+            const auto entry = find_entry(action);
+            if(entry == entries.end() || entry->is_paused) {
                 return;
             }
             starting_action = action.get();
@@ -128,7 +137,7 @@ private:
             const std::lock_guard<std::mutex> lock(mutex_);
             listener = _listen;
             std::erase_if(entries, [&finished](Entry const& entry) {
-                const bool is_finished = !entry.next_execution && !entry.action->is_running();
+                const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.action->is_running();
                 if(is_finished) {
                     finished.push_back(entry.action);
                 }
@@ -187,9 +196,7 @@ public:
             if(std::erase_if(entries, [&action](Entry const& entry) { return entry.action == action; }) == 0) {
                 return false;
             }
-            start_finished.wait(lock, [this, &action] {
-                return starting_action != action.get() || starting_thread == std::this_thread::get_id();
-            });
+            wait_for_start(lock, action);
             listener = _listen;
         }
         action->discard_waiting();
@@ -198,6 +205,48 @@ public:
             listener(action);
         }
         return true;
+    }
+
+    /// Keeps the job, but doesn't start it until it is resumed.
+    /// Returns <code>false</code> if it isn't contained or already paused.
+    /// <br/>
+    /// A running execution isn't interrupted, waiting ones are discarded.
+    auto pause(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            const auto entry = std::ranges::find(entries, action, &Entry::action);
+            if(entry == entries.end() || entry->is_paused) {
+                return false;
+            }
+            entry->is_paused = true;
+            entry->next_execution = std::nullopt;
+            /// The entry is possibly invalid afterwards
+            wait_for_start(lock, action);
+        }
+        action->discard_waiting();
+        return true;
+    }
+
+    /// Continues with the next execution time from now on, missed ones aren't caught up.
+    /// Returns <code>false</code> if the job isn't contained or not paused.
+    /// <br/>
+    /// If there are no further execution times, the job is dropped.
+    auto resume(std::shared_ptr<I_TimedAction> const& action) -> bool {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const auto entry = std::ranges::find(entries, action, &Entry::action);
+        if(entry == entries.end() || !entry->is_paused) {
+            return false;
+        }
+        entry->is_paused = false;
+        entry->next_execution = get_next_execution(*action, std::chrono::system_clock::now());
+        return true;
+    }
+
+    [[nodiscard]]
+    auto is_paused(std::shared_ptr<I_TimedAction> const& action) const -> bool {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const auto entry = find_entry(action);
+        return entry != entries.end() && entry->is_paused;
     }
 
     /// Discards all executions which are waiting for a thread, the jobs are kept.

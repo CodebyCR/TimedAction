@@ -13,7 +13,7 @@
 struct ActionCapsule {
     std::string name;
     std::shared_ptr<I_ExecutionTimer> execution_timer;
-    /// Takes the log of its execution, if it has a parameter: [](JobLog& log) { ... }
+    /// Can take the log and the cancel token of its execution: [](JobLog& log, CancelToken const& token) { ... }
     Action action;
     Priority priority = Priority::MEDIUM;
 };

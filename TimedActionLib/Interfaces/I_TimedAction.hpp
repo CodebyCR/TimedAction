@@ -40,13 +40,18 @@ public:
     /// It has to return immediately, otherwise all other jobs are delayed.
     virtual auto start() -> void = 0;
 
-    /// Waits until the current execution is finished.
+    /// Waits until the current execution is finished, call <code>cancel()</code> before to end it early.
     virtual auto stop() -> void = 0;
 
     /// Discards executions which are already started, but still waiting for a thread.
     /// <br/>
     /// Called when the job is dropped or the scheduler is stopped, it must not wait.
     virtual auto discard_waiting() -> void {}
+
+    /// Discards the waiting executions and asks the running ones to end early, it must not wait.
+    /// <br/>
+    /// Only actions which check their cancel token end early. The next executions aren't affected.
+    virtual auto cancel() -> void {}
 
     /// The scheduler keeps a job at least as long as it is running or waiting for a thread.
     [[nodiscard]]

@@ -136,6 +136,40 @@ TEST_F(TimeTableTest, DROP) {
     EXPECT_EQ(count, 0);
 }
 
+TEST_F(TimeTableTest, PAUSE) {
+    const auto job = create_job(std::make_shared<Cron>("* * * * * * *"));
+    EXPECT_FALSE(time_table.pause(job)) << "Not contained.";
+    ASSERT_TRUE(time_table.add(job));
+    EXPECT_FALSE(time_table.resume(job)) << "Not paused.";
+
+    EXPECT_TRUE(time_table.pause(job));
+    EXPECT_FALSE(time_table.pause(job)) << "Already paused.";
+    EXPECT_TRUE(time_table.is_paused(job));
+    EXPECT_EQ(time_table.next_wake_up(), std::nullopt);
+    watch(now + std::chrono::hours(1), job);
+    EXPECT_EQ(count, 0);
+    EXPECT_EQ(time_table.size(), 1) << "A paused job is kept.";
+
+    EXPECT_TRUE(time_table.resume(job));
+    EXPECT_FALSE(time_table.is_paused(job));
+    const auto next = time_table.next_execution_of(job);
+    ASSERT_TRUE(next.has_value());
+    EXPECT_GT(*next, now);
+    watch(*next, job);
+    EXPECT_EQ(count, 1) << "Missed executions aren't caught up.";
+}
+
+TEST_F(TimeTableTest, RESUME_WITHOUT_FURTHER_EXECUTIONS) {
+    const auto job = create_job(once_in(milliseconds(20)));
+    ASSERT_TRUE(time_table.add(job));
+    EXPECT_TRUE(time_table.pause(job));
+    std::this_thread::sleep_for(milliseconds(30));
+    EXPECT_TRUE(time_table.resume(job));
+    watch(std::chrono::system_clock::now(), job);
+    EXPECT_EQ(count, 0);
+    EXPECT_TRUE(time_table.empty());
+}
+
 TEST_F(TimeTableTest, NOTHING_TO_EXECUTE) {
     EXPECT_FALSE(time_table.add(create_job(nullptr)));
     EXPECT_FALSE(time_table.add(create_job(std::make_shared<Cron>("0 0 0 1 1 * 2020"))));
@@ -257,6 +291,37 @@ TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_RUNNING_EXECUTIONS) {
     EXPECT_EQ(finished, started);
 }
 
+TEST(ScheduledActionTest, CANCEL) {
+    std::atomic<int> started = 0;
+    std::atomic<int> cancelled = 0;
+    auto action = ScheduledAction("job", nullptr, [&](JobLog& /*log*/, CancelToken const& token) {
+        ++started;
+        if(token.wait_for(started <= 2 ? std::chrono::seconds(30) : std::chrono::seconds(0))) {
+            ++cancelled;
+        }
+    }, true);
+    action.cancel();
+    action.start();
+    action.start();
+    ASSERT_TRUE(wait_for([&] { return started == 2; }));
+
+    const auto start = std::chrono::steady_clock::now();
+    action.cancel();
+    action.stop();
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(10));
+    EXPECT_EQ(cancelled, 2);
+    ASSERT_NE(action.get_last_log(), nullptr);
+    EXPECT_FALSE(action.get_last_log()->has_failed());
+    EXPECT_EQ(action.get_last_log()->get_entries().size(), 1);
+
+    /// The next execution isn't affected
+    action.start();
+    action.stop();
+    EXPECT_EQ(started, 3);
+    EXPECT_EQ(cancelled, 2);
+    EXPECT_TRUE(action.get_last_log()->empty());
+}
+
 /// A pool with a single thread, which is blocked until <code>release</code> is called.
 class BusyPoolTest : public ::testing::Test {
 protected:
@@ -325,6 +390,16 @@ TEST_F(BusyPoolTest, DISCARD) {
     job->start();
     finish_all();
     EXPECT_EQ(count, 1);
+}
+
+TEST_F(BusyPoolTest, CANCEL_DISCARDS_WAITING_EXECUTIONS) {
+    const auto job = create_job();
+    job->start();
+    EXPECT_TRUE(job->is_running());
+    job->cancel();
+    EXPECT_FALSE(job->is_running());
+    finish_all();
+    EXPECT_EQ(count, 0);
 }
 
 TEST_F(BusyPoolTest, DROPPED_JOB_IS_NOT_EXECUTED) {
@@ -505,6 +580,29 @@ TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
     is_ready = true;
     scheduler->start();
     EXPECT_TRUE(wait_for([&] { return is_dropped && is_executed; }));
+}
+
+TEST_F(SchedulerTest, PAUSE_AND_RESUME) {
+    std::atomic<int> count = 0;
+    const auto job = scheduler->add(ActionCapsule {.name = "pause", .execution_timer = every(milliseconds(2)), .action = [&] { ++count; }});
+    ASSERT_NE(job, nullptr);
+    scheduler->start();
+
+    for(int round = 0; round < 20; ++round) {
+        const int before = count;
+        EXPECT_TRUE(wait_for([&] { return count > before; }));
+        EXPECT_TRUE(scheduler->pause(job));
+        EXPECT_TRUE(scheduler->is_paused(job));
+        job->stop();
+        const int paused = count;
+        std::this_thread::sleep_for(milliseconds(5));
+        EXPECT_EQ(count, paused);
+        EXPECT_TRUE(scheduler->resume(job));
+    }
+
+    EXPECT_TRUE(scheduler->drop(job));
+    EXPECT_FALSE(scheduler->resume(job));
+    job->stop();
 }
 
 TEST_F(SchedulerTest, USED_BY_MULTIPLE_THREADS) {
