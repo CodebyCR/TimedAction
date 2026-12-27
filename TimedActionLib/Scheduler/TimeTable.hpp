@@ -250,7 +250,7 @@ public:
     }
 
     /// Discards all executions which are waiting for a thread, the jobs are kept.
-    auto discard_waiting() -> void {
+    auto discard_waiting() -> void override {
         std::vector<std::shared_ptr<Schedulable>> actions;
         {
             const std::lock_guard<std::mutex> lock(mutex_);

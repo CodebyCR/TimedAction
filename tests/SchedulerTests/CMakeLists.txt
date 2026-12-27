@@ -4,6 +4,7 @@
 add_executable(SchedulerTests
         "AsyncQueueTest.cpp"
         "ExecutionTimerTest.cpp"
+        "HotFolderTest.cpp"
         "NotificationTest.cpp"
         "SchedulerTest.cpp"
         "ThreadPoolTest.cpp")

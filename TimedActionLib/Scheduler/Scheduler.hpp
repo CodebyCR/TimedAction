@@ -77,6 +77,13 @@ public:
         return timeTable_ptr->drop(action);
     }
 
+    /// Removes the watchable, for example a hot folder. Returns <code>false</code> if it isn't contained.
+    /// <br/>
+    /// It isn't watched anymore afterwards, but its running executions aren't interrupted.
+    auto drop(std::shared_ptr<Watchable> const& watchable) -> bool {
+        return watcher.drop(watchable);
+    }
+
     /// Keeps the job, but doesn't start it until it is resumed.
     /// Returns <code>false</code> if it isn't contained or already paused.
     /// <br/>
@@ -122,7 +129,7 @@ public:
     /// Executions which are waiting for a thread are discarded.
     auto stop() -> void {
         const bool was_running = watcher.stop();
-        timeTable_ptr->discard_waiting();
+        watcher.discard_waiting();
         if(was_running) {
             Console::print_line("[ Scheduler | STOPPED ]");
         }
@@ -190,7 +197,6 @@ private:
     Watcher watcher;
 
     Scheduler() {
-        // drop folder support
         timeTable_subscribe_listener();
         timeTable_drop_listener();
         watcher.add(timeTable_ptr);

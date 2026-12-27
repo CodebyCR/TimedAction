@@ -1,5 +1,6 @@
 
 set(SCHEDULER_SOURCES
+        "HotFolder.hpp"
         "ThreadPool.hpp"
         "TimeTable.hpp"
         "Watcher.hpp"

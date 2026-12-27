@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- `HotFolder` executes an action for each file in a folder, `Scheduler::drop` removes it.
 - <b>Breaking:</b> The interface `I_TimedAction` is renamed to `Schedulable` and `I_ExecutionTimer` to `Timeable`.
 - Removed `EventQueue` and `JobManager`, both were unused.
 - Jobs can be paused and resumed: `Scheduler::pause`, `resume` and `is_paused`.
