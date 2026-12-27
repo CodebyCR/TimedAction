@@ -1,0 +1,171 @@
+//
+// Created by Christoph Rohde on 27.12.26.
+//
+
+#pragma once
+
+#include "../Cron/CronPart.hpp"
+#include "../Cron/LocalTime.hpp"
+#include "../Cron/WeekdayPart.hpp"
+#include "../Cron/YearPart.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+
+/// For designated initializer deny rules, the fields have the same format as those of a cron expression.
+/// <br/>
+/// Example: <code>{.name = "Weekend", .weekday = "SAT,SUN"}</code>
+struct DenyCapsule {
+    /// Shown in the output, the fields are used if it is empty
+    std::string name = {};
+    std::string minute = "*";
+    std::string hour = "*";
+    std::string dayOfMonth = "*";
+    std::string month = "*";
+    std::string weekday = "*";
+    std::string year = "*";
+};
+
+/// <h3>DenyRule</h3>
+/// A period in which no job is started, for example the weekend. A time is denied if <b>all</b> fields match.
+/// <br/>
+/// Invalid fields and a rule without any restriction throw a <code>std::invalid_argument</code>.
+class DenyRule {
+private:
+    std::string name;
+    CronPart minutes;
+    CronPart hours;
+    CronPart daysOfMonth;
+    CronPart months;
+    WeekdayPart daysOfWeek;
+    YearPart years;
+
+    /// All times within this unit are denied or none of them
+    std::chrono::seconds unit;
+
+    [[nodiscard]]
+    static auto get_unit(DenyCapsule const& capsule) -> std::chrono::seconds {
+        if(capsule.minute != "*") {
+            return std::chrono::minutes(1);
+        }
+        return capsule.hour != "*"
+                ? std::chrono::seconds(std::chrono::hours(1))
+                : std::chrono::seconds(std::chrono::days(1));
+    }
+
+public:
+    explicit DenyRule(DenyCapsule const& capsule)
+        : name(capsule.name),
+          minutes("minute", capsule.minute),
+          hours("hour", capsule.hour),
+          daysOfMonth("day", capsule.dayOfMonth),
+          months("month", capsule.month),
+          daysOfWeek(capsule.weekday),
+          years(capsule.year),
+          unit(get_unit(capsule)) {
+        const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
+                            capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
+        if(fields == "* * * * * *") {
+            throw std::invalid_argument("A deny rule needs at least one field, otherwise no job would be executed.");
+        }
+        if(name.empty()) {
+            name = fields;
+        }
+    }
+
+    [[nodiscard]]
+    auto getName() const -> std::string const& {
+        return name;
+    }
+
+    [[nodiscard]]
+    auto is_denied(std::chrono::local_seconds const& time_point) const -> bool {
+        const auto day_point = std::chrono::floor<std::chrono::days>(time_point);
+        const auto date = std::chrono::year_month_day{day_point};
+        const auto time_of_day = std::chrono::hh_mm_ss{time_point - day_point};
+        const auto year = static_cast<int>(date.year());
+
+        return daysOfWeek.contains(static_cast<int>(std::chrono::weekday{day_point}.c_encoding())) &&
+               daysOfMonth.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
+               months.contains(static_cast<int>(static_cast<unsigned>(date.month()))) &&
+               years.next(year) == year &&
+               hours.contains(static_cast<int>(time_of_day.hours().count())) &&
+               minutes.contains(static_cast<int>(time_of_day.minutes().count()));
+    }
+
+    /// The start of the next day, hour or minute, depending on the fields of the rule.
+    [[nodiscard]]
+    auto get_next_unit(std::chrono::local_seconds const& time_point) const -> std::chrono::local_seconds {
+        const auto since_epoch = time_point.time_since_epoch();
+        return std::chrono::local_seconds{since_epoch - since_epoch % unit + unit};
+    }
+};
+
+/// <h3>DenyList</h3>
+/// Contains the rules when no job is started.
+/// <br/>
+/// It isn't synchronized, the time table protects it.
+class DenyList {
+public:
+    using TimePoint = std::chrono::system_clock::time_point;
+
+private:
+    /// Prevents an endless search if the rules deny everything
+    static constexpr std::size_t MAX_STEPS = 100'000;
+
+    std::map<std::size_t, DenyRule> rules;
+    std::size_t next_id = 0;
+
+public:
+    /// @return The id to remove the rule.
+    auto add(DenyRule rule) -> std::size_t {
+        rules.emplace(next_id, std::move(rule));
+        return next_id++;
+    }
+
+    /// Returns <code>false</code> if the rule isn't contained.
+    auto remove(std::size_t const id) -> bool {
+        return rules.erase(id) > 0;
+    }
+
+    [[nodiscard]]
+    auto size() const -> std::size_t {
+        return rules.size();
+    }
+
+    /// Returns a rule which denies the time, or <code>nullptr</code> if it is allowed.
+    [[nodiscard]]
+    auto find_rule(TimePoint const& time_point) const -> DenyRule const* {
+        if(rules.empty()) {
+            return nullptr;
+        }
+        const auto local_time = LocalTime::from_system_time(time_point);
+        const auto entry = std::ranges::find_if(rules, [&local_time](auto const& rule) { return rule.second.is_denied(local_time); });
+        return entry != rules.end() ? &entry->second : nullptr;
+    }
+
+    /// Returns the first allowed time after the given denied one, or <code>std::nullopt</code> if none is found.
+    [[nodiscard]]
+    auto find_end(TimePoint time_point) const -> std::optional<TimePoint> {
+        for(std::size_t step = 0; step < MAX_STEPS; ++step) {
+            const auto* const rule = find_rule(time_point);
+            if(rule == nullptr) {
+                return time_point;
+            }
+
+            const auto next_unit = rule->get_next_unit(LocalTime::from_system_time(time_point));
+            const auto next = TimePoint(LocalTime::to_system_time(next_unit).time_point);
+            /// In the second pass of an hour which the clock shows twice, the conversion returns the first one
+            time_point = next > time_point
+                    ? next
+                    : TimePoint(std::chrono::floor<std::chrono::minutes>(time_point) + std::chrono::minutes(1));
+        }
+        return std::nullopt;
+    }
+};

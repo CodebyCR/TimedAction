@@ -224,6 +224,20 @@ TEST_F(CronTest, LEAP_YEAR) {
     EXPECT_EQ(next_after("0 0 0 29 2 * *", at(2'026, 3, 1)), at(2'028, 2, 29));
 }
 
+TEST_F(CronTest, LEAP_YEAR_RULES) {
+    EXPECT_EQ(next_after("0 0 0 29 2 * *", at(1'999, 1, 1)), at(2'000, 2, 29)) << "Divisible by 400.";
+    EXPECT_EQ(next_after("0 0 0 29 2 * 2027", at(2'027, 1, 1)), std::nullopt);
+    EXPECT_EQ(next_after("0 0 0 * * * *", at(2'028, 2, 28)), at(2'028, 2, 29));
+    EXPECT_EQ(next_after("0 0 0 * * * *", at(2'027, 2, 28)), at(2'027, 3, 1));
+    EXPECT_EQ(next_after("0 0 0 31 12 * *", at(2'028, 2, 29)), at(2'028, 12, 31)) << "Day 366.";
+}
+
+/// The system clock has no leap seconds, so 23:59:60 can't be used
+TEST_F(CronTest, LEAP_SECOND) {
+    EXPECT_THROW(Cron("60 59 23 31 12 * *"), std::invalid_argument);
+    EXPECT_EQ(next_after("* * * * * * *", at(2'016, 12, 31, 23, 59, 59)), at(2'017, 1, 1));
+}
+
 TEST_F(CronTest, DAY_DOES_NOT_EXIST_IN_EVERY_MONTH) {
     EXPECT_EQ(next_after("0 0 0 31 * * *", at(2'027, 4, 1)), at(2'027, 5, 31));
     EXPECT_EQ(next_after("0 0 0 30 2 * *", reference_time()), std::nullopt) << "The 30th of February never exists.";

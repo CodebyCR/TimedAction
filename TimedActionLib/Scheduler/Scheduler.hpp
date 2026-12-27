@@ -11,10 +11,12 @@
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
+#include "DenyList.hpp"
 #include "ThreadPool.hpp"
 #include "TimeTable.hpp"
 #include "Watcher.hpp"
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -116,6 +118,26 @@ public:
         return timeTable_ptr->is_paused(action);
     }
 
+    /// Skips all executions in the given period, for example at the weekend:
+    /// <code>scheduler->deny({.name = "Weekend", .weekday = "SAT,SUN"})</code>
+    /// <br/>
+    /// Running executions, hot folders and jobs which are started by their <code>start()</code> aren't affected.
+    /// @return The id to remove the rule with <code>allow</code>.
+    /// @throws std::invalid_argument If a field is invalid or all fields are missing.
+    auto deny(DenyCapsule const& capsule) -> std::size_t {
+        const auto rule = DenyRule(capsule);
+        const auto id = timeTable_ptr->deny(rule);
+        Console::print_line("[ DenyList | ADDED ] -> '" + rule.getName() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
+        return id;
+    }
+
+    /// Removes the deny rule, returns <code>false</code> if it isn't contained.
+    auto allow(std::size_t const id) -> bool {
+        const bool is_removed = timeTable_ptr->allow(id);
+        watcher.notify();
+        return is_removed;
+    }
+
     /// Starts the thread that watches the watchables, does nothing if it is already running.
     auto start() -> void {
         if(watcher.start()) {
@@ -191,7 +213,7 @@ private:
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance();
-    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>();
+    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>(enable_deny_list);
 
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;

@@ -1,5 +1,6 @@
 
 set(SCHEDULER_SOURCES
+        "DenyList.hpp"
         "HotFolder.hpp"
         "TaskQueue.hpp"
         "ThreadPool.hpp"

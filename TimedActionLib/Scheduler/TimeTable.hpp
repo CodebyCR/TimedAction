@@ -8,6 +8,7 @@
 #include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Watchable.hpp"
 #include "../Utilities/Console.hpp"
+#include "DenyList.hpp"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -43,10 +44,24 @@ private:
         /// Empty after the last execution and while the job is paused
         std::optional<TimePoint> next_execution;
         bool is_paused = false;
+        /// Does the deny list skip executions before the next one? Without a next one, all are denied.
+        bool is_denied = false;
     };
+
+    struct NextExecution {
+        std::optional<TimePoint> time_point;
+        bool is_denied = false;
+    };
+
+    /// So many denied executions are skipped one by one, afterwards the denied period is skipped at once.
+    static constexpr std::size_t MAX_SINGLE_SKIPS = 1'000;
+    /// Prevents an endless search if all executions are denied
+    static constexpr std::size_t MAX_SKIPS = 30'000;
 
     mutable std::mutex mutex_;
     std::vector<Entry> entries;
+    DenyList deny_list;
+    bool is_deny_list_enabled;
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
     Schedulable const* starting_action = nullptr;
@@ -69,6 +84,43 @@ private:
         }
     }
 
+    /// Returns the given execution time or the first one after it which isn't denied.
+    /// The mutex has to be locked.
+    [[nodiscard]]
+    auto skip_denied(Schedulable const& action, TimePoint const& time_point) const -> NextExecution {
+        const auto* const rule = is_deny_list_enabled ? deny_list.find_rule(time_point) : nullptr;
+        if(rule == nullptr) {
+            return {.time_point = time_point};
+        }
+
+        auto next = std::optional(time_point);
+        for(std::size_t skips = 0; next && skips < MAX_SKIPS && deny_list.find_rule(*next) != nullptr; ++skips) {
+            if(skips < MAX_SINGLE_SKIPS) {
+                next = get_next_execution(action, *next);
+            }
+            else {
+                const auto end = deny_list.find_end(*next);
+                next = end ? get_next_execution(action, *end - TimePoint::duration(1)) : std::nullopt;
+            }
+        }
+        if(next && deny_list.find_rule(*next) != nullptr) {
+            next = std::nullopt;
+        }
+
+        Console::print_line("[ DenyList | WARNING ] -> '" + action.getName() + "' is denied at " + LocalTime::to_string(time_point) +
+                            " by '" + rule->getName() + "', " +
+                            (next ? "next execution at " + LocalTime::to_string(*next) : "there is no allowed execution time") + '.');
+        return {.time_point = next, .is_denied = true};
+    }
+
+    /// Sets the first allowed execution time after the given one. The mutex has to be locked.
+    auto set_next_execution(Entry& entry, TimePoint const& time_point) const -> void {
+        const auto candidate = get_next_execution(*entry.action, time_point);
+        const auto next = candidate ? skip_denied(*entry.action, *candidate) : NextExecution();
+        entry.next_execution = next.time_point;
+        entry.is_denied = next.is_denied;
+    }
+
     /// Returns all due actions and sets their next execution time.
     [[nodiscard]]
     auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<Schedulable>> {
@@ -78,7 +130,7 @@ private:
         for(auto& entry: entries) {
             if(entry.next_execution && *entry.next_execution <= now) {
                 result.push_back(entry.action);
-                entry.next_execution = get_next_execution(*entry.action, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
+                set_next_execution(entry, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
             }
         }
 
@@ -137,7 +189,7 @@ private:
             const std::lock_guard<std::mutex> lock(mutex_);
             listener = _listen;
             std::erase_if(entries, [&finished](Entry const& entry) {
-                const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.action->is_running();
+                const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied && !entry.action->is_running();
                 if(is_finished) {
                     finished.push_back(entry.action);
                 }
@@ -151,21 +203,19 @@ private:
     }
 
 public:
-    TimeTable() = default;
+    /// @param is_deny_list_enabled Without it, all deny rules are ignored.
+    explicit TimeTable(bool const is_deny_list_enabled = true) : is_deny_list_enabled(is_deny_list_enabled) {}
+
     TimeTable(TimeTable const&) = delete;
     auto operator=(TimeTable const&) -> TimeTable& = delete;
     ~TimeTable() override = default;
 
     /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
+    /// <br/>
+    /// A job is also added if all its execution times are denied, because the deny list can change.
     auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         if(!action) {
             Console::print_line("[ TimeTable | ERROR ] -> uninitialised action.");
-            return false;
-        }
-
-        const auto next_execution = get_next_execution(*action, std::chrono::system_clock::now());
-        if(!next_execution) {
-            Console::print_line("[ TimeTable | WARNING ] -> '" + action->getName() + "' has no execution times.");
             return false;
         }
 
@@ -175,7 +225,13 @@ public:
             if(find_entry(action) != entries.end()) {
                 return false;
             }
-            entries.push_back({.action = action, .next_execution = next_execution});
+            auto entry = Entry {.action = action, .next_execution = std::nullopt};
+            set_next_execution(entry, std::chrono::system_clock::now());
+            if(!entry.next_execution && !entry.is_denied) {
+                Console::print_line("[ TimeTable | WARNING ] -> '" + action->getName() + "' has no execution times.");
+                return false;
+            }
+            entries.push_back(std::move(entry));
             listener = _subscribe;
         }
 
@@ -220,6 +276,7 @@ public:
             }
             entry->is_paused = true;
             entry->next_execution = std::nullopt;
+            entry->is_denied = false;
             /// The entry is possibly invalid afterwards
             wait_for_start(lock, action);
         }
@@ -238,7 +295,36 @@ public:
             return false;
         }
         entry->is_paused = false;
-        entry->next_execution = get_next_execution(*action, std::chrono::system_clock::now());
+        set_next_execution(*entry, std::chrono::system_clock::now());
+        return true;
+    }
+
+    /// Skips all executions in the period of the rule, also those of the contained jobs.
+    /// @return The id to remove the rule.
+    auto deny(DenyRule rule) -> std::size_t {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const auto id = deny_list.add(std::move(rule));
+        for(auto& entry: entries) {
+            if(entry.next_execution) {
+                const auto next = skip_denied(*entry.action, *entry.next_execution);
+                entry.next_execution = next.time_point;
+                entry.is_denied = entry.is_denied || next.is_denied;
+            }
+        }
+        return id;
+    }
+
+    /// Removes the deny rule, returns <code>false</code> if it isn't contained.
+    auto allow(std::size_t const id) -> bool {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        if(!deny_list.remove(id)) {
+            return false;
+        }
+        for(auto& entry: entries) {
+            if(entry.is_denied) {
+                set_next_execution(entry, std::chrono::system_clock::now());
+            }
+        }
         return true;
     }
 
