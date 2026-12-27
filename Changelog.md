@@ -12,6 +12,7 @@
 
 - Callbacks for a single job: `on_success`, `on_failure` and `on_end` of the `ActionCapsule`.
 - `ActionCapsule::ignore_deny_list` executes a job also in denied periods.
+- <b>Breaking:</b> The last parameter of the `ScheduledAction` constructor is `JobOptions` instead of the expected duration.
 - The setting `Date Format` of the Scheduler.json takes effect, it has the format of `std::put_time`.
 - New folder `examples`.
 - Deny list: `Scheduler::deny` skips all executions in a period like the weekend, `allow` removes the rule. The setting `Enable Deny List` takes effect.
