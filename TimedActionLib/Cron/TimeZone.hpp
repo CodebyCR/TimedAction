@@ -16,6 +16,7 @@
 /// The standard library of Visual Studio knows the time zones of Windows, the other systems contain the database as files.
 #if defined(_WIN32) && defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
 #define TIMED_ACTION_USE_STD_TIME_ZONES
+#include <map>
 #else
 #include "TimeZoneData.hpp"
 #include <cstdlib>
@@ -64,6 +65,26 @@ private:
         catch(std::runtime_error const& error) {
             throw std::invalid_argument("The time zone '" + name + "' can't be loaded: " + error.what());
         }
+    }
+
+    /// <code>get_info</code> is slow on Windows, but its result is valid until the next clock change.
+    /// Each thread has its own results, so no lock is needed.
+    [[nodiscard]]
+    static auto get_cached_offset(Data const& zone, std::chrono::sys_seconds const& time_point) -> std::chrono::seconds {
+        struct Offset {
+            std::chrono::sys_seconds begin;
+            std::chrono::sys_seconds end;
+            std::chrono::seconds value;
+        };
+        thread_local auto offsets = std::map<Data const*, Offset>();
+
+        const auto entry = offsets.find(&zone);
+        if(entry != offsets.end() && time_point >= entry->second.begin && time_point < entry->second.end) {
+            return entry->second.value;
+        }
+        const auto info = zone.get_info(time_point);
+        offsets.insert_or_assign(&zone, Offset {.begin = info.begin, .end = info.end, .value = info.offset});
+        return info.offset;
     }
 #else
     [[nodiscard]]
@@ -126,7 +147,7 @@ public:
             return LocalTime::from_system_time(time_point).time_since_epoch() - time_point.time_since_epoch();
         }
 #if defined(TIMED_ACTION_USE_STD_TIME_ZONES)
-        return data->get_info(time_point).offset;
+        return get_cached_offset(*data, time_point);
 #else
         return data->get_utc_offset(time_point);
 #endif

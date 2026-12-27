@@ -92,6 +92,34 @@ TEST(DenyListTest, EVERYTHING_IS_DENIED) {
     EXPECT_NE(deny_list.find_rule(to_system(at(2'026, 12, 26))), nullptr);
 }
 
+TEST(DenyListTest, ENDLESS_PERIOD) {
+    const auto start = to_system(at(2'026, 12, 26, 15, 20));
+    auto deny_list = DenyList();
+    const auto whole_day = deny_list.add(DenyRule({.minute = "0-59", .hour = "0-23"}));
+    EXPECT_EQ(deny_list.find_end(start), std::nullopt);
+    EXPECT_TRUE(deny_list.is_endless(start));
+    EXPECT_TRUE(deny_list.is_endless(start + std::chrono::hours(1)));
+
+    EXPECT_TRUE(deny_list.remove(whole_day));
+    deny_list.add(DenyRule({.minute = "0-59", .hour = "0-23", .weekday = "SAT,SUN"}));
+    EXPECT_FALSE(deny_list.is_endless(start));
+    EXPECT_EQ(deny_list.find_end(start), to_system(at(2'026, 12, 28)));
+}
+
+TEST(DenyListTest, LONG_PERIOD_IN_SMALL_STEPS_IS_NOT_ENDLESS) {
+    const auto start = to_system(at(2'027, 1, 1));
+    auto deny_list = DenyList();
+    deny_list.add(DenyRule({.minute = "0-29", .month = "1-6"}));
+    deny_list.add(DenyRule({.minute = "30-59", .month = "1-6"}));
+    EXPECT_FALSE(deny_list.is_endless(start)) << "Only the search ends, not the period.";
+
+    auto time_table = TimeTable();
+    time_table.deny(DenyRule({.hour = "0-23"}));
+    const auto job = std::make_shared<ScheduledAction>("interval", std::make_shared<IntervalExecution>(std::chrono::milliseconds(50)), [] {});
+    ASSERT_TRUE(time_table.add(job));
+    EXPECT_EQ(time_table.next_execution_of(job), std::nullopt);
+}
+
 TEST(DenyListTest, JOBS_ARE_SKIPPED) {
     auto time_table = TimeTable();
     time_table.deny(DenyRule({.weekday = "SAT,SUN"}));

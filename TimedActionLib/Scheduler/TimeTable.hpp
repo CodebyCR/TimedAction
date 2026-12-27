@@ -96,7 +96,8 @@ private:
             return {.time_point = time_point};
         }
 
-        auto next = std::optional(time_point);
+        /// Without an end, there is no need to skip the executions one by one
+        auto next = deny_list.is_endless(time_point) ? std::nullopt : std::optional(time_point);
         for(std::size_t skips = 0; next && skips < MAX_SKIPS && deny_list.find_rule(*next) != nullptr; ++skips) {
             if(skips < MAX_SINGLE_SKIPS) {
                 next = get_next_execution(action, *next, time_zone);

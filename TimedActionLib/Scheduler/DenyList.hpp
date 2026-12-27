@@ -53,11 +53,22 @@ private:
     std::chrono::seconds unit;
 
     [[nodiscard]]
-    static auto get_unit(DenyCapsule const& capsule) -> std::chrono::seconds {
-        if(capsule.minute != "*") {
+    static auto contains_all(CronPart const& part, int const count) -> bool {
+        for(int value = 0; value < count; ++value) {
+            if(!part.contains(value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The values count, not the text: <code>0-23</code> is the same as <code>*</code>.
+    [[nodiscard]]
+    static auto get_unit(CronPart const& minutes, CronPart const& hours) -> std::chrono::seconds {
+        if(!contains_all(minutes, 60)) {
             return std::chrono::minutes(1);
         }
-        return capsule.hour != "*"
+        return !contains_all(hours, 24)
                 ? std::chrono::seconds(std::chrono::hours(1))
                 : std::chrono::seconds(std::chrono::days(1));
     }
@@ -72,7 +83,7 @@ public:
           daysOfWeek(capsule.weekday),
           years(capsule.year),
           time_zone(capsule.time_zone),
-          unit(get_unit(capsule)) {
+          unit(get_unit(minutes, hours)) {
         const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
                             capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
         if(fields == "* * * * * *") {
@@ -127,6 +138,8 @@ public:
 private:
     /// Prevents an endless search if the rules deny everything
     static constexpr std::size_t MAX_STEPS = 100'000;
+    /// The calendar repeats itself every 28 years, so a longer denied period is considered endless
+    static constexpr std::chrono::years MAX_PERIOD = std::chrono::years(30);
 
     /// A period in which all times are denied
     struct Period {
@@ -191,7 +204,7 @@ public:
     [[nodiscard]]
     auto find_end(TimePoint const& denied_time) const -> std::optional<TimePoint> {
         auto time_point = denied_time;
-        for(std::size_t step = 0; step < MAX_STEPS; ++step) {
+        for(std::size_t step = 0; step < MAX_STEPS && time_point - denied_time < MAX_PERIOD; ++step) {
             const auto* const rule = find_rule(time_point);
             if(rule == nullptr) {
                 last_period = Period {.start = denied_time, .searched_until = time_point, .end = time_point};
@@ -212,5 +225,11 @@ public:
         }
         last_period = Period {.start = denied_time, .searched_until = time_point, .end = std::nullopt};
         return std::nullopt;
+    }
+
+    /// Is everything denied from the given denied time on?
+    [[nodiscard]]
+    auto is_endless(TimePoint const& denied_time) const -> bool {
+        return !find_end(denied_time) && last_period && last_period->searched_until - last_period->start >= MAX_PERIOD;
     }
 };

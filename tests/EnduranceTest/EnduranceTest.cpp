@@ -2,8 +2,10 @@
 // Created by Christoph Rohde on 27.12.26.
 //
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -289,18 +291,27 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     /// Restarts and deny rules interrupt all jobs
     auto generator = std::mt19937(7);
     long interruptions = 0;
+    /// These calls lock the time table, so they must be short
+    auto longest_call = steady_clock::duration::zero();
+    const auto measure = [&longest_call](auto const& call) {
+        const auto call_start = steady_clock::now();
+        call();
+        longest_call = std::max(longest_call, steady_clock::now() - call_start);
+    };
     auto next_report = start + std::chrono::minutes(1);
     while(steady_clock::now() - start < duration) {
         std::this_thread::sleep_for(std::min<steady_clock::duration>(std::chrono::seconds(random(generator, 2, 20)), duration - (steady_clock::now() - start)));
         ++interruptions;
-        scheduler->set_time_zone(random(generator, 0, 1) == 0 ? TimeZone() : TimeZone("Asia/Kolkata"));
+        const auto time_zone = random(generator, 0, 1) == 0 ? TimeZone() : TimeZone("Asia/Kolkata");
+        measure([&] { scheduler->set_time_zone(time_zone); });
         if(random(generator, 0, 1) == 0) {
             scheduler->restart();
         }
         else {
-            const auto rule = scheduler->deny({.hour = "0-23"});
+            std::size_t rule = 0;
+            measure([&] { rule = scheduler->deny({.hour = "0-23"}); });
             std::this_thread::sleep_for(milliseconds(random(generator, 0, 300)));
-            scheduler->allow(rule);
+            measure([&] { scheduler->allow(rule); });
         }
         if(steady_clock::now() > next_report) {
             next_report += std::chrono::minutes(1);
@@ -343,8 +354,9 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
         EXPECT_LE(count, seconds + 2) << "Executed too often.";
         missed = std::max(missed, static_cast<long>(seconds) - count);
     }
-    std::fprintf(stderr, "%lld s, %ld interruptions, %ld executions, %ld jobs, %ld files, up to %ld missed seconds\n",
-                 static_cast<long long>(seconds), interruptions, executions.load(), added_jobs.load(), written_files, missed);
+    std::fprintf(stderr, "%lld s, %ld interruptions, %ld executions, %ld jobs, %ld files, up to %ld missed seconds, longest call %lld ms\n",
+                 static_cast<long long>(seconds), interruptions, executions.load(), added_jobs.load(), written_files, missed,
+                 static_cast<long long>(std::chrono::floor<milliseconds>(longest_call).count()));
     EXPECT_LE(missed, interruptions * 2 + seconds / 20 + 2);
     EXPECT_EQ(processed_files, written_files);
     EXPECT_EQ(overlaps, 0);

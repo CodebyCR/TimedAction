@@ -11,7 +11,7 @@
 ### Unreleased
 
 - Literals for crons with the time zone of a country: `"0 0 9 * * MON-FRI *"_DE`, `"0 0 9 * * MON-FRI *"_US_ET`.
-- A deny rule without an end no longer blocks the scheduler for seconds if there are many jobs.
+- A deny rule without an end no longer blocks the scheduler for seconds if there are many jobs, a denied period of more than 30 years counts as endless.
 - New endurance test, `TIMED_ACTION_ENDURANCE_SECONDS` defines its duration.
 - Time zones: `scheduler->set_time_zone(TimeZone("America/New_York"))` or the setting `Time Zone` of the Scheduler.json, by default the one of the system. Crons and deny rules can have their own one: `Cron("0 0 9 * * * *", TimeZone("Asia/Tokyo"))`.
 - <b>Breaking:</b> `LocalTime::to_system_time` and `LocalTime::get_utc_offset` moved to the new class `TimeZone`.
