@@ -4,16 +4,17 @@
 
 #pragma once
 
+#include "../Container/Action.hpp"
 #include "I_ExecutionTimer.hpp"
 #include "Priority.hpp"
-#include <functional>
 #include <memory>
 #include <string>
 
 struct ActionCapsule {
     std::string name;
     std::shared_ptr<I_ExecutionTimer> execution_timer;
-    std::function<void(void)> action;
+    /// Takes the log of its execution, if it has a parameter: [](JobLog& log) { ... }
+    Action action;
     Priority priority = Priority::MEDIUM;
 };
 
@@ -22,8 +23,8 @@ struct ActionCapsule {
 /// auto action = ActionCapsule{
 ///     .name = "action",
 ///     .execution_timer = CronExpression::everyMinute(),
-///     .action = []() -> void {
-///         Console::print_line("action");
+///     .action = [](JobLog& log) -> void {
+///         log.INFO("action");
 ///     },
 ///     .priority = Priority::HIGH
 /// };

@@ -1,5 +1,6 @@
 set(NOTIFICATION_SOURCES
-        "JobLog.hpp")
+        "JobLog.hpp"
+        "NotificationCenter.hpp")
 
 add_library(${LIBRARY_NOTIFICATION} INTERFACE ${NOTIFICATION_SOURCES} )
 

@@ -88,8 +88,8 @@ Bazel doesn't inherit the C++ standard, add `build --cxxopt=-std=c++23` to your 
 - [x] Cross-platform support (CMake | Bazel)
 - [x] Extendable
 - [x] Independent of third-party libraries[^1]
-- [ ] Individual job logging
-- [ ] Central log notification point
+- [x] Individual job logging
+- [x] Central log notification point
 - [x] Configurable
 
 [^1]: Please read <a href="https://github.com/CodebyCR/TimedAction/wiki/Design-decision#10-august-2023">Design decision 10. August 2023</a>

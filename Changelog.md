@@ -10,6 +10,12 @@
 
 ### Unreleased
 
+- Each execution has a `JobLog`: the action can take it as parameter, the job returns the last one with `get_last_log`.
+- `NotificationCenter` is the central point for the logs of all jobs, listeners can be subscribed.
+- The settings `Notify` (`always`, `failure` or `never`) and `Output to std::cout` of the Scheduler.json take effect.
+- An exception of a job is a `FAILURE` in its log, instead of a separate message of the `ScheduledAction`.
+- <b>Breaking:</b> `ActionCapsule::action` is an `Action` instead of a `std::function`, lambdas work as before.
+- <b>Breaking:</b> `Action` takes a `JobLog&` instead of a `Logger&`.
 - The jobs run in a thread pool, the setting `Max Threads` of the Scheduler.json limits its threads (default: `4`).
 - Jobs have a priority: `HIGH`, `MEDIUM` (default), `LOW` or `BACKGROUND`.
 - New setting `Allow Parallel Executions` in the section `TimedAction` of the Scheduler.json (default: `false`).
@@ -28,8 +34,8 @@
 - [ ] TimedAction jobs can be started and stopped
 - [x] TimedAction jobs can be executed once or periodically per cron
 - [ ] TimedActions can contain callback functions
-- [ ] TimedActions create & contain a log 
-- [ ] A central point for log notifications
+- [x] TimedActions create & contain a log 
+- [x] A central point for log notifications
 - [x] Cross-platform support
 - [x] Efficient resuming of infinite Cron expressions
 
