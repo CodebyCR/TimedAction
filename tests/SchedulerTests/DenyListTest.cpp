@@ -178,6 +178,33 @@ TEST(DenyListTest, JOB_IGNORES_THE_DENY_LIST) {
     EXPECT_EQ(time_table.next_execution_of(ignoring), next);
 }
 
+TEST(DenyListTest, SEARCH_IS_REUSED) {
+    auto deny_list = DenyList();
+    const auto now = std::chrono::system_clock::now();
+    const auto everything = deny_list.add(DenyRule({.hour = "0-23"}));
+
+    /// Each search without a result would take 100'000 steps
+    const auto start = std::chrono::steady_clock::now();
+    for(int job = 0; job < 1'000; ++job) {
+        EXPECT_EQ(deny_list.find_end(now - std::chrono::seconds(job)), std::nullopt);
+        EXPECT_EQ(deny_list.find_end(now + std::chrono::seconds(job)), std::nullopt);
+    }
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(20));
+
+    EXPECT_TRUE(deny_list.remove(everything));
+    EXPECT_EQ(deny_list.find_end(now), now) << "A changed list needs a new search.";
+
+    deny_list.add(DenyRule({.weekday = "SAT,SUN", .time_zone = TimeZone("UTC")}));
+    /// 2027-01-02 is a saturday
+    const auto saturday = std::chrono::sys_days{std::chrono::year{2'027} / 1 / 2};
+    const auto monday = saturday + std::chrono::days(2);
+    EXPECT_EQ(deny_list.find_end(saturday + std::chrono::hours(30)), monday);
+    EXPECT_EQ(deny_list.find_end(saturday), monday);
+    EXPECT_EQ(deny_list.find_end(saturday + std::chrono::hours(47)), monday);
+    EXPECT_EQ(deny_list.find_end(monday), monday);
+    EXPECT_EQ(deny_list.find_end(saturday + std::chrono::days(7)), monday + std::chrono::days(7));
+}
+
 TEST(DenyListTest, DISABLED) {
     auto time_table = TimeTable(false);
     const auto job = create_job("0 0 12 * * * *");

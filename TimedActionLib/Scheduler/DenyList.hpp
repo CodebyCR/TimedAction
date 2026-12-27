@@ -128,18 +128,38 @@ private:
     /// Prevents an endless search if the rules deny everything
     static constexpr std::size_t MAX_STEPS = 100'000;
 
+    /// A period in which all times are denied
+    struct Period {
+        TimePoint start;
+        /// The search has reached this time
+        TimePoint searched_until;
+        /// The first allowed time, <code>std::nullopt</code> if none was found
+        std::optional<TimePoint> end;
+
+        [[nodiscard]]
+        auto contains(TimePoint const& time_point) const -> bool {
+            return time_point >= start && time_point < searched_until;
+        }
+    };
+
     std::map<std::size_t, DenyRule> rules;
     std::size_t next_id = 0;
+
+    /// The result of the last search, it is the same for all jobs in this period.
+    /// Otherwise a rule which denies everything would block the time table for a long time.
+    mutable std::optional<Period> last_period;
 
 public:
     /// @return The id to remove the rule.
     auto add(DenyRule rule) -> std::size_t {
+        last_period.reset();
         rules.emplace(next_id, std::move(rule));
         return next_id++;
     }
 
     /// Returns <code>false</code> if the rule isn't contained.
     auto remove(std::size_t const id) -> bool {
+        last_period.reset();
         return rules.erase(id) > 0;
     }
 
@@ -162,11 +182,17 @@ public:
 
     /// Returns the first allowed time after the given denied one, or <code>std::nullopt</code> if none is found.
     [[nodiscard]]
-    auto find_end(TimePoint time_point) const -> std::optional<TimePoint> {
+    auto find_end(TimePoint const& denied_time) const -> std::optional<TimePoint> {
+        auto time_point = denied_time;
         for(std::size_t step = 0; step < MAX_STEPS; ++step) {
             const auto* const rule = find_rule(time_point);
             if(rule == nullptr) {
+                last_period = Period {.start = denied_time, .searched_until = time_point, .end = time_point};
                 return time_point;
+            }
+            if(last_period && last_period->contains(time_point)) {
+                last_period->start = std::min(last_period->start, denied_time);
+                return last_period->end;
             }
 
             auto const& time_zone = rule->get_time_zone();
@@ -177,6 +203,7 @@ public:
                     ? next
                     : TimePoint(std::chrono::floor<std::chrono::minutes>(time_point) + std::chrono::minutes(1));
         }
+        last_period = Period {.start = denied_time, .searched_until = time_point, .end = std::nullopt};
         return std::nullopt;
     }
 };
