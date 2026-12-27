@@ -63,6 +63,8 @@ private:
         /// Is increased to discard the waiting executions, they compare it with their own generation
         std::size_t generation = 0;
         std::shared_ptr<JobLog const> last_log;
+        /// The average of the last executions, the latest ones count the most
+        std::optional<std::chrono::nanoseconds> expected_duration;
 
         /// The mutex has to be locked.
         [[nodiscard]]
@@ -86,6 +88,7 @@ private:
             state.running.push_back({.thread = std::this_thread::get_id(), .token = token});
             --state.waiting;
         }
+        const auto start = std::chrono::steady_clock::now();
 
         const auto log = std::make_shared<JobLog>(state.name, LocalTime::to_string(std::chrono::system_clock::now()));
         try {
@@ -109,7 +112,11 @@ private:
         state.notification_center->publish(*log);
 
         {
+            const auto duration = std::chrono::nanoseconds(std::chrono::steady_clock::now() - start);
             const std::lock_guard<std::mutex> lock(state.mutex);
+            if(!token.is_cancelled()) {
+                state.expected_duration = (state.expected_duration.value_or(duration) + duration) / 2;
+            }
             std::erase_if(state.running, [](Execution const& execution) {
                 return execution.thread == std::this_thread::get_id();
             });
@@ -138,7 +145,8 @@ public:
                     bool allow_parallel_executions = false,
                     Priority priority = Priority::MEDIUM,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
-                    std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
+                    std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance(),
+                    std::optional<std::chrono::nanoseconds> const& expected_duration = std::nullopt)
         : Schedulable(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
           allow_parallel_executions(allow_parallel_executions),
@@ -147,13 +155,15 @@ public:
         state->name = name;
         state->action = std::move(action);
         state->notification_center = std::move(notification_center);
+        state->expected_duration = expected_duration;
     }
 
     explicit ScheduledAction(ActionCapsule const& action,
                              bool allow_parallel_executions = false,
                              std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
         : ScheduledAction(action.name, action.execution_timer, action.action,
-                          allow_parallel_executions, action.priority, std::move(thread_pool)) {}
+                          allow_parallel_executions, action.priority, std::move(thread_pool),
+                          NotificationCenter::get_instance(), action.expected_duration) {}
 
     ScheduledAction(ScheduledAction const& other) = delete;
     auto operator=(ScheduledAction const& other) -> ScheduledAction& = delete;
@@ -180,7 +190,8 @@ public:
         }
 
         try {
-            thread_pool->submit([state = this->state, generation = *generation] { run(*state, generation); }, priority);
+            thread_pool->submit([state = this->state, generation = *generation] { run(*state, generation); },
+                                priority, get_expected_duration());
         }
         catch(...) {
             {
@@ -231,6 +242,13 @@ public:
     auto is_running() const -> bool override {
         const std::lock_guard<std::mutex> lock(state->mutex);
         return !state->running.empty() || state->waiting > 0;
+    }
+
+    /// How long an execution will probably take, empty if it is unknown.
+    [[nodiscard]]
+    auto get_expected_duration() const -> std::optional<std::chrono::nanoseconds> {
+        const std::lock_guard<std::mutex> lock(state->mutex);
+        return state->expected_duration;
     }
 
     [[nodiscard]]

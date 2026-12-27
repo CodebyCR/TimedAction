@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -52,7 +53,7 @@ TEST(ThreadPoolTest, MAX_THREADS) {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
             --parallel;
             ++finished;
-        });
+        }, Priority::MEDIUM, std::chrono::milliseconds(2));
     }
     wait_until(finished, 30);
     EXPECT_LE(max_parallel, 3);
@@ -101,22 +102,139 @@ TEST(ThreadPoolTest, PRIORITIES) {
     EXPECT_EQ(order, "hHmMlb");
 }
 
-TEST(ThreadPoolTest, LESS_IMPORTANT_TASKS_DO_NOT_STARVE) {
-    std::string order;
+TEST(ThreadPoolTest, RESERVED_THREADS) {
+    EXPECT_EQ(ThreadPool(4).get_reserved_threads(), 1);
+    EXPECT_EQ(ThreadPool(4, 0).get_reserved_threads(), 0);
+    EXPECT_EQ(ThreadPool(4, -1).get_reserved_threads(), 0);
+    EXPECT_EQ(ThreadPool(4, 9).get_reserved_threads(), 3);
+    EXPECT_EQ(ThreadPool(1).get_reserved_threads(), 0);
+}
+
+TEST(ThreadPoolTest, LONG_RUNNING_TASKS_DO_NOT_USE_ALL_THREADS) {
+    std::atomic<int> started = 0;
     std::atomic<int> finished = 0;
     std::atomic<bool> is_released = false;
-    auto pool = ThreadPool(1);
-    block_thread(pool, is_released);
-
-    pool.submit([&] { order += 'b'; ++finished; }, Priority::BACKGROUND);
-    for(int index = 0; index < 20; ++index) {
-        pool.submit([&] { order += 'h'; ++finished; }, Priority::HIGH);
+    auto pool = ThreadPool(3);
+    for(int index = 0; index < 6; ++index) {
+        pool.submit([&] {
+            ++started;
+            while(!is_released) {
+                std::this_thread::yield();
+            }
+            ++finished;
+        }, Priority::HIGH, std::chrono::minutes(1));
     }
+    wait_until(started, 2);
+
+    /// The short tasks are finished although more important long ones are waiting
+    std::atomic<int> short_finished = 0;
+    for(int index = 0; index < 20; ++index) {
+        pool.submit([&] { ++short_finished; }, Priority::BACKGROUND, std::chrono::milliseconds(1));
+    }
+    wait_until(short_finished, 20);
+    EXPECT_EQ(started, 2);
+    EXPECT_EQ(pool.get_waiting_tasks(), 4);
 
     is_released = true;
-    wait_until(finished, 21);
-    /// The blocking task was the first one, so the background task is the 8th
-    EXPECT_EQ(order.find('b'), 6);
+    wait_until(finished, 6);
+}
+
+TEST(ThreadPoolTest, TASK_TAKES_LONGER_THAN_EXPECTED) {
+    std::atomic<int> started = 0;
+    std::atomic<bool> is_released = false;
+    auto pool = ThreadPool(2);
+    const auto block = [&] {
+        ++started;
+        while(!is_released) {
+            std::this_thread::yield();
+        }
+    };
+    pool.submit(block, Priority::MEDIUM, std::chrono::milliseconds(1));
+    wait_until(started, 1);
+    std::this_thread::sleep_for(TaskQueue::LONG_RUNNING + std::chrono::milliseconds(10));
+
+    /// The first task is treated as a long running one now, so the second thread stays free
+    pool.submit(block);
+    std::atomic<int> short_finished = 0;
+    pool.submit([&] { ++short_finished; }, Priority::MEDIUM, std::chrono::milliseconds(1));
+    wait_until(short_finished, 1);
+    EXPECT_EQ(started, 1);
+
+    is_released = true;
+    wait_until(started, 2);
+}
+
+TEST(ThreadPoolTest, ALL_THREADS_ARE_USED_AFTER_A_LONG_RUNNING_TASK) {
+    /// A free thread has to notice that the next long running task is allowed
+    for(int round = 0; round < 200; ++round) {
+        std::atomic<int> finished = 0;
+        auto pool = ThreadPool(3);
+        for(int index = 0; index < 12; ++index) {
+            pool.submit([&] { ++finished; }, Priority::MEDIUM,
+                        index % 3 == 0 ? std::optional<ThreadPool::Duration>(std::chrono::milliseconds(1)) : std::nullopt);
+        }
+        wait_until(finished, 12);
+    }
+}
+
+
+/// TaskQueue: controlled by explicit time points, so nothing depends on the speed of the computer
+
+class TaskQueueTest : public ::testing::Test {
+protected:
+    TaskQueue::TimePoint start = std::chrono::steady_clock::now();
+    TaskQueue queue;
+    std::string order;
+
+    auto push(char const name, Priority const priority, std::optional<TaskQueue::Duration> const& duration,
+              std::chrono::seconds const& time = std::chrono::seconds(0)) -> void {
+        queue.push([this, name] { order += name; }, priority, duration, start + time);
+    }
+
+    /// Executes all tasks and returns their order
+    [[nodiscard]]
+    auto execute_all(bool const is_long_running_allowed = true) -> std::string {
+        while(queue.has_next(is_long_running_allowed)) {
+            queue.take(is_long_running_allowed).task();
+        }
+        return order;
+    }
+};
+
+TEST_F(TaskQueueTest, SHORT_TASKS_OVERTAKE) {
+    push('5', Priority::MEDIUM, std::chrono::seconds(5));
+    push('?', Priority::MEDIUM, std::nullopt);
+    push('2', Priority::MEDIUM, std::chrono::milliseconds(2));
+    push('1', Priority::MEDIUM, std::chrono::milliseconds(1));
+    push('H', Priority::HIGH, std::chrono::hours(1));
+    EXPECT_EQ(execute_all(), "H12?5") << "But not the more important ones.";
+}
+
+TEST_F(TaskQueueTest, LONG_TASKS_DO_NOT_WAIT_FOREVER) {
+    push('L', Priority::MEDIUM, std::chrono::hours(1));
+    for(int second = 5; second <= 15; second += 5) {
+        push('s', Priority::MEDIUM, std::chrono::milliseconds(1), std::chrono::seconds(second));
+    }
+    EXPECT_EQ(execute_all(), "sLss");
+}
+
+TEST_F(TaskQueueTest, LESS_IMPORTANT_TASKS_DO_NOT_WAIT_FOREVER) {
+    push('b', Priority::BACKGROUND, std::chrono::milliseconds(1));
+    push('l', Priority::LOW, std::chrono::milliseconds(1));
+    push('m', Priority::MEDIUM, std::chrono::milliseconds(1));
+    for(int second = 0; second <= 90; second += 15) {
+        push('h', Priority::HIGH, std::chrono::milliseconds(1), std::chrono::seconds(second));
+    }
+    EXPECT_EQ(execute_all(), "hmhlhhbhhh");
+}
+
+TEST_F(TaskQueueTest, LONG_TASKS_CAN_BE_HELD_BACK) {
+    push('L', Priority::HIGH, TaskQueue::LONG_RUNNING);
+    push('s', Priority::BACKGROUND, std::chrono::milliseconds(999));
+    EXPECT_EQ(execute_all(false), "s");
+    EXPECT_FALSE(queue.has_next(false));
+    EXPECT_EQ(queue.size(), 1);
+    EXPECT_EQ(execute_all(), "sL");
 }
 
 TEST(ThreadPoolTest, EXCEPTIONS_DO_NOT_END_THE_THREAD) {

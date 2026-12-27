@@ -83,6 +83,8 @@ private:
     std::optional<TimePoint> last_check;
     bool is_available = true;
     std::map<std::filesystem::path, File> files;
+    /// Learned from the last files
+    std::optional<std::chrono::nanoseconds> expected_duration;
 
     /// UTF-8 on all platforms, <code>path::string()</code> can fail on Windows.
     [[nodiscard]]
@@ -135,18 +137,18 @@ private:
 
     /// Takes over the results of the finished executions.
     auto finish_executions() -> void {
-        std::erase_if(files, [](auto& entry) {
+        std::erase_if(files, [this](auto& entry) {
             auto& file = entry.second;
             if(!file.execution || file.execution->is_running()) {
                 return false;
             }
-            file.execution = nullptr;
-
+            const auto execution = std::exchange(file.execution, nullptr);
             const auto result = std::exchange(file.result, nullptr);
             if(!result->is_executed) {
                 /// Discarded, so it has to be executed later
                 return false;
             }
+            expected_duration = execution->get_expected_duration();
             file.is_handled = true;
             file.state = result->state.value_or(FileState());
             return !result->state;
@@ -185,7 +187,7 @@ private:
                 throw;
             }
             finish();
-        }, false, priority, thread_pool, notification_center);
+        }, false, priority, thread_pool, notification_center, expected_duration);
 
         Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");
         try {
