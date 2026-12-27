@@ -14,6 +14,7 @@
 # Create an executable for your tests
 add_executable(CronTests
         "CronTest.cpp"
+        "TimeZoneLiteralsTest.cpp"
         "TimeZoneTest.cpp")
 
 # Link your library and Google Test

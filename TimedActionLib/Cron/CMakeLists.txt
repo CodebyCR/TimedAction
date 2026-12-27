@@ -6,6 +6,7 @@ set(CRON_SOURCES
     "CronCapsule.hpp"
     "TimeZone.hpp"
     "TimeZoneData.hpp"
+    "TimeZoneLiterals.hpp"
     "WeekdayPart.hpp"
     "YearPart.hpp")
 
