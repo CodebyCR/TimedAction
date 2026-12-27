@@ -9,10 +9,10 @@
 #include <ctime>
 #include <iomanip>
 #include <iostream>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <vector>
 
 
 namespace CronInterpreter {
@@ -30,7 +30,7 @@ namespace CronInterpreter {
 
     /// Returns the count of time points and a table with them
     [[nodiscard]]
-    static auto get_info(std::vector<std::tm> const& timePoints) -> std::string {
+    static auto get_info(std::span<std::tm const> const timePoints) -> std::string {
         auto ss = std::stringstream();
         ss << "Valid entries: " << timePoints.size() << std::endl;
         ss << "\n\nHour Minute Second DayOfMonth     Month Year" << std::endl;
@@ -50,7 +50,7 @@ namespace CronInterpreter {
     }
 
     /// Prints one time point per line
-    static auto pretty_print(std::vector<std::tm> const& timePoints) -> void {
+    static auto pretty_print(std::span<std::tm const> const timePoints) -> void {
         for(auto const& timeStruct: timePoints) {
             std::cout << std::put_time(&timeStruct, "%Y-%m-%d %H:%M:%S") << std::endl;
         }
@@ -62,7 +62,7 @@ namespace CronInterpreter {
     /// It shows all the extracted values from the cron string,
     /// which are used to calculate the time points
     static auto each_print(Cron const& cron) -> void {
-        const auto print_values = [](std::string_view title, std::vector<int> const& values) {
+        const auto print_values = [](std::string_view title, std::span<int const> const values) {
             std::cout << title << ":\n\t";
             for(auto const& value: values) {
                 std::cout << value << ' ';

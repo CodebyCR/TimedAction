@@ -28,7 +28,7 @@ private:
     CronPart part;
 
     [[nodiscard]]
-    static auto to_weekday(std::string const& weekday) -> std::optional<int> {
+    static auto to_weekday(std::string_view const weekday) -> std::optional<int> {
         for(auto index = 0; index < static_cast<int>(WEEKDAYS.size()); ++index) {
             if(WEEKDAYS.at(index) == weekday) {
                 return index;
@@ -40,7 +40,7 @@ private:
 public:
     WeekdayPart() = default;
 
-    explicit WeekdayPart(std::string const& weekdays) : part(name, weekdays, 0, 7, &WeekdayPart::to_weekday) {
+    explicit WeekdayPart(std::string_view const weekdays) : part(name, weekdays, 0, 7, &WeekdayPart::to_weekday) {
         /// 7 and 0 are both Sunday
         part.transform_values([](int const weekday) { return weekday % 7; });
     }

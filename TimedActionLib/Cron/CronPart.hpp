@@ -6,10 +6,12 @@
 
 #include "../Utilities/StringUtils.hpp"
 #include <algorithm>
+#include <charconv>
 #include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -32,20 +34,20 @@ class CronPart {
 public:
     /// Translates a non-numeric token (like <code>MON</code>) into a number.
     /// Returns <code>std::nullopt</code> if the token is unknown.
-    using NameResolver = std::function<std::optional<int>(std::string const& token)>;
+    using NameResolver = std::function<std::optional<int>(std::string_view token)>;
 
     CronPart() = default;
 
     /// Creates the part by its field name: <br/>
     /// <code>second</code>, <code>minute</code>, <code>hour</code>, <code>day</code> or <code>month</code>.
-    CronPart(std::string const& name, std::string const& raw_value) : CronPart(name, raw_value, get_limits(name).first, get_limits(name).second) {}
+    CronPart(std::string_view const name, std::string_view const raw_value) : CronPart(name, raw_value, get_limits(name).first, get_limits(name).second) {}
 
     /// Creates the part with explicit limits (both included).
-    CronPart(std::string name,
-             std::string const& raw_value,
+    CronPart(std::string_view const name,
+             std::string_view const raw_value,
              int const min,
              int const max,
-             NameResolver resolve_name = {}) : name(std::move(name)),
+             NameResolver resolve_name = {}) : name(name),
                                                rawValue(raw_value),
                                                min(min),
                                                max(max),
@@ -104,7 +106,7 @@ private:
 
     /// @return The limits (min, max) of the field with the given name.
     [[nodiscard]]
-    static auto get_limits(std::string const& name) -> std::pair<int, int> {
+    static auto get_limits(std::string_view const name) -> std::pair<int, int> {
         if(name == "second" || name == "minute") {
             return {0, 59};
         }
@@ -118,7 +120,7 @@ private:
             return {1, 12};
         }
 
-        throw std::invalid_argument("Unknown cron part: '" + name + "'.");
+        throw std::invalid_argument("Unknown cron part: '" + std::string(name) + "'.");
     }
 
     [[nodiscard]]
@@ -126,20 +128,28 @@ private:
         return std::invalid_argument("Invalid " + name + " '" + rawValue + "': " + reason);
     }
 
+    /// Returns <code>std::nullopt</code> if the token isn't a number with up to 4 digits.
+    [[nodiscard]]
+    static auto to_number(std::string_view const token) -> std::optional<int> {
+        if(!StringUtils::is_number(token) || token.size() > 4) {
+            return std::nullopt;
+        }
+        int result = 0;
+        std::from_chars(token.data(), token.data() + token.size(), result);
+        return result;
+    }
+
     /// Converts a single token (number or name) into a value within the limits.
     [[nodiscard]]
-    auto to_value(std::string const& token) const -> int {
-        auto value = std::optional<int>();
+    auto to_value(std::string_view const token) const -> int {
+        auto value = to_number(token);
 
-        if(StringUtils::is_number(token) && token.size() <= 4) {
-            value = std::stoi(token);
-        }
-        else if(resolveName) {
+        if(!value && resolveName) {
             value = resolveName(token);
         }
 
         if(!value) {
-            throw error("'" + token + "' is not a valid value.");
+            throw error("'" + std::string(token) + "' is not a valid value.");
         }
 
         if(*value < min || *value > max) {
@@ -152,18 +162,19 @@ private:
 
     /// Parses the step of an expression like <code>*\/2</code>.
     [[nodiscard]]
-    auto to_step(std::string const& token) const -> int {
-        if(!StringUtils::is_number(token) || token.size() > 4 || std::stoi(token) == 0) {
-            throw error("'" + token + "' is not a valid step.");
+    auto to_step(std::string_view const token) const -> int {
+        const auto step = to_number(token);
+        if(!step || *step == 0) {
+            throw error("'" + std::string(token) + "' is not a valid step.");
         }
-        return std::stoi(token);
+        return *step;
     }
 
     /// Processes a single list element: <code>*</code>, <code>5</code>, <code>2-5</code> with an optional step.
-    auto process_element(std::string const& element) -> void {
+    auto process_element(std::string_view const element) -> void {
         const auto step_position = element.find('/');
         const auto range_part = element.substr(0, step_position);
-        const bool has_step = step_position != std::string::npos;
+        const bool has_step = step_position != std::string_view::npos;
         const auto step = has_step ? to_step(element.substr(step_position + 1)) : 1;
 
         if(range_part.empty()) {
@@ -174,7 +185,7 @@ private:
         auto last = max;
 
         if(range_part != "*") {
-            if(const auto dash_position = range_part.find('-', 1); dash_position != std::string::npos) {
+            if(const auto dash_position = range_part.find('-', 1); dash_position != std::string_view::npos) {
                 first = to_value(range_part.substr(0, dash_position));
                 last = to_value(range_part.substr(dash_position + 1));
                 last = wrap_range_end(first, last);

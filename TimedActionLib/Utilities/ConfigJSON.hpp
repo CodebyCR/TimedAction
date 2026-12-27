@@ -100,15 +100,15 @@ public:
         return result;
     }
 
-    auto insert_into_sub_map(const std::string& key, const std::string& sub_key, const std::string& value) -> void {
+    auto insert_into_sub_map(std::string_view const key, std::string_view const sub_key, std::string_view const value) -> void {
         auto entry = find(self, key);
         if(entry == self.end()) {
-            entry = self.insert(self.end(), {key, Object<Value>()});
+            entry = self.insert(self.end(), {std::string(key), Object<Value>()});
         }
         if(!std::holds_alternative<Object<Value>>(entry->second)) {
-            throw std::invalid_argument("'" + key + "' is not an object.");
+            throw std::invalid_argument("'" + std::string(key) + "' is not an object.");
         }
-        insert_or_assign(std::get<Object<Value>>(entry->second), sub_key, Value {.text = value});
+        insert_or_assign(std::get<Object<Value>>(entry->second), sub_key, Value {.text = std::string(value)});
 
         if (!path.empty()) {
             write();
@@ -128,7 +128,7 @@ private:
 
     /// An existing key keeps its position.
     template<typename T>
-    static auto insert_or_assign(Object<T>& object, std::string const& key, T value) -> void {
+    static auto insert_or_assign(Object<T>& object, std::string_view const key, T value) -> void {
         if(const auto entry = find(object, key); entry != object.end()) {
             entry->second = std::move(value);
         }
