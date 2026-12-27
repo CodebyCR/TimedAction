@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Cron/Cron.hpp"
+#include "../Cron/TimeZone.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
@@ -17,8 +18,11 @@
 #include "Watcher.hpp"
 #include <chrono>
 #include <cstddef>
+#include <iostream>
 #include <memory>
+#include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -138,6 +142,22 @@ public:
         return is_removed;
     }
 
+    /// Sets the time zone for all crons and deny rules without an own one, by default it is the one of the system.
+    /// <br/>
+    /// Can be changed at any time, the next execution times of the jobs are updated.
+    /// <br/>
+    /// Example: <code>scheduler->set_time_zone(TimeZone("America/New_York"))</code>
+    auto set_time_zone(TimeZone const& time_zone) -> void {
+        timeTable_ptr->set_time_zone(time_zone);
+        Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.getName() + "'");
+        watcher.notify();
+    }
+
+    [[nodiscard]]
+    auto get_time_zone() const -> TimeZone {
+        return timeTable_ptr->get_time_zone();
+    }
+
     /// Starts the thread that watches the watchables, does nothing if it is already running.
     auto start() -> void {
         if(watcher.start()) {
@@ -182,6 +202,7 @@ public:
            << line << '\n'
            << "Running since       " << DateFormat::to_string(up_time) << '\n'
            << "Current time:       " << DateFormat::to_string(now) << '\n'
+           << "Time zone:          " << get_time_zone().getName() << '\n'
            << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
@@ -201,6 +222,7 @@ protected:
 
     /// Configuration attributes
     constexpr static std::string_view ENABLE_DENY_LIST = "Enable Deny List";
+    constexpr static std::string_view TIME_ZONE = "Time Zone";
     constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
@@ -218,7 +240,23 @@ private:
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
 
+    /// Returns the time zone of the system if the setting is missing or invalid.
+    [[nodiscard]]
+    static auto get_time_zone_or_local(std::optional<std::string> const& name) -> TimeZone {
+        if(!name || *name == TimeZone().getName()) {
+            return {};
+        }
+        try {
+            return TimeZone(*name);
+        }
+        catch(std::invalid_argument const& exception) {
+            std::cerr << exception.what() << " The local time zone is used instead." << std::endl;
+            return {};
+        }
+    }
+
     Scheduler() {
+        timeTable_ptr->set_time_zone(get_time_zone_or_local(dispatcher.env_lookup(SCHEDULER, TIME_ZONE)));
         timeTable_subscribe_listener();
         timeTable_drop_listener();
         watcher.add(timeTable_ptr);

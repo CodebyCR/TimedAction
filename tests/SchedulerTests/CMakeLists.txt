@@ -4,6 +4,7 @@
 add_executable(SchedulerTests
         "CallbackTest.cpp"
         "DenyListTest.cpp"
+        "SchedulerTimeZoneTest.cpp"
         "ExecutionTimerTest.cpp"
         "HotFolderTest.cpp"
         "NotificationTest.cpp"

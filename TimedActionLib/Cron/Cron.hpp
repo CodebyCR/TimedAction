@@ -42,7 +42,7 @@
  *
  * The format is described on the wiki page 'Cron'.
  * <br/>
- * It describes the local time, or the time of another time zone:
+ * It describes the time of the scheduler (by default the local time), or the time of an own time zone:
  * <code>Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"))</code>
  * <br/>
  * A time matches if <b>all</b> parts match, this includes the day of the month <b>and</b> the weekday.
@@ -60,7 +60,8 @@ private:
     CronPart months;
     WeekdayPart daysOfWeek;
     YearPart years;
-    TimeZone time_zone;
+    /// Without an own time zone, the one of the scheduler is used
+    std::optional<TimeZone> time_zone;
 
     std::vector<std::chrono::local_seconds> execution_times;
 
@@ -85,7 +86,7 @@ private:
         this->daysOfWeek = WeekdayPart(cron_parts[5]);
         this->years = YearPart(cron_parts[6]);
 
-        this->execution_times = get_execution_times_after(time_zone.now());
+        this->execution_times = get_execution_times_after(get_time_zone_or_local().now());
     }
 
     /// The date and time fields, which <code>next_execution_after</code> walks through.
@@ -170,22 +171,23 @@ private:
 
     /// Every hour: the clock changes don't matter, so an hour which the clock shows twice is executed twice.
     [[nodiscard]]
-    auto next_execution_of_every_hour(std::chrono::sys_seconds const& time_point) const -> std::optional<std::chrono::sys_seconds> {
-        const auto utc_offset = time_zone.get_utc_offset(time_point);
-        const auto next = next_execution_after(time_zone.from_system_time(time_point));
+    auto next_execution_of_every_hour(std::chrono::sys_seconds const& time_point, TimeZone const& zone) const
+            -> std::optional<std::chrono::sys_seconds> {
+        const auto utc_offset = zone.get_utc_offset(time_point);
+        const auto next = next_execution_after(zone.from_system_time(time_point));
         if(!next) {
             return std::nullopt;
         }
-        if(const auto result = time_zone.to_system_time(*next, utc_offset)) {
+        if(const auto result = zone.to_system_time(*next, utc_offset)) {
             return result;
         }
 
         /// The clock changes before the next execution, so search again with the new offset
-        const auto new_offset = time_zone.get_utc_offset(std::chrono::sys_seconds{next->time_since_epoch() - utc_offset});
+        const auto new_offset = zone.get_utc_offset(std::chrono::sys_seconds{next->time_since_epoch() - utc_offset});
         auto local_time = std::chrono::local_seconds{time_point.time_since_epoch() + new_offset};
 
         while(const auto next_local_time = next_execution_after(local_time)) {
-            if(const auto result = time_zone.to_system_time(*next_local_time, new_offset)) {
+            if(const auto result = zone.to_system_time(*next_local_time, new_offset)) {
                 return result;
             }
             local_time = *next_local_time;
@@ -196,13 +198,14 @@ private:
     /// Certain hours: each wall clock time is executed once, even if the clock shows it twice.
     /// If the clock skips it, it is executed later (02:30 at 03:30).
     [[nodiscard]]
-    auto next_execution_of_certain_hours(std::chrono::sys_seconds const& time_point) const -> std::optional<std::chrono::sys_seconds> {
+    auto next_execution_of_certain_hours(std::chrono::sys_seconds const& time_point, TimeZone const& zone) const
+            -> std::optional<std::chrono::sys_seconds> {
         auto result = std::optional<std::chrono::sys_seconds>();
-        auto local_time = time_zone.from_system_time(time_point);
+        auto local_time = zone.from_system_time(time_point);
 
         while(const auto next_local_time = next_execution_after(local_time)) {
             local_time = *next_local_time;
-            const auto next = time_zone.to_system_time(local_time);
+            const auto next = zone.to_system_time(local_time);
 
             if(next.time_point > time_point) {
                 result = result ? std::min(*result, next.time_point) : next.time_point;
@@ -216,11 +219,17 @@ private:
         return result;
     }
 
+    /// Without a scheduler, the cron uses the local time zone.
+    [[nodiscard]]
+    auto get_time_zone_or_local() const -> TimeZone {
+        return time_zone.value_or(TimeZone());
+    }
+
     /// The next execution time of the current batch, comparable with those of other time zones.
     [[nodiscard]]
     auto next_time_point() const -> std::optional<std::chrono::sys_seconds> {
         const auto next = next_execution();
-        return next ? std::optional(time_zone.to_system_time(*next).time_point) : std::nullopt;
+        return next ? std::optional(get_time_zone_or_local().to_system_time(*next).time_point) : std::nullopt;
     }
 
 public:
@@ -228,15 +237,17 @@ public:
 
     ~Cron() override = default;
 
-    /// @param time_zone The cron expression describes the wall clock time of this time zone.
-    explicit Cron(CronCapsule const& capsule, TimeZone time_zone = TimeZone()) : time_zone(std::move(time_zone)) {
+    /// @param time_zone The cron expression describes the wall clock time of this time zone,
+    ///                  without it the time zone of the scheduler is used.
+    explicit Cron(CronCapsule const& capsule, std::optional<TimeZone> time_zone = std::nullopt) : time_zone(std::move(time_zone)) {
         const auto& [second, minute, hour, dayOfMonth, month, weekday, year] = capsule;
 
         constructor_processing({second, minute, hour, dayOfMonth, month, weekday, year});
     }
 
-    /// @param time_zone The cron expression describes the wall clock time of this time zone.
-    explicit Cron(std::string_view const cron_string, TimeZone time_zone = TimeZone()) : time_zone(std::move(time_zone)) {
+    /// @param time_zone The cron expression describes the wall clock time of this time zone,
+    ///                  without it the time zone of the scheduler is used.
+    explicit Cron(std::string_view const cron_string, std::optional<TimeZone> time_zone = std::nullopt) : time_zone(std::move(time_zone)) {
         const auto trimmed_cron_string = StringUtils::trim(cron_string);
         if(trimmed_cron_string.empty()) {
             throw std::invalid_argument("Cron string can't be empty.");
@@ -294,8 +305,9 @@ public:
                years.get_raw_value();
     }
 
+    /// <code>std::nullopt</code> if the time zone of the scheduler is used.
     [[nodiscard]]
-    auto get_time_zone() const -> TimeZone const& {
+    auto get_time_zone() const -> std::optional<TimeZone> const& {
         return time_zone;
     }
 
@@ -422,10 +434,18 @@ public:
     [[nodiscard]]
     auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
             -> std::optional<std::chrono::system_clock::time_point> override {
+        return next_execution_in_time_zone(time_point, TimeZone());
+    }
+
+    /// Like <code>next_execution_after</code>, but uses the given time zone if the cron has no own one.
+    [[nodiscard]]
+    auto next_execution_in_time_zone(std::chrono::system_clock::time_point const& time_point, TimeZone const& default_time_zone) const
+            -> std::optional<std::chrono::system_clock::time_point> override {
+        auto const& zone = time_zone ? *time_zone : default_time_zone;
         const auto seconds_point = std::chrono::floor<std::chrono::seconds>(time_point);
         return hours.get_raw_value() == "*"
-                ? next_execution_of_every_hour(seconds_point)
-                : next_execution_of_certain_hours(seconds_point);
+                ? next_execution_of_every_hour(seconds_point, zone)
+                : next_execution_of_certain_hours(seconds_point, zone);
     }
 
     /// Returns up to <code>count</code> execution times <b>after</b> the given time point.
@@ -448,7 +468,7 @@ public:
         return result;
     }
 
-    /// The next execution time of the current batch, as wall clock time of the time zone.
+    /// The next execution time of the current batch, as wall clock time of the own time zone or the local time.
     [[nodiscard]]
     auto next_execution() const -> std::optional<std::chrono::local_seconds> {
         if(execution_times.empty()) {
@@ -476,7 +496,7 @@ public:
     /// If the current batch is empty, the next execution times after now are loaded.
     auto resume_execution_times() -> Cron& {
         const auto start = execution_times.empty()
-                                   ? time_zone.now()
+                                   ? get_time_zone_or_local().now()
                                    : execution_times.back();
         execution_times = get_execution_times_after(start);
         return *this;

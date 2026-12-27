@@ -61,6 +61,7 @@ private:
     mutable std::mutex mutex_;
     std::vector<Entry> entries;
     DenyList deny_list;
+    TimeZone time_zone;
     bool is_deny_list_enabled;
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
@@ -73,9 +74,9 @@ private:
 
     /// A faulty timer must neither stop the watcher nor cause an endless loop.
     [[nodiscard]]
-    static auto get_next_execution(Schedulable const& action, TimePoint const& time_point) -> std::optional<TimePoint> {
+    static auto get_next_execution(Schedulable const& action, TimePoint const& time_point, TimeZone const& time_zone) -> std::optional<TimePoint> {
         try {
-            const auto next = action.next_execution_after(time_point);
+            const auto next = action.next_execution_after(time_point, time_zone);
             return next && *next > time_point ? next : std::nullopt;
         }
         catch(std::exception const& exception) {
@@ -98,11 +99,11 @@ private:
         auto next = std::optional(time_point);
         for(std::size_t skips = 0; next && skips < MAX_SKIPS && deny_list.find_rule(*next) != nullptr; ++skips) {
             if(skips < MAX_SINGLE_SKIPS) {
-                next = get_next_execution(action, *next);
+                next = get_next_execution(action, *next, time_zone);
             }
             else {
                 const auto end = deny_list.find_end(*next);
-                next = end ? get_next_execution(action, *end - TimePoint::duration(1)) : std::nullopt;
+                next = end ? get_next_execution(action, *end - TimePoint::duration(1), time_zone) : std::nullopt;
             }
         }
         if(next && deny_list.find_rule(*next) != nullptr) {
@@ -117,10 +118,19 @@ private:
 
     /// Sets the first allowed execution time after the given one. The mutex has to be locked.
     auto set_next_execution(Entry& entry, TimePoint const& time_point) const -> void {
-        const auto candidate = get_next_execution(*entry.action, time_point);
+        const auto candidate = get_next_execution(*entry.action, time_point, time_zone);
         const auto next = candidate ? skip_denied(*entry.action, *candidate) : NextExecution();
         entry.next_execution = next.time_point;
         entry.is_denied = next.is_denied;
+    }
+
+    /// Skips the next execution time if it is denied. The mutex has to be locked.
+    auto apply_deny_list(Entry& entry) const -> void {
+        if(entry.next_execution) {
+            const auto next = skip_denied(*entry.action, *entry.next_execution);
+            entry.next_execution = next.time_point;
+            entry.is_denied = entry.is_denied || next.is_denied;
+        }
     }
 
     /// Returns all due actions and sets their next execution time.
@@ -323,11 +333,7 @@ public:
         const std::lock_guard<std::mutex> lock(mutex_);
         const auto id = deny_list.add(std::move(rule));
         for(auto& entry: entries) {
-            if(entry.next_execution) {
-                const auto next = skip_denied(*entry.action, *entry.next_execution);
-                entry.next_execution = next.time_point;
-                entry.is_denied = entry.is_denied || next.is_denied;
-            }
+            apply_deny_list(entry);
         }
         return id;
     }
@@ -344,6 +350,35 @@ public:
             }
         }
         return true;
+    }
+
+    /// Is used by all jobs and deny rules without an own time zone, their next execution times are updated.
+    auto set_time_zone(TimeZone const& new_time_zone) -> void {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        const auto old_time_zone = std::exchange(time_zone, new_time_zone);
+        deny_list.set_time_zone(new_time_zone);
+
+        const auto now = std::chrono::system_clock::now();
+        for(auto& entry: entries) {
+            /// Paused jobs get their execution time when they are resumed, due ones are started first
+            const bool is_waiting = entry.is_denied || (entry.next_execution && *entry.next_execution > now);
+            if(entry.is_paused || !is_waiting) {
+                continue;
+            }
+            /// Jobs which don't depend on the time zone keep their execution time, like intervals
+            if(entry.is_denied || get_next_execution(*entry.action, now, old_time_zone) != get_next_execution(*entry.action, now, time_zone)) {
+                set_next_execution(entry, now);
+            }
+            else {
+                apply_deny_list(entry);
+            }
+        }
+    }
+
+    [[nodiscard]]
+    auto get_time_zone() const -> TimeZone {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return time_zone;
     }
 
     [[nodiscard]]

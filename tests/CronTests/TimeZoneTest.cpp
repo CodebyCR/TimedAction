@@ -56,13 +56,25 @@ TEST(TimeZoneTest, DEFAULT_IS_THE_LOCAL_TIME) {
 
 TEST(TimeZoneTest, CRON) {
     const auto cron = Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"));
-    EXPECT_EQ(cron.get_time_zone().getName(), "America/New_York");
+    EXPECT_EQ(cron.get_time_zone().value().getName(), "America/New_York");
     EXPECT_EQ(next(cron, utc(2'027, 1, 4)), utc(2'027, 1, 4, 14));
     EXPECT_EQ(next(cron, utc(2'027, 7, 5)), utc(2'027, 7, 5, 13)) << "Daylight saving time";
 
     /// It is still sunday in New York
     const auto monday = Cron("0 0 20 * * MON *", TimeZone("America/New_York"));
     EXPECT_EQ(next(monday, utc(2'027, 1, 4)), utc(2'027, 1, 5, 1));
+}
+
+TEST(TimeZoneTest, CRON_WITH_DEFAULT_TIME_ZONE) {
+    const auto tokyo = TimeZone("Asia/Tokyo");
+    const auto start = TimePoint(utc(2'027, 1, 4));
+    const auto cron = Cron("0 0 12 * * * *");
+    EXPECT_EQ(cron.get_time_zone(), std::nullopt);
+    EXPECT_EQ(cron.next_execution_in_time_zone(start, tokyo), utc(2'027, 1, 4, 3));
+    EXPECT_EQ(cron.next_execution_after(start), cron.next_execution_in_time_zone(start, TimeZone()));
+
+    const auto own = Cron("0 0 12 * * * *", TimeZone("UTC"));
+    EXPECT_EQ(own.next_execution_in_time_zone(start, tokyo), utc(2'027, 1, 4, 12)) << "The own time zone has priority.";
 }
 
 TEST(TimeZoneTest, CRON_WITH_CLOCK_CHANGES) {
@@ -94,7 +106,7 @@ TEST(TimeZoneTest, STREAM_KEEPS_THE_TIME_ZONE) {
     auto stream = std::istringstream("0 0 13 * * * *");
     stream >> cron;
     EXPECT_EQ(cron.to_string(), "0 0 13 * * * *");
-    EXPECT_EQ(cron.get_time_zone().getName(), "Asia/Tokyo");
+    EXPECT_EQ(cron.get_time_zone().value().getName(), "Asia/Tokyo");
 }
 
 TEST(TimeZoneTest, DENY_RULE) {

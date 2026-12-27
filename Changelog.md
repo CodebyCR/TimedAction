@@ -12,7 +12,7 @@
 
 - A deny rule without an end no longer blocks the scheduler for seconds if there are many jobs.
 - New endurance test, `TIMED_ACTION_ENDURANCE_SECONDS` defines its duration.
-- Time zones: `Cron("0 0 9 * * * *", TimeZone("America/New_York"))`, also for the rules of the deny list.
+- Time zones: `scheduler->set_time_zone(TimeZone("America/New_York"))` or the setting `Time Zone` of the Scheduler.json, by default the one of the system. Crons and deny rules can have their own one: `Cron("0 0 9 * * * *", TimeZone("Asia/Tokyo"))`.
 - <b>Breaking:</b> `LocalTime::to_system_time` and `LocalTime::get_utc_offset` moved to the new class `TimeZone`.
 - Callbacks for a single job: `on_success`, `on_failure` and `on_end` of the `ActionCapsule`.
 - `ActionCapsule::ignore_deny_list` executes a job also in denied periods.

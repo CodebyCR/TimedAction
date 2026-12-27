@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "../Cron/TimeZone.hpp"
 #include <chrono>
 #include <optional>
 
@@ -21,6 +22,15 @@ public:
     [[nodiscard]]
     virtual auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
             -> std::optional<std::chrono::system_clock::time_point> = 0;
+
+    /// Called by the scheduler with its time zone.
+    /// Only has to be overridden if the execution times depend on the wall clock time.
+    [[nodiscard]]
+    virtual auto next_execution_in_time_zone(std::chrono::system_clock::time_point const& time_point,
+                                             TimeZone const& /*time_zone*/) const
+            -> std::optional<std::chrono::system_clock::time_point> {
+        return next_execution_after(time_point);
+    }
 };
 
 // * for cron, interval and time vector

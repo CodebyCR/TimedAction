@@ -293,6 +293,7 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     while(steady_clock::now() - start < duration) {
         std::this_thread::sleep_for(std::min<steady_clock::duration>(std::chrono::seconds(random(generator, 2, 20)), duration - (steady_clock::now() - start)));
         ++interruptions;
+        scheduler->set_time_zone(random(generator, 0, 1) == 0 ? TimeZone() : TimeZone("Asia/Kolkata"));
         if(random(generator, 0, 1) == 0) {
             scheduler->restart();
         }
@@ -333,6 +334,7 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     }
     scheduler->drop(hot_folder);
     scheduler->stop();
+    scheduler->set_time_zone(TimeZone());
     std::cout.rdbuf(buffer);
     std::filesystem::remove_all(folder);
 

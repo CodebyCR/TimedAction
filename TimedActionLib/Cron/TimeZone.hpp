@@ -108,6 +108,11 @@ public:
         data = load(this->name);
     }
 
+    /// Two time zones are equal if they have the same name.
+    friend auto operator==(TimeZone const& lhs, TimeZone const& rhs) -> bool {
+        return lhs.name == rhs.name;
+    }
+
     /// <code>local</code> for the local time zone.
     [[nodiscard]]
     auto getName() const -> std::string {
