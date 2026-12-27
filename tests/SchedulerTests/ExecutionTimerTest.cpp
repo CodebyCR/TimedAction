@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "../../TimedActionLib/Cron/Cron.hpp"
+#include "../../TimedActionLib/Scheduler/DenyList.hpp"
 #include "../../TimedActionLib/ExecutionTimer/ExecutionList.hpp"
 #include "../../TimedActionLib/ExecutionTimer/IntervalExecution.hpp"
 #include <gtest/gtest.h>
@@ -83,6 +84,20 @@ public:
     static constexpr auto SPRING = std::chrono::sys_days {std::chrono::year {2027} / 3 / 28};
     static constexpr auto AUTUMN = std::chrono::sys_days {std::chrono::year {2027} / 10 / 31};
 };
+
+TEST_F(ClockChangeTest, DENY_LIST) {
+    /// The hour from 2 to 3 is shown twice (0 and 1 o'clock in UTC)
+    auto deny_list = DenyList();
+    deny_list.add(DenyRule({.hour = "2"}));
+    EXPECT_EQ(deny_list.find_rule(AUTUMN - std::chrono::minutes(1)), nullptr);
+    EXPECT_EQ(deny_list.find_end(AUTUMN + std::chrono::minutes(30)), AUTUMN + std::chrono::hours(2));
+    EXPECT_EQ(deny_list.find_end(AUTUMN + std::chrono::minutes(90)), AUTUMN + std::chrono::hours(2));
+
+    /// The clock skips the end of the rule
+    deny_list = DenyList();
+    deny_list.add(DenyRule({.hour = "0-1"}));
+    EXPECT_EQ(deny_list.find_end(SPRING + std::chrono::minutes(30)), SPRING + std::chrono::hours(1));
+}
 
 /// 02:00 becomes 03:00 (01:00 UTC)
 TEST_F(ClockChangeTest, SPRING) {

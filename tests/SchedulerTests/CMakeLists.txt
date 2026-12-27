@@ -3,6 +3,7 @@
 # Create an executable for your tests
 add_executable(SchedulerTests
         "AsyncQueueTest.cpp"
+        "DenyListTest.cpp"
         "ExecutionTimerTest.cpp"
         "HotFolderTest.cpp"
         "NotificationTest.cpp"

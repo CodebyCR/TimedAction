@@ -170,6 +170,22 @@ TEST_F(TimeTableTest, RESUME_WITHOUT_FURTHER_EXECUTIONS) {
     EXPECT_TRUE(time_table.empty());
 }
 
+/// The system clock repeats the last second of the day at a leap second
+TEST_F(TimeTableTest, LEAP_SECOND_DOES_NOT_REPEAT_EXECUTIONS) {
+    const auto job = create_job(std::make_shared<Cron>("* * * * * * *"));
+    ASSERT_TRUE(time_table.add(job));
+    const auto second = time_table.next_wake_up().value_or(now);
+    watch(second, job);
+    EXPECT_EQ(count, 1);
+    watch(second, job);
+    watch(second + milliseconds(500), job);
+    watch(second - milliseconds(500), job);
+    watch(second + milliseconds(999), job);
+    EXPECT_EQ(count, 1);
+    watch(second + std::chrono::seconds(1), job);
+    EXPECT_EQ(count, 2) << "The next second isn't lost.";
+}
+
 TEST_F(TimeTableTest, NOTHING_TO_EXECUTE) {
     EXPECT_FALSE(time_table.add(create_job(nullptr)));
     EXPECT_FALSE(time_table.add(create_job(std::make_shared<Cron>("0 0 0 1 1 * 2020"))));

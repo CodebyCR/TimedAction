@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- Deny list: `Scheduler::deny` skips all executions in a period like the weekend, `allow` removes the rule. The setting `Enable Deny List` takes effect.
 - The thread pool prefers short jobs: jobs learn their duration, `ActionCapsule::expected_duration` sets it for the first execution.
 - Long running jobs can't use all threads anymore, the new setting `Reserved Threads` keeps some free (default: `1`).
 - Waiting jobs are ordered by priority, waiting time and duration, instead of a fixed order with an exception for every 8th job.
@@ -18,7 +19,7 @@
 - Removed `EventQueue` and `JobManager`, both were unused.
 - Jobs can be paused and resumed: `Scheduler::pause`, `resume` and `is_paused`.
 - Executions can be cancelled with `cancel()` of the job, the action takes a `CancelToken` to notice it.
-- <b>Breaking:</b> The setting `Enable Blacklists` of the Scheduler.json is renamed to `Enable Deny List` (still without an effect).
+- <b>Breaking:</b> The setting `Enable Blacklists` of the Scheduler.json is renamed to `Enable Deny List`.
 - Each execution has a `JobLog`: the action can take it as parameter, the job returns the last one with `get_last_log`.
 - `NotificationCenter` is the central point for the logs of all jobs, listeners can be subscribed.
 - The settings `Notify` (`always`, `failure` or `never`) and `Output to std::cout` of the Scheduler.json take effect.
