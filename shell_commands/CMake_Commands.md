@@ -93,3 +93,9 @@ Headers without any test are included in the report with 0 %.
     # HTML report
     open build-coverage/coverage/html/index.html
 ```
+
+The CI measures it with [octocov](https://github.com/k1LoW/octocov) for each pull request. The same job runs on a Mac with [act](https://github.com/nektos/act):
+
+```bash
+    act pull_request -j coverage -P macos-latest=-self-hosted --no-cache-server
+```

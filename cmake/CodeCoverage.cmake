@@ -2,7 +2,8 @@
 #
 # Usage:
 #   timed_action_add_coverage_target()   Adds the target 'coverage', which runs all tests of the folder 'tests'
-#                                        and creates the report in <build folder>/coverage.
+#                                        and creates the report in <build folder>/coverage:
+#                                        html/index.html and coverage.lcov for other tools.
 #
 # Options:
 #   TIMED_ACTION_COVERAGE   Measure the code coverage of the tests (default: OFF).
@@ -73,6 +74,7 @@ function(timed_action_add_coverage_target)
             COMMAND ${LLVM_PROFDATA_EXECUTABLE} merge -sparse "${RAW_PROFILE}" -o "${PROFILE_DATA}"
             COMMAND ${LLVM_COV_EXECUTABLE} show -format=html "-output-dir=${COVERAGE_FOLDER}/html"
                     ${COVERAGE_ARGUMENTS}
+            COMMAND ${LLVM_COV_EXECUTABLE} export -format=lcov ${COVERAGE_ARGUMENTS} > "${COVERAGE_FOLDER}/coverage.lcov"
             COMMAND ${LLVM_COV_EXECUTABLE} report ${COVERAGE_ARGUMENTS}
             COMMAND ${CMAKE_COMMAND} -E echo "HTML report: ${COVERAGE_FOLDER}/html/index.html"
             WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"

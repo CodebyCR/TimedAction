@@ -1,0 +1,21 @@
+# Code coverage of the CI, see https://github.com/k1LoW/octocov
+coverage:
+  paths:
+    - build/coverage/coverage.lcov
+  badge:
+    path: build/coverage/coverage.svg
+testExecutionTime:
+  if: false
+comment:
+  if: is_pull_request
+  updatePrevious: true
+summary:
+  if: true
+# The reports stay on GitHub, as artifacts of the workflow
+viewer: artifact
+report:
+  datastores:
+    - artifact://${GITHUB_REPOSITORY}
+diff:
+  datastores:
+    - artifact://${GITHUB_REPOSITORY}

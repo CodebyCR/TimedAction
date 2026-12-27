@@ -15,6 +15,9 @@
     <img height="28" src="https://img.shields.io/badge/SonarLint-CB2029?style=for-the-badge&logo=sonarlint&logoColor=white" alt="Logo">
     <img height="28" src="https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white" alt="Logo">
     <img height="28" src="https://img.shields.io/github/license/CodeByCR/TimedAction?style=for-the-badge" alt="Logo">
+    <br/>
+    <a href="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml"><img src="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+    <a href="shell_commands/CMake_Commands.md#code-coverage"><img src="https://raw.githubusercontent.com/CodebyCR/TimedAction/badges/coverage.svg" alt="Code coverage"></a>
     <h6><em>An easy, state-of-the-art timing Framework.</em></h6>
 </div>
 
