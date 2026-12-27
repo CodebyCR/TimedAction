@@ -10,6 +10,8 @@
 
 ### Unreleased
 
+- Callbacks for a single job: `on_success`, `on_failure` and `on_end` of the `ActionCapsule`.
+- `ActionCapsule::ignore_deny_list` executes a job also in denied periods.
 - The setting `Date Format` of the Scheduler.json takes effect, it has the format of `std::put_time`.
 - New folder `examples`.
 - Deny list: `Scheduler::deny` skips all executions in a period like the weekend, `allow` removes the rule. The setting `Enable Deny List` takes effect.
@@ -44,7 +46,7 @@
 - [x] You can build TimedAction jobs which are executed in a separate thread
 - [x] TimedAction jobs can be started and stopped
 - [x] TimedAction jobs can be executed once or periodically per cron
-- [ ] TimedActions can contain callback functions
+- [x] TimedActions can contain callback functions
 - [x] TimedActions create & contain a log 
 - [x] A central point for log notifications
 - [x] Cross-platform support

@@ -5,6 +5,7 @@
 
 #include "../Container/Action.hpp"
 #include "../Container/CancelToken.hpp"
+#include "../Container/JobOptions.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Priority.hpp"
@@ -52,6 +53,7 @@ private:
         std::string name;
         Action action;
         std::shared_ptr<NotificationCenter> notification_center;
+        JobOptions options;
 
         std::mutex mutex;
         std::condition_variable finished;
@@ -63,6 +65,7 @@ private:
         /// Is increased to discard the waiting executions, they compare it with their own generation
         std::size_t generation = 0;
         std::shared_ptr<JobLog const> last_log;
+        bool is_end_called = false;
         /// The average of the last executions, the latest ones count the most
         std::optional<std::chrono::nanoseconds> expected_duration;
 
@@ -78,15 +81,59 @@ private:
     Priority priority;
     std::shared_ptr<ThreadPool> thread_pool;
 
-    static auto run(State& state, std::size_t const generation) -> void {
-        const auto token = CancelToken();
+    /// Returns <code>false</code> if the execution was discarded in the meantime.
+    [[nodiscard]]
+    static auto begin_execution(State& state, std::size_t const generation, CancelToken const& token) -> bool {
+        const std::lock_guard<std::mutex> lock(state.mutex);
+        if(generation != state.generation) {
+            return false;
+        }
+        state.running.push_back({.thread = std::this_thread::get_id(), .token = token});
+        --state.waiting;
+        return true;
+    }
+
+    /// The mutex has to be locked.
+    static auto finish_execution(State& state) -> void {
+        std::erase_if(state.running, [](Execution const& execution) {
+            return execution.thread == std::this_thread::get_id();
+        });
+    }
+
+    /// A faulty callback must not affect the job.
+    template<typename Callback, typename... Arguments>
+    static auto call(State const& state, Callback const& callback, Arguments const&... arguments) -> void {
+        if(!callback) {
+            return;
+        }
+        try {
+            callback(arguments...);
+        }
+        catch(std::exception const& exception) {
+            Console::print_line("[ ScheduledAction | ERROR ] -> callback of '" + state.name + "' failed: " + exception.what());
+        }
+        catch(...) {
+            Console::print_line("[ ScheduledAction | ERROR ] -> callback of '" + state.name + "' failed: unknown exception.");
+        }
+    }
+
+    static auto run_end(State& state, std::size_t const generation) -> void {
+        if(!begin_execution(state, generation, CancelToken())) {
+            return;
+        }
+        call(state, state.options.on_end);
         {
             const std::lock_guard<std::mutex> lock(state.mutex);
-            if(generation != state.generation) {
-                return;
-            }
-            state.running.push_back({.thread = std::this_thread::get_id(), .token = token});
-            --state.waiting;
+            state.is_end_called = true;
+            finish_execution(state);
+        }
+        state.finished.notify_all();
+    }
+
+    static auto run(State& state, std::size_t const generation) -> void {
+        const auto token = CancelToken();
+        if(!begin_execution(state, generation, token)) {
+            return;
         }
         const auto start = std::chrono::steady_clock::now();
 
@@ -108,8 +155,14 @@ private:
             const std::lock_guard<std::mutex> lock(state.mutex);
             state.last_log = log;
         }
-        /// The execution isn't finished until its log is reported, so stop() also waits for the listeners
+        /// The execution isn't finished until its log is reported, so stop() also waits for the listeners and callbacks
         state.notification_center->publish(*log);
+        if(log->has_failed()) {
+            call(state, state.options.on_failure, *log);
+        }
+        else if(!token.is_cancelled()) {
+            call(state, state.options.on_success, *log);
+        }
 
         {
             const auto duration = std::chrono::nanoseconds(std::chrono::steady_clock::now() - start);
@@ -117,9 +170,7 @@ private:
             if(!token.is_cancelled()) {
                 state.expected_duration = (state.expected_duration.value_or(duration) + duration) / 2;
             }
-            std::erase_if(state.running, [](Execution const& execution) {
-                return execution.thread == std::this_thread::get_id();
-            });
+            finish_execution(state);
         }
         state.finished.notify_all();
     }
@@ -138,6 +189,24 @@ private:
         return state->generation;
     }
 
+    /// Executes the function in the thread pool, it has to be reserved before.
+    auto submit(void (*function)(State&, std::size_t), std::size_t const generation) -> void {
+        try {
+            thread_pool->submit([state = this->state, function, generation] { function(*state, generation); },
+                                priority, get_expected_duration());
+        }
+        catch(...) {
+            {
+                const std::lock_guard<std::mutex> lock(state->mutex);
+                if(generation == state->generation) {
+                    --state->waiting;
+                }
+            }
+            state->finished.notify_all();
+            throw;
+        }
+    }
+
 public:
     ScheduledAction(std::string_view name,
                     std::shared_ptr<Timeable> execution_timer,
@@ -146,7 +215,7 @@ public:
                     Priority priority = Priority::MEDIUM,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
                     std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance(),
-                    std::optional<std::chrono::nanoseconds> const& expected_duration = std::nullopt)
+                    JobOptions options = {})
         : Schedulable(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
           allow_parallel_executions(allow_parallel_executions),
@@ -155,7 +224,8 @@ public:
         state->name = name;
         state->action = std::move(action);
         state->notification_center = std::move(notification_center);
-        state->expected_duration = expected_duration;
+        state->expected_duration = options.expected_duration;
+        state->options = std::move(options);
     }
 
     explicit ScheduledAction(ActionCapsule const& action,
@@ -163,7 +233,12 @@ public:
                              std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
         : ScheduledAction(action.name, action.execution_timer, action.action,
                           allow_parallel_executions, action.priority, std::move(thread_pool),
-                          NotificationCenter::get_instance(), action.expected_duration) {}
+                          NotificationCenter::get_instance(),
+                          {.expected_duration = action.expected_duration,
+                           .on_success = action.on_success,
+                           .on_failure = action.on_failure,
+                           .on_end = action.on_end,
+                           .ignore_deny_list = action.ignore_deny_list}) {}
 
     ScheduledAction(ScheduledAction const& other) = delete;
     auto operator=(ScheduledAction const& other) -> ScheduledAction& = delete;
@@ -189,20 +264,7 @@ public:
             return;
         }
 
-        try {
-            thread_pool->submit([state = this->state, generation = *generation] { run(*state, generation); },
-                                priority, get_expected_duration());
-        }
-        catch(...) {
-            {
-                const std::lock_guard<std::mutex> lock(state->mutex);
-                if(*generation == state->generation) {
-                    --state->waiting;
-                }
-            }
-            state->finished.notify_all();
-            throw;
-        }
+        submit(&ScheduledAction::run, *generation);
     }
 
     /// Waits until all executions are finished, including those which are waiting for a thread.
@@ -236,6 +298,31 @@ public:
             }
         }
         state->finished.notify_all();
+    }
+
+    /// Calls the callback <code>on_end</code> in the thread pool, returns <code>true</code> afterwards.
+    /// <br/>
+    /// If it is discarded, because the scheduler is stopped, the next call tries it again.
+    auto end() -> bool override {
+        std::size_t generation = 0;
+        {
+            const std::lock_guard<std::mutex> lock(state->mutex);
+            if(!state->options.on_end || std::exchange(state->is_end_called, false)) {
+                return true;
+            }
+            if(state->waiting > 0 || !state->running.empty()) {
+                return false;
+            }
+            ++state->waiting;
+            generation = state->generation;
+        }
+        submit(&ScheduledAction::run_end, generation);
+        return false;
+    }
+
+    [[nodiscard]]
+    auto is_ignoring_deny_list() const -> bool override {
+        return state->options.ignore_deny_list;
     }
 
     [[nodiscard]]

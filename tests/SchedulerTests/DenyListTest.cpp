@@ -165,6 +165,19 @@ TEST(DenyListTest, PAUSED_JOB) {
     EXPECT_EQ(time_table.next_execution_of(job), std::nullopt);
 }
 
+TEST(DenyListTest, JOB_IGNORES_THE_DENY_LIST) {
+    auto time_table = TimeTable();
+    const auto denied = create_job("0 0 12 * * * *");
+    const auto ignoring = std::make_shared<ScheduledAction>(ActionCapsule {
+            .name = "ignoring", .execution_timer = std::make_shared<Cron>("0 0 12 * * * *"), .action = [] {}, .ignore_deny_list = true});
+    ASSERT_TRUE(time_table.add(denied));
+    ASSERT_TRUE(time_table.add(ignoring));
+    const auto next = time_table.next_execution_of(ignoring);
+    time_table.deny(DenyRule({.hour = "12"}));
+    EXPECT_EQ(time_table.next_execution_of(denied), std::nullopt);
+    EXPECT_EQ(time_table.next_execution_of(ignoring), next);
+}
+
 TEST(DenyListTest, DISABLED) {
     auto time_table = TimeTable(false);
     const auto job = create_job("0 0 12 * * * *");

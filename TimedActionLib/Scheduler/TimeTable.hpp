@@ -88,7 +88,9 @@ private:
     /// The mutex has to be locked.
     [[nodiscard]]
     auto skip_denied(Schedulable const& action, TimePoint const& time_point) const -> NextExecution {
-        const auto* const rule = is_deny_list_enabled ? deny_list.find_rule(time_point) : nullptr;
+        const auto* const rule = is_deny_list_enabled && !action.is_ignoring_deny_list()
+                ? deny_list.find_rule(time_point)
+                : nullptr;
         if(rule == nullptr) {
             return {.time_point = time_point};
         }
@@ -181,6 +183,21 @@ private:
         start_finished.notify_all();
     }
 
+    [[nodiscard]]
+    static auto end_action(Schedulable& action) -> bool {
+        try {
+            return action.end();
+        }
+        catch(std::exception const& exception) {
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action.getName() + "' can't be ended: " + exception.what());
+            return true;
+        }
+        catch(...) {
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action.getName() + "' can't be ended.");
+            return true;
+        }
+    }
+
     /// Removes the jobs without further execution times, if their last execution is finished.
     auto drop_finished_actions() -> void {
         std::vector<std::shared_ptr<Schedulable>> finished;
@@ -189,7 +206,8 @@ private:
             const std::lock_guard<std::mutex> lock(mutex_);
             listener = _listen;
             std::erase_if(entries, [&finished](Entry const& entry) {
-                const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied && !entry.action->is_running();
+                const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied &&
+                                         !entry.action->is_running() && end_action(*entry.action);
                 if(is_finished) {
                     finished.push_back(entry.action);
                 }
