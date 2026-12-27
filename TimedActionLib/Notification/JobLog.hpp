@@ -11,7 +11,6 @@
 #include <chrono>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 
@@ -20,14 +19,44 @@ namespace Log {
     constexpr std::string_view FAILURE = "\x1b[31mFAILURE\x1b[0m";
     constexpr std::string_view WARNING = "\x1b[33mWARNING\x1b[0m";
     constexpr std::string_view INFO = "\x1b[34mINFO\x1b[0m";
+
+    enum class Level {
+        INFO,
+        SUCCESS,
+        WARNING,
+        FAILURE
+    };
+
+    struct Entry {
+        std::chrono::system_clock::time_point time_point;
+        Level level;
+        std::string message;
+    };
+
+    /// The colored name of the level
+    [[nodiscard]]
+    static auto to_string(Level const level) -> std::string_view {
+        switch(level) {
+            case Level::SUCCESS: return SUCCESS;
+            case Level::WARNING: return WARNING;
+            case Level::FAILURE: return FAILURE;
+            case Level::INFO: break;
+        }
+        return INFO;
+    }
 }
 
+/// <h3>JobLog</h3>
+/// The log of a single execution of a job.
+/// <br/>
+/// It isn't synchronized: if an action uses multiple threads, only one of them can write at the same time.
+/// The reference which is passed to the action is only valid until the action is finished.
 class JobLog : public Message {
 private:
-    std::vector<std::pair<std::string, std::string>> log;
+    std::vector<Log::Entry> log;
 
-    static auto getTime(std::string_view const& logType) -> std::string {
-        return "[" + LocalTime::to_string(std::chrono::system_clock::now()) + "::" + std::string(logType) + "]";
+    auto add(Log::Level const level, std::string_view message) -> void {
+        log.push_back({.time_point = std::chrono::system_clock::now(), .level = level, .message = std::string(message)});
     }
 
 public:
@@ -39,24 +68,56 @@ public:
         : Message(name, executionTime), log(other.log) {}
 
     auto INFO(std::string_view message) -> void {
-        log.emplace_back(getTime(Log::INFO), message);
+        add(Log::Level::INFO, message);
     }
 
     auto SUCCESS(std::string_view message) -> void {
-        log.emplace_back(getTime(Log::SUCCESS), message);
+        add(Log::Level::SUCCESS, message);
     }
 
+    /// Marks the execution as failed, the action continues.
     auto FAILURE(std::string_view message) -> void {
-        log.emplace_back(getTime(Log::FAILURE), message);
+        add(Log::Level::FAILURE, message);
     }
 
     auto WARNING(std::string_view message) -> void {
-        log.emplace_back(getTime(Log::WARNING), message);
+        add(Log::Level::WARNING, message);
     }
 
+    [[nodiscard]]
+    auto get_entries() const -> std::vector<Log::Entry> const& {
+        return log;
+    }
+
+    [[nodiscard]]
+    auto empty() const -> bool {
+        return log.empty();
+    }
+
+    /// Contains the log at least one failure? An exception of the action is one, too.
+    [[nodiscard]]
+    auto has_failed() const -> bool {
+        return std::ranges::any_of(log, [](Log::Entry const& entry) { return entry.level == Log::Level::FAILURE; });
+    }
+
+    /// One line per entry: <code>[2026-12-27 18:30:00::INFO] 'name' -> message</code>
+    [[nodiscard]]
+    auto to_string() const -> std::string {
+        std::string result;
+        for(auto const& entry: log) {
+            if(!result.empty()) {
+                result += '\n';
+            }
+            result += "[" + LocalTime::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
+                      name + "' -> " + entry.message;
+        }
+        return result;
+    }
+
+    /// Writes all entries at once, so they aren't mixed up with the output of other jobs.
     auto print() const -> void {
-        std::ranges::for_each(log, [](auto const& logEntry) {
-            Console::print_line(logEntry.first + " " + logEntry.second);
-        });
+        if(!log.empty()) {
+            Console::print_line(to_string());
+        }
     }
 };

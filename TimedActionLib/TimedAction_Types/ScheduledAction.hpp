@@ -3,16 +3,20 @@
 //
 #pragma once
 
+#include "../Container/Action.hpp"
+#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/I_TimedAction.hpp"
 #include "../Interfaces/Priority.hpp"
+#include "../Notification/JobLog.hpp"
+#include "../Notification/NotificationCenter.hpp"
 #include "../Scheduler/ThreadPool.hpp"
 #include "../Utilities/Console.hpp"
 #include <algorithm>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <exception>
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -31,13 +35,17 @@
 /// With parallel executions it can run multiple times at once, so the action itself has to be thread safe.
 /// Then only as many executions as the pool has threads can wait, all others are skipped.
 /// <br/>
+/// Each execution has its own log, which is passed to the notification center when the action is finished.
+/// An exception of the action is added to the log as a failure.
+/// <br/>
 /// The destructor discards waiting executions and waits until the running ones are finished.
 class ScheduledAction : public I_TimedAction {
 private:
     /// Shared with the thread pool, so an action can even drop its own job.
     struct State {
         std::string name;
-        std::function<void(void)> action;
+        Action action;
+        std::shared_ptr<NotificationCenter> notification_center;
 
         std::mutex mutex;
         std::condition_variable finished;
@@ -49,6 +57,7 @@ private:
         std::size_t waiting = 0;
         /// Is increased to discard the waiting executions, they compare it with their own generation
         std::size_t generation = 0;
+        std::shared_ptr<JobLog const> last_log;
 
         /// The mutex has to be locked.
         [[nodiscard]]
@@ -72,15 +81,23 @@ private:
             --state.waiting;
         }
 
+        const auto log = std::make_shared<JobLog>(state.name, LocalTime::to_string(std::chrono::system_clock::now()));
         try {
-            state.action();
+            state.action.execute(*log);
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> '" + state.name + "' failed: " + exception.what());
+            log->FAILURE(exception.what());
         }
         catch(...) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> '" + state.name + "' failed: unknown exception.");
+            log->FAILURE("unknown exception.");
         }
+
+        {
+            const std::lock_guard<std::mutex> lock(state.mutex);
+            state.last_log = log;
+        }
+        /// The execution isn't finished until its log is reported, so stop() also waits for the listeners
+        state.notification_center->publish(*log);
 
         {
             const std::lock_guard<std::mutex> lock(state.mutex);
@@ -106,10 +123,11 @@ private:
 public:
     ScheduledAction(std::string_view name,
                     std::shared_ptr<I_ExecutionTimer> execution_timer,
-                    std::function<void(void)> action,
+                    Action action,
                     bool allow_parallel_executions = false,
                     Priority priority = Priority::MEDIUM,
-                    std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
+                    std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
+                    std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
         : I_TimedAction(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
           allow_parallel_executions(allow_parallel_executions),
@@ -117,6 +135,7 @@ public:
           thread_pool(std::move(thread_pool)) {
         state->name = name;
         state->action = std::move(action);
+        state->notification_center = std::move(notification_center);
     }
 
     explicit ScheduledAction(ActionCapsule const& action,
@@ -189,5 +208,11 @@ public:
     auto is_running() const -> bool override {
         const std::lock_guard<std::mutex> lock(state->mutex);
         return !state->running.empty() || state->waiting > 0;
+    }
+
+    [[nodiscard]]
+    auto get_last_log() const -> std::shared_ptr<JobLog const> override {
+        const std::lock_guard<std::mutex> lock(state->mutex);
+        return state->last_log;
     }
 };

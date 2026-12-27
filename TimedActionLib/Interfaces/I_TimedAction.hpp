@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../ExecutionTimer/ExecutionList.hpp"
+#include "../Notification/JobLog.hpp"
 #include "I_ExecutionTimer.hpp"
 #include <chrono>
 #include <ctime>
@@ -50,6 +51,13 @@ public:
     /// The scheduler keeps a job at least as long as it is running or waiting for a thread.
     [[nodiscard]]
     virtual auto is_running() const -> bool = 0;
+
+    /// The log of the execution which was finished last,
+    /// or <code>nullptr</code> if there is none.
+    [[nodiscard]]
+    virtual auto get_last_log() const -> std::shared_ptr<JobLog const> {
+        return nullptr;
+    }
 
     [[nodiscard]]
     auto getName() const -> std::string const& {
