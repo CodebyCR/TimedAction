@@ -27,7 +27,7 @@ static auto at(int const year, unsigned const month, unsigned const day, int con
 
 [[nodiscard]]
 static auto to_system(std::chrono::local_seconds const& local_time) -> TimePoint {
-    return LocalTime::to_system_time(local_time).time_point;
+    return TimeZone().to_system_time(local_time).time_point;
 }
 
 [[nodiscard]]

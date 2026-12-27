@@ -10,6 +10,8 @@
 
 ### Unreleased
 
+- Time zones: `Cron("0 0 9 * * * *", TimeZone("America/New_York"))`, also for the rules of the deny list.
+- <b>Breaking:</b> `LocalTime::to_system_time` and `LocalTime::get_utc_offset` moved to the new class `TimeZone`.
 - Callbacks for a single job: `on_success`, `on_failure` and `on_end` of the `ActionCapsule`.
 - `ActionCapsule::ignore_deny_list` executes a job also in denied periods.
 - <b>Breaking:</b> The last parameter of the `ScheduledAction` constructor is `JobOptions` instead of the expected duration.

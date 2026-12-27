@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../Cron/CronPart.hpp"
-#include "../Cron/LocalTime.hpp"
+#include "../Cron/TimeZone.hpp"
 #include "../Cron/WeekdayPart.hpp"
 #include "../Cron/YearPart.hpp"
 #include <algorithm>
@@ -30,6 +30,8 @@ struct DenyCapsule {
     std::string month = "*";
     std::string weekday = "*";
     std::string year = "*";
+    /// The fields describe the wall clock time of this time zone
+    TimeZone time_zone = {};
 };
 
 /// <h3>DenyRule</h3>
@@ -45,6 +47,7 @@ private:
     CronPart months;
     WeekdayPart daysOfWeek;
     YearPart years;
+    TimeZone time_zone;
 
     /// All times within this unit are denied or none of them
     std::chrono::seconds unit;
@@ -68,6 +71,7 @@ public:
           months("month", capsule.month),
           daysOfWeek(capsule.weekday),
           years(capsule.year),
+          time_zone(capsule.time_zone),
           unit(get_unit(capsule)) {
         const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
                             capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
@@ -82,6 +86,11 @@ public:
     [[nodiscard]]
     auto getName() const -> std::string const& {
         return name;
+    }
+
+    [[nodiscard]]
+    auto get_time_zone() const -> TimeZone const& {
+        return time_zone;
     }
 
     [[nodiscard]]
@@ -145,8 +154,9 @@ public:
         if(rules.empty()) {
             return nullptr;
         }
-        const auto local_time = LocalTime::from_system_time(time_point);
-        const auto entry = std::ranges::find_if(rules, [&local_time](auto const& rule) { return rule.second.is_denied(local_time); });
+        const auto entry = std::ranges::find_if(rules, [&time_point](auto const& rule) {
+            return rule.second.is_denied(rule.second.get_time_zone().from_system_time(time_point));
+        });
         return entry != rules.end() ? &entry->second : nullptr;
     }
 
@@ -159,8 +169,9 @@ public:
                 return time_point;
             }
 
-            const auto next_unit = rule->get_next_unit(LocalTime::from_system_time(time_point));
-            const auto next = TimePoint(LocalTime::to_system_time(next_unit).time_point);
+            auto const& time_zone = rule->get_time_zone();
+            const auto next_unit = rule->get_next_unit(time_zone.from_system_time(time_point));
+            const auto next = TimePoint(time_zone.to_system_time(next_unit).time_point);
             /// In the second pass of an hour which the clock shows twice, the conversion returns the first one
             time_point = next > time_point
                     ? next
