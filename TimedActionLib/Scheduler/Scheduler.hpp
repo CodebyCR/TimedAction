@@ -7,7 +7,7 @@
 #include "../Cron/Cron.hpp"
 #include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
-#include "../Interfaces/I_TimedAction.hpp"
+#include "../Interfaces/Schedulable.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
@@ -42,7 +42,7 @@ public:
     auto operator=(Scheduler const&) -> Scheduler& = delete;
 
     /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
-    auto add(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_added = timeTable_ptr->add(action);
         watcher.notify();
         return is_added;
@@ -53,9 +53,9 @@ public:
     /// The Scheduler.json defines whether its executions can run in parallel.
     /// <br/>
     /// Returns <code>nullptr</code> if it has no upcoming execution time.
-    auto add(ActionCapsule const& action) -> std::shared_ptr<I_TimedAction> {
+    auto add(ActionCapsule const& action) -> std::shared_ptr<Schedulable> {
         const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions, thread_pool);
-        return this->add(std::shared_ptr<I_TimedAction>(scheduled_action))
+        return this->add(std::shared_ptr<Schedulable>(scheduled_action))
                 ? scheduled_action
                 : nullptr;
     }
@@ -73,8 +73,47 @@ public:
     /// <br/>
     /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
     /// Call <code>stop()</code> of the job to wait for it.
-    auto drop(std::shared_ptr<I_TimedAction> const& action) -> bool {
+    auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
         return timeTable_ptr->drop(action);
+    }
+
+    /// Removes the watchable, for example a hot folder. Returns <code>false</code> if it isn't contained.
+    /// <br/>
+    /// It isn't watched anymore afterwards, but its running executions aren't interrupted.
+    auto drop(std::shared_ptr<Watchable> const& watchable) -> bool {
+        return watcher.drop(watchable);
+    }
+
+    /// Keeps the job, but doesn't start it until it is resumed.
+    /// Returns <code>false</code> if it isn't contained or already paused.
+    /// <br/>
+    /// A running execution isn't interrupted, call <code>cancel()</code> of the job to end it early.
+    auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
+        const bool is_changed = timeTable_ptr->pause(action);
+        if(is_changed) {
+            Console::print_line("[ TimeTable | PAUSED ] -> '" + action->getName() + "'");
+        }
+        return is_changed;
+    }
+
+    /// Continues a paused job with its next execution time, missed ones aren't caught up.
+    /// Returns <code>false</code> if it isn't contained or not paused.
+    /// <br/>
+    /// If there are no further execution times, the job is dropped.
+    auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
+        const bool is_changed = timeTable_ptr->resume(action);
+        if(is_changed) {
+            const auto next_execution = timeTable_ptr->next_execution_of(action);
+            Console::print_line("[ TimeTable | RESUMED ] -> '" + action->getName() + "'" +
+                                (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
+            watcher.notify();
+        }
+        return is_changed;
+    }
+
+    [[nodiscard]]
+    auto is_paused(std::shared_ptr<Schedulable> const& action) const -> bool {
+        return timeTable_ptr->is_paused(action);
     }
 
     /// Starts the thread that watches the watchables, does nothing if it is already running.
@@ -90,7 +129,7 @@ public:
     /// Executions which are waiting for a thread are discarded.
     auto stop() -> void {
         const bool was_running = watcher.stop();
-        timeTable_ptr->discard_waiting();
+        watcher.discard_waiting();
         if(was_running) {
             Console::print_line("[ Scheduler | STOPPED ]");
         }
@@ -139,15 +178,15 @@ protected:
     constexpr static std::string_view TIMED_ACTION = "TimedAction";
 
     /// Configuration attributes
-    constexpr static std::string_view ENABLE_BLACKLISTS = "Enable Blacklists";
+    constexpr static std::string_view ENABLE_DENY_LIST = "Enable Deny List";
     constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
     std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
     Dispatcher dispatcher;
-    bool enable_blacklists = Dispatcher::to_bool_or_else(
-            dispatcher.env_lookup(SCHEDULER, ENABLE_BLACKLISTS), true);
+    bool enable_deny_list = Dispatcher::to_bool_or_else(
+            dispatcher.env_lookup(SCHEDULER, ENABLE_DENY_LIST), true);
     /// Start a job again, even if its last execution is still running?
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
@@ -158,7 +197,6 @@ private:
     Watcher watcher;
 
     Scheduler() {
-        // drop folder support
         timeTable_subscribe_listener();
         timeTable_drop_listener();
         watcher.add(timeTable_ptr);
@@ -168,7 +206,7 @@ private:
     /// \details This method is called when a new job is added to the time table.
     auto timeTable_subscribe_listener() -> void {
         /// A raw pointer, a shared one would be a cycle
-        timeTable_ptr->on_subscribe([time_table = timeTable_ptr.get()](std::shared_ptr<I_TimedAction> const& job) {
+        timeTable_ptr->on_subscribe([time_table = timeTable_ptr.get()](std::shared_ptr<Schedulable> const& job) {
             const auto next_execution = time_table->next_execution_of(job);
             Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->getName() + "'" +
                                 (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
@@ -178,7 +216,7 @@ private:
     /// \brief <h3>Time Table drop listener</h3>
     /// \details This listener is called when a job is dropped from the timeTable.
     auto timeTable_drop_listener() -> void {
-        timeTable_ptr->on_listen([](std::shared_ptr<I_TimedAction> const& job) {
+        timeTable_ptr->on_listen([](std::shared_ptr<Schedulable> const& job) {
             Console::print_line("[ TimeTable | DROPPED ] -> '" + job->getName() + "'");
         });
     }

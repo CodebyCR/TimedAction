@@ -56,6 +56,8 @@ private:
     std::thread::id watcher_id;
     bool isRunning = false;
     bool has_changed = false;
+    /// Are the watchables called at the moment? <code>drop</code> has to wait for it
+    bool is_watching = false;
 
     [[nodiscard]]
     static auto get_configured_interval() -> std::chrono::milliseconds {
@@ -103,8 +105,9 @@ private:
         watcher_id = std::this_thread::get_id();
 
         while(isRunning) {
-            const auto current_watchables = watchables;
+            auto current_watchables = watchables;
             has_changed = false;
+            is_watching = true;
 
             /// The watchables are called without a lock, so they can access the watcher
             lock.unlock();
@@ -114,7 +117,11 @@ private:
                 Console::print_line(watch_sleep);
             }
             is_sleep_reported = is_inactive;
+            /// A dropped watchable must not be kept while the thread sleeps
+            current_watchables.clear();
             lock.lock();
+            is_watching = false;
+            wake_up.notify_all();
 
             wake_up.wait_for(lock, sleep_time, [this] { return !isRunning || has_changed; });
         }
@@ -147,6 +154,35 @@ public:
             has_changed = true;
         }
         wake_up.notify_all();
+    }
+
+    /// Removes the watchable, returns <code>false</code> if it isn't contained.
+    /// <br/>
+    /// It isn't watched anymore afterwards and its waiting executions are discarded.
+    auto drop(std::shared_ptr<Watchable> const& watchable) -> bool {
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            if(std::erase(watchables, watchable) == 0) {
+                return false;
+            }
+            if(watcher_id != std::this_thread::get_id()) {
+                wake_up.wait(lock, [this] { return !is_watching; });
+            }
+        }
+        watchable->discard_waiting();
+        return true;
+    }
+
+    /// Discards the waiting executions of all watchables, they are kept.
+    auto discard_waiting() -> void {
+        auto current_watchables = std::vector<std::shared_ptr<Watchable>>();
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            current_watchables = watchables;
+        }
+        for(auto const& watchable: current_watchables) {
+            watchable->discard_waiting();
+        }
     }
 
     /// Wakes up the thread, because a watchable has changed.

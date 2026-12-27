@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../Interfaces/I_ExecutionTimer.hpp"
+#include "../Interfaces/Timeable.hpp"
 #include <chrono>
 #include <ctime>
 #include <initializer_list>
@@ -14,7 +14,7 @@
 
 /// <h3>ExecutionList</h3>
 /// A fixed list of execution times (wall clock times), the order doesn't matter.
-class ExecutionList : public std::vector<std::tm>, public I_ExecutionTimer {
+class ExecutionList : public std::vector<std::tm>, public Timeable {
 public:
     ExecutionList() = default;
 

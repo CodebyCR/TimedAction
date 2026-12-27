@@ -4,9 +4,10 @@
 #pragma once
 
 #include "../Container/Action.hpp"
+#include "../Container/CancelToken.hpp"
 #include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
-#include "../Interfaces/I_TimedAction.hpp"
+#include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Priority.hpp"
 #include "../Notification/JobLog.hpp"
 #include "../Notification/NotificationCenter.hpp"
@@ -39,8 +40,13 @@
 /// An exception of the action is added to the log as a failure.
 /// <br/>
 /// The destructor discards waiting executions and waits until the running ones are finished.
-class ScheduledAction : public I_TimedAction {
+class ScheduledAction : public Schedulable {
 private:
+    struct Execution {
+        std::thread::id thread;
+        CancelToken token;
+    };
+
     /// Shared with the thread pool, so an action can even drop its own job.
     struct State {
         std::string name;
@@ -51,8 +57,7 @@ private:
         std::condition_variable finished;
 
         /// Protected by the mutex
-        /// The threads of the current executions
-        std::vector<std::thread::id> running;
+        std::vector<Execution> running;
         /// The count of executions which are waiting for a thread
         std::size_t waiting = 0;
         /// Is increased to discard the waiting executions, they compare it with their own generation
@@ -62,7 +67,7 @@ private:
         /// The mutex has to be locked.
         [[nodiscard]]
         auto is_called_by_action() const -> bool {
-            return std::ranges::find(running, std::this_thread::get_id()) != running.end();
+            return std::ranges::find(running, std::this_thread::get_id(), &Execution::thread) != running.end();
         }
     };
 
@@ -72,24 +77,28 @@ private:
     std::shared_ptr<ThreadPool> thread_pool;
 
     static auto run(State& state, std::size_t const generation) -> void {
+        const auto token = CancelToken();
         {
             const std::lock_guard<std::mutex> lock(state.mutex);
             if(generation != state.generation) {
                 return;
             }
-            state.running.push_back(std::this_thread::get_id());
+            state.running.push_back({.thread = std::this_thread::get_id(), .token = token});
             --state.waiting;
         }
 
         const auto log = std::make_shared<JobLog>(state.name, LocalTime::to_string(std::chrono::system_clock::now()));
         try {
-            state.action.execute(*log);
+            state.action.execute(*log, token);
         }
         catch(std::exception const& exception) {
             log->FAILURE(exception.what());
         }
         catch(...) {
             log->FAILURE("unknown exception.");
+        }
+        if(token.is_cancelled()) {
+            log->WARNING("The cancellation was requested.");
         }
 
         {
@@ -101,7 +110,9 @@ private:
 
         {
             const std::lock_guard<std::mutex> lock(state.mutex);
-            std::erase(state.running, std::this_thread::get_id());
+            std::erase_if(state.running, [](Execution const& execution) {
+                return execution.thread == std::this_thread::get_id();
+            });
         }
         state.finished.notify_all();
     }
@@ -122,13 +133,13 @@ private:
 
 public:
     ScheduledAction(std::string_view name,
-                    std::shared_ptr<I_ExecutionTimer> execution_timer,
+                    std::shared_ptr<Timeable> execution_timer,
                     Action action,
                     bool allow_parallel_executions = false,
                     Priority priority = Priority::MEDIUM,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
                     std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
-        : I_TimedAction(name, std::move(execution_timer)),
+        : Schedulable(name, std::move(execution_timer)),
           state(std::make_shared<State>()),
           allow_parallel_executions(allow_parallel_executions),
           priority(priority),
@@ -200,6 +211,18 @@ public:
             const std::lock_guard<std::mutex> lock(state->mutex);
             ++state->generation;
             state->waiting = 0;
+        }
+        state->finished.notify_all();
+    }
+
+    auto cancel() -> void override {
+        {
+            const std::lock_guard<std::mutex> lock(state->mutex);
+            ++state->generation;
+            state->waiting = 0;
+            for(auto const& execution: state->running) {
+                execution.token.cancel();
+            }
         }
         state->finished.notify_all();
     }

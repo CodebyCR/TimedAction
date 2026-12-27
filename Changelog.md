@@ -10,6 +10,12 @@
 
 ### Unreleased
 
+- `HotFolder` executes an action for each file in a folder, `Scheduler::drop` removes it.
+- <b>Breaking:</b> The interface `I_TimedAction` is renamed to `Schedulable` and `I_ExecutionTimer` to `Timeable`.
+- Removed `EventQueue` and `JobManager`, both were unused.
+- Jobs can be paused and resumed: `Scheduler::pause`, `resume` and `is_paused`.
+- Executions can be cancelled with `cancel()` of the job, the action takes a `CancelToken` to notice it.
+- <b>Breaking:</b> The setting `Enable Blacklists` of the Scheduler.json is renamed to `Enable Deny List` (still without an effect).
 - Each execution has a `JobLog`: the action can take it as parameter, the job returns the last one with `get_last_log`.
 - `NotificationCenter` is the central point for the logs of all jobs, listeners can be subscribed.
 - The settings `Notify` (`always`, `failure` or `never`) and `Output to std::cout` of the Scheduler.json take effect.
@@ -21,9 +27,9 @@
 - New setting `Allow Parallel Executions` in the section `TimedAction` of the Scheduler.json (default: `false`).
 - The scheduler is thread safe, executes jobs without a limit and no longer misses execution times.
 - <b>Breaking:</b> `ActionCapsule::execution_timer` is a `std::shared_ptr`.
-- <b>Breaking:</b> `I_ExecutionTimer` has the method `next_execution_after` instead of `get_execution_times`.
+- <b>Breaking:</b> `Timeable` has the method `next_execution_after` instead of `get_execution_times`.
 - <b>Breaking:</b> `Watchable::watch` gets a `std::chrono::system_clock::time_point`.
-- <b>Breaking:</b> `I_TimedAction` has the method `is_running`, `finished` is removed.
+- <b>Breaking:</b> `Schedulable` has the method `is_running`, `finished` is removed.
 - <b>Breaking:</b> `StringUtils::erase` with `case_sensitive = true` is case sensitive now (it was inverted).
 - <b>Breaking:</b> `AsyncQueue::to_vector` replaces the iterators.
 - Removed `TimedAction<T, A, I, E>`, `Light_TimedAction<T>` (both couldn't be compiled) and `WatchableList`.
@@ -31,7 +37,7 @@
 ### Version 1.0.0) - TARGET -
 
 - [x] You can build TimedAction jobs which are executed in a separate thread
-- [ ] TimedAction jobs can be started and stopped
+- [x] TimedAction jobs can be started and stopped
 - [x] TimedAction jobs can be executed once or periodically per cron
 - [ ] TimedActions can contain callback functions
 - [x] TimedActions create & contain a log 
