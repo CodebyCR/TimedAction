@@ -86,7 +86,8 @@ TEST_F(CatchUpTest, MISSED_JOB_IS_EXECUTED_ONCE) {
     const auto time_table = create_time_table();
     ASSERT_TRUE(time_table->add(job));
     const auto next = time_table->next_execution_of(job);
-    EXPECT_LE(time_table->next_wake_up(), system_clock::now());
+    const auto wake_up = time_table->next_wake_up();
+    EXPECT_LE(wake_up, system_clock::now());
 
     watch(*time_table, *job);
     watch(*time_table, *job);
