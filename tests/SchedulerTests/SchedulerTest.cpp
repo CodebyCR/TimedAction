@@ -322,6 +322,32 @@ TEST(ScheduledActionTest, CANCEL) {
     EXPECT_TRUE(action.get_last_log()->empty());
 }
 
+TEST(ScheduledActionTest, LEARNS_ITS_DURATION) {
+    auto sleep_time = milliseconds(20);
+    auto action = ScheduledAction("job", nullptr, [&](JobLog& /*log*/, CancelToken const& token) { token.wait_for(sleep_time); });
+    EXPECT_EQ(action.get_expected_duration(), std::nullopt);
+    action.start();
+    action.stop();
+    const auto first = action.get_expected_duration();
+    ASSERT_TRUE(first.has_value());
+    EXPECT_GE(first.value_or(milliseconds(0)), milliseconds(20));
+
+    sleep_time = milliseconds(200);
+    action.start();
+    action.stop();
+    const auto second = action.get_expected_duration();
+    EXPECT_GE(second.value_or(milliseconds(0)), milliseconds(110));
+
+    /// A cancelled execution says nothing about the duration
+    sleep_time = std::chrono::seconds(30);
+    action.start();
+    ASSERT_TRUE(wait_for([&] { return action.is_running(); }));
+    std::this_thread::sleep_for(milliseconds(20));
+    action.cancel();
+    action.stop();
+    EXPECT_EQ(action.get_expected_duration(), second);
+}
+
 /// A pool with a single thread, which is blocked until <code>release</code> is called.
 class BusyPoolTest : public ::testing::Test {
 protected:

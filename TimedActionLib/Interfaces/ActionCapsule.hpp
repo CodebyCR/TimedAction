@@ -7,7 +7,9 @@
 #include "../Container/Action.hpp"
 #include "Timeable.hpp"
 #include "Priority.hpp"
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 
 struct ActionCapsule {
@@ -16,6 +18,8 @@ struct ActionCapsule {
     /// Can take the log and the cancel token of its execution: [](JobLog& log, CancelToken const& token) { ... }
     Action action;
     Priority priority = Priority::MEDIUM;
+    /// Only used until the first execution is finished, then the job knows its duration
+    std::optional<std::chrono::nanoseconds> expected_duration = std::nullopt;
 };
 
 

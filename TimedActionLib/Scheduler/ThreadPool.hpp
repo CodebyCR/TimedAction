@@ -7,16 +7,17 @@
 #include "../Interfaces/Priority.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/Dispacher.hpp"
+#include "TaskQueue.hpp"
 #include <algorithm>
-#include <array>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
-#include <cstdint>
-#include <deque>
 #include <exception>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -26,68 +27,66 @@
 
 
 /// <h3>ThreadPool</h3>
-/// Executes tasks with a limited count of threads, there is a queue for each priority.
+/// Executes tasks with a limited count of threads. All threads share the queue,
+/// which orders the tasks by their priority, their waiting time and their expected duration.
 /// <br/>
 /// The threads are created when they are needed for the first time and reused afterwards.
 /// <br/>
-/// So that less important tasks don't wait forever, every 8th task is the one which waits the longest,
-/// regardless of its priority.
+/// Long running tasks can't use all threads: the reserved ones only execute short tasks.
+/// A task with an unknown duration counts as long running.
 /// <br/>
 /// All methods are thread safe and can also be called by the tasks.
 class ThreadPool {
 public:
-    using Task = std::function<void()>;
+    using Task = TaskQueue::Task;
+    using Duration = TaskQueue::Duration;
 
     /// Map Key
     static constexpr std::string_view SCHEDULER = "Scheduler";
 
     /// Configuration attributes
     static constexpr std::string_view MAX_THREADS = "Max Threads";
+    static constexpr std::string_view RESERVED_THREADS = "Reserved Threads";
 
     static constexpr int DEFAULT_MAX_THREADS = 4;
-    static constexpr std::uint64_t FAIRNESS_INTERVAL = 8;
+    static constexpr int DEFAULT_RESERVED_THREADS = 1;
 
 private:
-    static constexpr std::size_t PRIORITY_COUNT = 4;
-
-    struct WaitingTask {
-        Task task;
-        std::uint64_t order = 0;
+    struct RunningTask {
+        TaskQueue::TimePoint start;
+        bool is_long_running = false;
     };
 
     /// Shared with the threads, so the last user of the pool can also be one of its tasks.
     struct State {
         std::mutex mutex;
         std::condition_variable wake_up;
-        std::array<std::deque<WaitingTask>, PRIORITY_COUNT> queues;
-        std::size_t waiting_tasks = 0;
+        TaskQueue queue;
+        std::map<std::thread::id, RunningTask> running_tasks;
+        std::size_t max_long_running_tasks = 1;
         std::size_t idle_threads = 0;
-        std::uint64_t submitted_tasks = 0;
-        std::uint64_t taken_tasks = 0;
         bool isRunning = true;
 
-        /// Returns the next task. The mutex has to be locked and there has to be a waiting task.
+        /// Can another long running task be started? The mutex has to be locked.
+        /// <br/>
+        /// Tasks which take longer than expected count, too.
         [[nodiscard]]
-        auto take() -> Task {
-            const auto is_filled = [](std::deque<WaitingTask> const& queue) { return !queue.empty(); };
-            auto next = std::ranges::find_if(queues, is_filled);
+        auto is_long_running_allowed() const -> bool {
+            const auto limit = std::chrono::steady_clock::now() - TaskQueue::LONG_RUNNING;
+            const auto count = std::ranges::count_if(running_tasks, [&limit](auto const& entry) {
+                return entry.second.is_long_running || entry.second.start <= limit;
+            });
+            return static_cast<std::size_t>(count) < max_long_running_tasks;
+        }
 
-            if(++taken_tasks % FAIRNESS_INTERVAL == 0) {
-                for(auto queue = next; queue != queues.end(); ++queue) {
-                    if(is_filled(*queue) && queue->front().order < next->front().order) {
-                        next = queue;
-                    }
-                }
-            }
-
-            auto task = std::move(next->front().task);
-            next->pop_front();
-            --waiting_tasks;
-            return task;
+        [[nodiscard]]
+        auto has_next() const -> bool {
+            return queue.size() > 0 && queue.has_next(is_long_running_allowed());
         }
     };
 
     std::size_t max_threads;
+    std::size_t reserved_threads;
     std::shared_ptr<State> state = std::make_shared<State>();
     /// Protected by the mutex of the state
     std::vector<std::thread> threads;
@@ -97,19 +96,27 @@ private:
 
         while(true) {
             ++state.idle_threads;
-            state.wake_up.wait(lock, [&state] { return !state.isRunning || state.waiting_tasks > 0; });
+            state.wake_up.wait(lock, [&state] { return !state.isRunning || state.has_next(); });
             --state.idle_threads;
 
             if(!state.isRunning) {
                 return;
             }
 
-            auto task = state.take();
+            auto [task, is_long_running] = state.queue.take(state.is_long_running_allowed());
+            state.running_tasks.insert_or_assign(std::this_thread::get_id(),
+                                                 RunningTask {.start = std::chrono::steady_clock::now(), .is_long_running = is_long_running});
+            /// The end of a long running task can allow two tasks at once: a short one and the next long one
+            const bool has_next = state.idle_threads > 0 && state.has_next();
             lock.unlock();
+            if(has_next) {
+                state.wake_up.notify_one();
+            }
             execute(task);
             /// Destroy the task without a lock, because this can execute foreign code
             task = nullptr;
             lock.lock();
+            state.running_tasks.erase(std::this_thread::get_id());
         }
     }
 
@@ -125,31 +132,32 @@ private:
         }
     }
 
-    [[nodiscard]]
-    static auto get_configured_max_threads() -> int {
-        Dispatcher dispatcher;
-        return Dispatcher::to_int_or_else(dispatcher.env_lookup(SCHEDULER, MAX_THREADS), DEFAULT_MAX_THREADS);
-    }
+    explicit ThreadPool(Dispatcher dispatcher)
+        : ThreadPool(Dispatcher::to_int_or_else(dispatcher.env_lookup(SCHEDULER, MAX_THREADS), DEFAULT_MAX_THREADS),
+                     Dispatcher::to_int_or_else(dispatcher.env_lookup(SCHEDULER, RESERVED_THREADS), DEFAULT_RESERVED_THREADS)) {}
 
 public:
-    /// Uses the count of threads of the Scheduler.json.
-    ThreadPool() : ThreadPool(get_configured_max_threads()) {}
+    /// Uses the settings of the Scheduler.json.
+    ThreadPool() : ThreadPool(Dispatcher()) {}
 
     /// @param max_threads The default value is used if it isn't positive.
-    explicit ThreadPool(int const max_threads)
-        : max_threads(static_cast<std::size_t>(max_threads > 0 ? max_threads : DEFAULT_MAX_THREADS)) {}
+    /// @param reserved_threads Threads which don't execute long running tasks, at least one thread always does.
+    explicit ThreadPool(int const max_threads, int const reserved_threads = DEFAULT_RESERVED_THREADS)
+        : max_threads(static_cast<std::size_t>(max_threads > 0 ? max_threads : DEFAULT_MAX_THREADS)),
+          reserved_threads(std::min(static_cast<std::size_t>(std::max(reserved_threads, 0)), this->max_threads - 1)) {
+        state->max_long_running_tasks = this->max_threads - this->reserved_threads;
+    }
 
     ThreadPool(ThreadPool const&) = delete;
     auto operator=(ThreadPool const&) -> ThreadPool& = delete;
 
     /// Discards the waiting tasks and waits until the running ones are finished.
     ~ThreadPool() {
-        std::array<std::deque<WaitingTask>, PRIORITY_COUNT> discarded;
+        TaskQueue discarded;
         {
             const std::lock_guard<std::mutex> lock(state->mutex);
             state->isRunning = false;
-            state->waiting_tasks = 0;
-            discarded.swap(state->queues);
+            std::swap(discarded, state->queue);
         }
         state->wake_up.notify_all();
 
@@ -172,11 +180,14 @@ public:
     }
 
     /// Executes the task as soon as a thread is free.
-    auto submit(Task task, Priority const priority = Priority::MEDIUM) -> void {
+    /// @param expected_duration Short tasks are preferred, without it the task counts as long running.
+    auto submit(Task task,
+                Priority const priority = Priority::MEDIUM,
+                std::optional<Duration> const& expected_duration = std::nullopt) -> void {
         {
             const std::lock_guard<std::mutex> lock(state->mutex);
 
-            if(state->idle_threads <= state->waiting_tasks && threads.size() < max_threads) {
+            if(state->idle_threads <= state->queue.size() && threads.size() < max_threads) {
                 threads.reserve(max_threads);
                 try {
                     /// The thread waits for the mutex, so it finds the task
@@ -190,8 +201,7 @@ public:
                 }
             }
 
-            state->queues.at(static_cast<std::size_t>(priority)).push_back({.task = std::move(task), .order = state->submitted_tasks++});
-            ++state->waiting_tasks;
+            state->queue.push(std::move(task), priority, expected_duration, std::chrono::steady_clock::now());
         }
         state->wake_up.notify_one();
     }
@@ -199,6 +209,12 @@ public:
     [[nodiscard]]
     auto get_max_threads() const -> std::size_t {
         return max_threads;
+    }
+
+    /// The count of threads which only execute short tasks.
+    [[nodiscard]]
+    auto get_reserved_threads() const -> std::size_t {
+        return reserved_threads;
     }
 
     /// The count of threads which are already created.
@@ -212,6 +228,6 @@ public:
     [[nodiscard]]
     auto get_waiting_tasks() const -> std::size_t {
         const std::lock_guard<std::mutex> lock(state->mutex);
-        return state->waiting_tasks;
+        return state->queue.size();
     }
 };

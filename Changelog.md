@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- The thread pool prefers short jobs: jobs learn their duration, `ActionCapsule::expected_duration` sets it for the first execution.
+- Long running jobs can't use all threads anymore, the new setting `Reserved Threads` keeps some free (default: `1`).
+- Waiting jobs are ordered by priority, waiting time and duration, instead of a fixed order with an exception for every 8th job.
 - `HotFolder` executes an action for each file in a folder, `Scheduler::drop` removes it.
 - <b>Breaking:</b> The interface `I_TimedAction` is renamed to `Schedulable` and `I_ExecutionTimer` to `Timeable`.
 - Removed `EventQueue` and `JobManager`, both were unused.

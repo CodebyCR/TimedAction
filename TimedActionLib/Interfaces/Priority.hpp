@@ -4,7 +4,7 @@
 
 #pragma once
 
-/// The importance of a job: if all threads are busy, the most important job gets the next free thread.
+/// The importance of a job: if all threads are busy, more important jobs overtake less important ones.
 enum class Priority {
     HIGH,
     MEDIUM,
