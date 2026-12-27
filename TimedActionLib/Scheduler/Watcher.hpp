@@ -14,6 +14,7 @@
 #include <exception>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -68,7 +69,7 @@ private:
 
     /// Watches all watchables and returns how long the thread can sleep.
     [[nodiscard]]
-    auto watch_all(std::vector<std::shared_ptr<Watchable>> const& current_watchables) const -> std::chrono::nanoseconds {
+    auto watch_all(std::span<std::shared_ptr<Watchable> const> const current_watchables) const -> std::chrono::nanoseconds {
         auto sleep_time = std::chrono::nanoseconds(watchInterval);
 
         for(auto const& watchable: current_watchables) {
@@ -95,7 +96,7 @@ private:
     }
 
     [[nodiscard]]
-    static auto all_inactive(std::vector<std::shared_ptr<Watchable>> const& current_watchables) -> bool {
+    static auto all_inactive(std::span<std::shared_ptr<Watchable> const> const current_watchables) -> bool {
         return std::ranges::all_of(current_watchables, [](auto const& watchable) { return watchable->inactive(); });
     }
 

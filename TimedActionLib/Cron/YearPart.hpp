@@ -7,6 +7,7 @@
 #include "CronPart.hpp"
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 
@@ -27,7 +28,7 @@ private:
 public:
     YearPart() = default;
 
-    explicit YearPart(std::string const& raw_value) : part(name, raw_value, MIN_YEAR, MAX_YEAR) {}
+    explicit YearPart(std::string_view const raw_value) : part(name, raw_value, MIN_YEAR, MAX_YEAR) {}
 
     ~YearPart() = default;
 

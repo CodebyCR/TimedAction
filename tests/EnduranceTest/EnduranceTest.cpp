@@ -68,6 +68,7 @@ protected:
     std::atomic<bool> is_finished = false;
     std::atomic<long> executions = 0;
     std::atomic<long> added_jobs = 0;
+    std::atomic<long> next_job_id = 0;
     std::atomic<long> overlaps = 0;
     std::atomic<long> forbidden_executions = 0;
     std::atomic<long> wrong_callbacks = 0;
@@ -100,7 +101,8 @@ protected:
                 ? std::shared_ptr<Timeable>(std::make_shared<Limited>(std::chrono::system_clock::now() + milliseconds(200)))
                 : std::make_shared<IntervalExecution>(milliseconds(random(generator, 5, 200)));
         auto action = scheduler->add(ActionCapsule {
-                .name = is_limited ? "limited" : "interval",
+                /// Unique, so the history of the scheduler records them if it is enabled
+                .name = (is_limited ? "limited " : "interval ") + std::to_string(next_job_id++),
                 .execution_timer = timer,
                 .action = [this, counter, duration, is_faulty](JobLog& log, CancelToken const& token) {
                     if(++counter->running > 1) {
@@ -270,7 +272,7 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     auto steady_jobs = std::vector<std::shared_ptr<Schedulable>>();
     for(std::size_t index = 0; index < steady_counts.size(); ++index) {
         steady_jobs.push_back(scheduler->add(ActionCapsule {
-                .name = "steady",
+                .name = "steady " + std::to_string(index),
                 .execution_timer = std::make_shared<Cron>("* * * * * * *", index % 2 == 0 ? std::nullopt : std::optional(TimeZone("America/New_York"))),
                 .action = [&steady_counts, index] { ++steady_counts[index]; },
                 .priority = Priority::HIGH,

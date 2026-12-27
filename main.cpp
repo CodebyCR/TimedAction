@@ -8,10 +8,11 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 
 /// Adds a job by a command like: add 'test_on_the_fly' '0 */2 * * 8 * *' 'Hey there!'
-auto add_on_the_fly(Scheduler& scheduler, std::string const& command) -> void {
+auto add_on_the_fly(Scheduler& scheduler, std::string_view const command) -> void {
     const auto values = StringUtils::split_by(command, '\'');
 
     /// add | name | space | cron | space | message

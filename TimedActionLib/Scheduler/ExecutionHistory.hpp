@@ -10,6 +10,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <ios>
 #include <map>
 #include <mutex>
@@ -38,7 +39,8 @@ private:
     std::filesystem::path path;
 
     mutable std::mutex mutex_;
-    std::map<std::string, TimePoint> executions;
+    /// The comparison also takes a std::string_view
+    std::map<std::string, TimePoint, std::less<>> executions;
     bool has_changed = false;
     TimePoint last_save;
 
@@ -68,7 +70,7 @@ private:
 
     /// Replaces the file at once, so it is complete even if the program crashes.
     [[nodiscard]]
-    auto write(std::string const& content) const -> bool {
+    auto write(std::string_view const content) const -> bool {
         auto temporary_path = path;
         temporary_path += ".tmp";
         {
@@ -94,7 +96,13 @@ public:
     auto operator=(ExecutionHistory const&) -> ExecutionHistory& = delete;
 
     ~ExecutionHistory() {
-        save();
+        try {
+            save();
+        }
+        catch(...) {
+            /// An exception would end the program, the previous file remains
+            is_error_reported = true;
+        }
     }
 
     /// A job needs a name in a single line to be recognized.
@@ -105,7 +113,7 @@ public:
 
     /// The last start of the job, or the time since when it is known.
     [[nodiscard]]
-    auto find(std::string const& name) const -> std::optional<TimePoint> {
+    auto find(std::string_view const name) const -> std::optional<TimePoint> {
         const std::lock_guard<std::mutex> lock(mutex_);
         const auto entry = executions.find(name);
         return entry != executions.end()
@@ -113,15 +121,23 @@ public:
                 : std::nullopt;
     }
 
-    auto record(std::string const& name, TimePoint const& time_point) -> void {
+    auto record(std::string_view const name, TimePoint const& time_point) -> void {
         const std::lock_guard<std::mutex> lock(mutex_);
-        executions.insert_or_assign(name, time_point);
+        if(const auto entry = executions.find(name); entry != executions.end()) {
+            entry->second = time_point;
+        }
+        else {
+            executions.emplace(name, time_point);
+        }
         has_changed = true;
     }
 
-    auto forget(std::string const& name) -> void {
+    auto forget(std::string_view const name) -> void {
         const std::lock_guard<std::mutex> lock(mutex_);
-        has_changed = executions.erase(name) > 0 || has_changed;
+        if(const auto entry = executions.find(name); entry != executions.end()) {
+            executions.erase(entry);
+            has_changed = true;
+        }
     }
 
     /// When the file has to be saved, <code>std::nullopt</code> without a change.
