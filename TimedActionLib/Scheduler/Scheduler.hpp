@@ -13,11 +13,13 @@
 #include "../Utilities/DateFormat.hpp"
 #include "../Utilities/Dispacher.hpp"
 #include "DenyList.hpp"
+#include "ExecutionHistory.hpp"
 #include "ThreadPool.hpp"
 #include "TimeTable.hpp"
 #include "Watcher.hpp"
 #include <chrono>
 #include <cstddef>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -223,6 +225,7 @@ protected:
     /// Configuration attributes
     constexpr static std::string_view ENABLE_DENY_LIST = "Enable Deny List";
     constexpr static std::string_view TIME_ZONE = "Time Zone";
+    constexpr static std::string_view CATCH_UP = "Catch Up Missed Executions";
     constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
 
 private:
@@ -235,10 +238,20 @@ private:
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance();
-    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>(enable_deny_list);
+    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>(
+            enable_deny_list, create_history(Dispatcher::to_bool_or_else(dispatcher.env_lookup(SCHEDULER, CATCH_UP), false)));
 
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
+
+    /// The history is saved next to the Scheduler.json: <code>Scheduler.state</code>
+    [[nodiscard]]
+    static auto create_history(bool const is_enabled) -> std::shared_ptr<ExecutionHistory> {
+        return is_enabled
+                ? std::make_shared<ExecutionHistory>(
+                          std::filesystem::path(ENV::get_env_variable("Scheduler_json")).replace_extension(".state"))
+                : nullptr;
+    }
 
     /// Returns the time zone of the system if the setting is missing or invalid.
     [[nodiscard]]
