@@ -10,13 +10,15 @@
 
 ### Unreleased
 
+- The setting `Date Format` of the Scheduler.json takes effect, it has the format of `std::put_time`.
+- New folder `examples`.
 - Deny list: `Scheduler::deny` skips all executions in a period like the weekend, `allow` removes the rule. The setting `Enable Deny List` takes effect.
 - The thread pool prefers short jobs: jobs learn their duration, `ActionCapsule::expected_duration` sets it for the first execution.
 - Long running jobs can't use all threads anymore, the new setting `Reserved Threads` keeps some free (default: `1`).
 - Waiting jobs are ordered by priority, waiting time and duration, instead of a fixed order with an exception for every 8th job.
 - `HotFolder` executes an action for each file in a folder, `Scheduler::drop` removes it.
 - <b>Breaking:</b> The interface `I_TimedAction` is renamed to `Schedulable` and `I_ExecutionTimer` to `Timeable`.
-- Removed `EventQueue` and `JobManager`, both were unused.
+- <b>Breaking:</b> Removed the unused classes `AsyncQueue`, `Callback`, `Consumer`, `CronRanges`, `DI_Model`, `EventQueue` and `JobManager`.
 - Jobs can be paused and resumed: `Scheduler::pause`, `resume` and `is_paused`.
 - Executions can be cancelled with `cancel()` of the job, the action takes a `CancelToken` to notice it.
 - <b>Breaking:</b> The setting `Enable Blacklists` of the Scheduler.json is renamed to `Enable Deny List`.
@@ -35,7 +37,6 @@
 - <b>Breaking:</b> `Watchable::watch` gets a `std::chrono::system_clock::time_point`.
 - <b>Breaking:</b> `Schedulable` has the method `is_running`, `finished` is removed.
 - <b>Breaking:</b> `StringUtils::erase` with `case_sensitive = true` is case sensitive now (it was inverted).
-- <b>Breaking:</b> `AsyncQueue::to_vector` replaces the iterators.
 - Removed `TimedAction<T, A, I, E>`, `Light_TimedAction<T>` (both couldn't be compiled) and `WatchableList`.
 
 ### Version 1.0.0) - TARGET -

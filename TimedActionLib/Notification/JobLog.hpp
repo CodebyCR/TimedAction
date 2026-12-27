@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/Message.hpp"
 #include "../Utilities/Console.hpp"
+#include "../Utilities/DateFormat.hpp"
 #include <algorithm>
 #include <chrono>
 #include <string>
@@ -108,7 +108,7 @@ public:
             if(!result.empty()) {
                 result += '\n';
             }
-            result += "[" + LocalTime::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
+            result += "[" + DateFormat::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
                       name + "' -> " + entry.message;
         }
         return result;

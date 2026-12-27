@@ -22,12 +22,13 @@ message(NOTICE "${PROJECT_NAME}: ${PROJECT_VERSION}")
 set(TIMED_ACTION_LIBS "TimedActionLib")
 add_subdirectory(${TIMED_ACTION_LIBS})
 
-# The demo, the tests and the code style check are only needed to develop TimedAction itself.
+# The demo, the examples, the tests and the code style check are only needed to develop TimedAction itself.
 # Projects which include TimedAction (CPM, FetchContent, add_subdirectory) just get the library.
 option(TIMED_ACTION_BUILD_DEMO "Build the TimedAction demo executable" ${PROJECT_IS_TOP_LEVEL})
+option(TIMED_ACTION_BUILD_EXAMPLES "Build the TimedAction examples" ${PROJECT_IS_TOP_LEVEL})
 option(TIMED_ACTION_BUILD_TESTS "Build the TimedAction tests" ${PROJECT_IS_TOP_LEVEL})
 
-if(TIMED_ACTION_BUILD_DEMO OR TIMED_ACTION_BUILD_TESTS)
+if(TIMED_ACTION_BUILD_DEMO OR TIMED_ACTION_BUILD_EXAMPLES OR TIMED_ACTION_BUILD_TESTS)
     include("cmake/ClangTidy.cmake")
     include("cmake/CodeCoverage.cmake")
 endif()
@@ -37,6 +38,10 @@ if(TIMED_ACTION_BUILD_TESTS)
     include(CTest)
     add_subdirectory("tests")
     timed_action_add_coverage_target()
+endif()
+
+if(TIMED_ACTION_BUILD_EXAMPLES)
+    add_subdirectory("examples")
 endif()
 
 if(TIMED_ACTION_BUILD_DEMO)

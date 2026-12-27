@@ -1,0 +1,67 @@
+//
+// Created by Christoph Rohde on 27.12.26.
+//
+
+#pragma once
+
+#include "../Cron/LocalTime.hpp"
+#include "Dispacher.hpp"
+#include <chrono>
+#include <cstddef>
+#include <iostream>
+#include <optional>
+#include <string>
+#include <string_view>
+
+
+/// <h3>DateFormat</h3>
+/// Formats the times in the output and in the job logs, as defined by the Scheduler.json.
+namespace DateFormat {
+
+    /// Map Key
+    constexpr std::string_view SCHEDULER = "Scheduler";
+
+    /// Configuration attributes
+    constexpr std::string_view DATE_FORMAT = "Date Format";
+
+    /// The specifiers of <code>std::put_time</code> which are supported on all platforms.
+    /// Time zones are missing, because the times don't contain them.
+    constexpr std::string_view SPECIFIERS = "aAbBcCdDeFgGhHIjmMprRSTuUVwWxXyY%";
+
+    /// An unknown specifier would be undefined behavior.
+    [[nodiscard]]
+    static auto is_valid(std::string_view format) -> bool {
+        for(std::size_t position = 0; position < format.size(); ++position) {
+            if(format[position] != '%') {
+                continue;
+            }
+            ++position;
+            if(position == format.size() || !SPECIFIERS.contains(format[position])) {
+                return false;
+            }
+        }
+        return !format.empty();
+    }
+
+    /// Returns the format or the default one if it is missing or invalid.
+    [[nodiscard]]
+    static auto get_format_or_default(std::optional<std::string> const& format) -> std::string {
+        if(!format) {
+            return std::string(LocalTime::DEFAULT_FORMAT);
+        }
+        if(!is_valid(*format)) {
+            std::cerr << "'" << *format << "' is not a valid date format, '" << LocalTime::DEFAULT_FORMAT
+                      << "' is used instead." << std::endl;
+            return std::string(LocalTime::DEFAULT_FORMAT);
+        }
+        return *format;
+    }
+
+    /// The local time in the configured format.
+    [[nodiscard]]
+    static auto to_string(std::chrono::system_clock::time_point const& time_point) -> std::string {
+        static const std::string format = get_format_or_default(Dispatcher().env_lookup(SCHEDULER, DATE_FORMAT));
+        return LocalTime::to_string(time_point, format);
+    }
+
+}    // namespace DateFormat

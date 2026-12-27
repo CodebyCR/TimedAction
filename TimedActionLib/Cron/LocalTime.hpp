@@ -10,6 +10,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 
 /// <h3>LocalTime</h3>
@@ -129,12 +130,15 @@ namespace LocalTime {
         return {.time_point = std::chrono::sys_seconds{local_time.time_since_epoch() - offset_before}, .exists = false};
     }
 
-    /// Example: <code>2026-12-27 18:30:00</code>
+    /// The format of <code>std::put_time</code>, example: <code>2026-12-27 18:30:00</code>
+    constexpr std::string_view DEFAULT_FORMAT = "%Y-%m-%d %H:%M:%S";
+
     [[nodiscard]]
-    static auto to_string(std::chrono::system_clock::time_point const& time_point) -> std::string {
+    static auto to_string(std::chrono::system_clock::time_point const& time_point,
+                          std::string const& format = std::string(DEFAULT_FORMAT)) -> std::string {
         const auto time_struct = to_tm(from_system_time(time_point));
         auto ss = std::stringstream();
-        ss << std::put_time(&time_struct, "%Y-%m-%d %H:%M:%S");
+        ss << std::put_time(&time_struct, format.c_str());
         return ss.str();
     }
 

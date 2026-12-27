@@ -5,7 +5,6 @@
 
 #include "../Container/Action.hpp"
 #include "../Container/CancelToken.hpp"
-#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Priority.hpp"
@@ -13,6 +12,7 @@
 #include "../Notification/NotificationCenter.hpp"
 #include "../Scheduler/ThreadPool.hpp"
 #include "../Utilities/Console.hpp"
+#include "../Utilities/DateFormat.hpp"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -90,7 +90,7 @@ private:
         }
         const auto start = std::chrono::steady_clock::now();
 
-        const auto log = std::make_shared<JobLog>(state.name, LocalTime::to_string(std::chrono::system_clock::now()));
+        const auto log = std::make_shared<JobLog>(state.name, DateFormat::to_string(std::chrono::system_clock::now()));
         try {
             state.action.execute(*log, token);
         }

@@ -12,7 +12,7 @@
 #   - nullptr instead of NULL / 0
 #   - No non-inline definitions in headers (header-only library, ODR)
 #   - Names of classes, structs and namespaces in CamelCase,
-#     only the prefix 'DI_' is allowed, macros in UPPER_CASE.
+#     macros in UPPER_CASE.
 #     Interfaces have no prefix, they end with 'able' if possible: Watchable, Schedulable, Timeable
 #
 # Warnings (shown, the build continues):
@@ -50,12 +50,8 @@ CheckOptions:
   # Types
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
-  - key: readability-identifier-naming.ClassIgnoredRegexp
-    value: '^DI_[A-Z][A-Za-z]*$'
   - key: readability-identifier-naming.StructCase
     value: CamelCase
-  - key: readability-identifier-naming.StructIgnoredRegexp
-    value: '^DI_[A-Z][A-Za-z]*$'
   - key: readability-identifier-naming.EnumCase
     value: CamelCase
   - key: readability-identifier-naming.TypeAliasCase
