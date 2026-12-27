@@ -1,7 +1,4 @@
 set(CONTAINER_SOURCES
-        "AsyncQueue.hpp"
-        "DI_Model.hpp"
-        "Consumer.hpp"
         "Action.hpp"
         "CancelToken.hpp")
 

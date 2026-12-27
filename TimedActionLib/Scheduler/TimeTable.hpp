@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Watchable.hpp"
 #include "../Utilities/Console.hpp"
+#include "../Utilities/DateFormat.hpp"
 #include "DenyList.hpp"
 #include <algorithm>
 #include <chrono>
@@ -107,9 +107,9 @@ private:
             next = std::nullopt;
         }
 
-        Console::print_line("[ DenyList | WARNING ] -> '" + action.getName() + "' is denied at " + LocalTime::to_string(time_point) +
+        Console::print_line("[ DenyList | WARNING ] -> '" + action.getName() + "' is denied at " + DateFormat::to_string(time_point) +
                             " by '" + rule->getName() + "', " +
-                            (next ? "next execution at " + LocalTime::to_string(*next) : "there is no allowed execution time") + '.');
+                            (next ? "next execution at " + DateFormat::to_string(*next) : "there is no allowed execution time") + '.');
         return {.time_point = next, .is_denied = true};
     }
 
@@ -164,7 +164,7 @@ private:
         /// One faulty job must not affect the others
         try {
             Console::print_line("[ TimeTable | FOUND ] -> '" + action->getName() + "' for execution at " +
-                                LocalTime::to_string(std::chrono::system_clock::now()));
+                                DateFormat::to_string(std::chrono::system_clock::now()));
             action->start();
         }
         catch(std::exception const& exception) {

@@ -5,11 +5,11 @@
 #pragma once
 
 #include "../Cron/Cron.hpp"
-#include "../Cron/LocalTime.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
+#include "../Utilities/DateFormat.hpp"
 #include "../Utilities/Dispacher.hpp"
 #include "DenyList.hpp"
 #include "ThreadPool.hpp"
@@ -107,7 +107,7 @@ public:
         if(is_changed) {
             const auto next_execution = timeTable_ptr->next_execution_of(action);
             Console::print_line("[ TimeTable | RESUMED ] -> '" + action->getName() + "'" +
-                                (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
+                                (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
             watcher.notify();
         }
         return is_changed;
@@ -180,8 +180,8 @@ public:
         auto ss = std::stringstream();
         ss << "[ SCHEDULER | RUNTIME INFO ]\n"
            << line << '\n'
-           << "Running since       " << LocalTime::to_string(up_time) << '\n'
-           << "Current time:       " << LocalTime::to_string(now) << '\n'
+           << "Running since       " << DateFormat::to_string(up_time) << '\n'
+           << "Current time:       " << DateFormat::to_string(now) << '\n'
            << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
@@ -231,7 +231,7 @@ private:
         timeTable_ptr->on_subscribe([time_table = timeTable_ptr.get()](std::shared_ptr<Schedulable> const& job) {
             const auto next_execution = time_table->next_execution_of(job);
             Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->getName() + "'" +
-                                (next_execution ? " will be executed at " + LocalTime::to_string(*next_execution) : ""));
+                                (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
         });
     }
 

@@ -12,6 +12,7 @@
 # Create an executable for your tests
 add_executable(UtilitiesTest
         "ConfigJSONTest.cpp"
+        "DateFormatTest.cpp"
         "EnvironmentTest.cpp"
         "StringUtilsTest.cpp")
 
