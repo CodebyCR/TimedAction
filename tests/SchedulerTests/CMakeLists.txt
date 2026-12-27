@@ -3,6 +3,7 @@
 # Create an executable for your tests
 add_executable(SchedulerTests
         "CallbackTest.cpp"
+        "CatchUpTest.cpp"
         "DenyListTest.cpp"
         "SchedulerTimeZoneTest.cpp"
         "ExecutionTimerTest.cpp"

@@ -10,6 +10,8 @@
 
 ### Unreleased
 
+- The CI reports the code coverage in each pull request, the ReadMe shows it as a badge.
+- New setting `Catch Up Missed Executions` of the Scheduler.json: a job whose executions were missed while the program wasn't running is executed once after the start (default: `false`).
 - Literals for crons with the time zone of a country: `"0 0 9 * * MON-FRI *"_DE`, `"0 0 9 * * MON-FRI *"_US_ET`.
 - A deny rule without an end no longer blocks the scheduler for seconds if there are many jobs, a denied period of more than 30 years counts as endless.
 - New endurance test, `TIMED_ACTION_ENDURANCE_SECONDS` defines its duration.

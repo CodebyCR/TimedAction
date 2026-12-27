@@ -9,6 +9,7 @@
 #include "../Utilities/Console.hpp"
 #include "../Utilities/DateFormat.hpp"
 #include "DenyList.hpp"
+#include "ExecutionHistory.hpp"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -46,6 +47,13 @@ private:
         bool is_paused = false;
         /// Does the deny list skip executions before the next one? Without a next one, all are denied.
         bool is_denied = false;
+
+        /// Is its last start saved in the history?
+        bool is_recorded = false;
+        /// The last start before the program was restarted, until it is checked whether executions were missed since then
+        std::optional<TimePoint> missed_since = std::nullopt;
+        /// Has to be executed once as soon as it isn't denied
+        bool is_missed = false;
     };
 
     struct NextExecution {
@@ -63,6 +71,8 @@ private:
     DenyList deny_list;
     TimeZone time_zone;
     bool is_deny_list_enabled;
+    /// <code>nullptr</code> if missed executions aren't caught up
+    std::shared_ptr<ExecutionHistory> history;
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
     Schedulable const* starting_action = nullptr;
@@ -134,6 +144,60 @@ private:
         }
     }
 
+    /// The mutex has to be locked.
+    [[nodiscard]]
+    auto is_denied_at(Schedulable const& action, TimePoint const& time_point) const -> bool {
+        return is_deny_list_enabled && !action.is_ignoring_deny_list() && deny_list.find_rule(time_point) != nullptr;
+    }
+
+    /// The first execution time while the program wasn't running, also a denied one. The mutex has to be locked.
+    [[nodiscard]]
+    auto find_missed_execution(Entry const& entry, TimePoint const& now) const -> std::optional<TimePoint> {
+        const auto missed = entry.missed_since
+                ? get_next_execution(*entry.action, *entry.missed_since, time_zone)
+                : std::nullopt;
+        return missed && *missed <= now ? missed : std::nullopt;
+    }
+
+    /// Only checked once, when the scheduler is running and therefore knows its deny rules. The mutex has to be locked.
+    auto check_missed_execution(Entry& entry, TimePoint const& now) const -> void {
+        const auto missed = find_missed_execution(entry, now);
+        entry.missed_since = std::nullopt;
+        if(!missed) {
+            return;
+        }
+        const auto allowed = skip_denied(*entry.action, *missed).time_point;
+        entry.is_missed = allowed && *allowed <= now;
+        if(entry.is_missed) {
+            Console::print_line("[ TimeTable | MISSED ] -> '" + entry.action->getName() + "' at " +
+                                DateFormat::to_string(*allowed) + ", it is caught up.");
+        }
+    }
+
+    /// The mutex has to be locked.
+    auto record_execution(Entry const& entry, TimePoint const& time_point) const -> void {
+        if(entry.is_recorded) {
+            history->record(entry.action->getName(), time_point);
+        }
+    }
+
+    /// Jobs are recognized by their name, so only the first one with the same name is recorded. The mutex has to be locked.
+    [[nodiscard]]
+    auto can_be_recorded(Schedulable const& action) const -> bool {
+        if(!history) {
+            return false;
+        }
+        const bool is_unique = std::ranges::none_of(entries, [&action](Entry const& entry) {
+            return entry.is_recorded && entry.action->getName() == action.getName();
+        });
+        if(is_unique && ExecutionHistory::is_valid(action.getName())) {
+            return true;
+        }
+        Console::print_line("[ TimeTable | WARNING ] -> missed executions of '" + action.getName() +
+                            "' can't be caught up, the job needs a unique name.");
+        return false;
+    }
+
     /// Returns all due actions and sets their next execution time.
     [[nodiscard]]
     auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<Schedulable>> {
@@ -141,8 +205,16 @@ private:
         const std::lock_guard<std::mutex> lock(mutex_);
 
         for(auto& entry: entries) {
-            if(entry.next_execution && *entry.next_execution <= now) {
-                result.push_back(entry.action);
+            check_missed_execution(entry, now);
+
+            const bool is_due = entry.next_execution && *entry.next_execution <= now;
+            if(!is_due && (!entry.is_missed || is_denied_at(*entry.action, now))) {
+                continue;
+            }
+            result.push_back(entry.action);
+            entry.is_missed = false;
+            record_execution(entry, now);
+            if(is_due) {
                 set_next_execution(entry, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
             }
         }
@@ -194,6 +266,13 @@ private:
         start_finished.notify_all();
     }
 
+    /// The mutex has to be locked.
+    auto forget(Entry const& entry) const -> void {
+        if(entry.is_recorded) {
+            history->forget(entry.action->getName());
+        }
+    }
+
     [[nodiscard]]
     static auto end_action(Schedulable& action) -> bool {
         try {
@@ -216,10 +295,11 @@ private:
         {
             const std::lock_guard<std::mutex> lock(mutex_);
             listener = _listen;
-            std::erase_if(entries, [&finished](Entry const& entry) {
+            std::erase_if(entries, [this, &finished](Entry const& entry) {
                 const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied &&
-                                         !entry.action->is_running() && end_action(*entry.action);
+                                         !entry.is_missed && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
                 if(is_finished) {
+                    forget(entry);
                     finished.push_back(entry.action);
                 }
                 return is_finished;
@@ -233,7 +313,9 @@ private:
 
 public:
     /// @param is_deny_list_enabled Without it, all deny rules are ignored.
-    explicit TimeTable(bool const is_deny_list_enabled = true) : is_deny_list_enabled(is_deny_list_enabled) {}
+    /// @param history Catches up executions which were missed while the program wasn't running, without it they are lost.
+    explicit TimeTable(bool const is_deny_list_enabled = true, std::shared_ptr<ExecutionHistory> history = nullptr)
+        : is_deny_list_enabled(is_deny_list_enabled), history(std::move(history)) {}
 
     TimeTable(TimeTable const&) = delete;
     auto operator=(TimeTable const&) -> TimeTable& = delete;
@@ -255,10 +337,17 @@ public:
                 return false;
             }
             auto entry = Entry {.action = action, .next_execution = std::nullopt};
-            set_next_execution(entry, std::chrono::system_clock::now());
-            if(!entry.next_execution && !entry.is_denied) {
+            const auto now = std::chrono::system_clock::now();
+            set_next_execution(entry, now);
+            entry.is_recorded = can_be_recorded(*action);
+            entry.missed_since = entry.is_recorded ? history->find(action->getName()) : std::nullopt;
+            if(!entry.next_execution && !entry.is_denied && !find_missed_execution(entry, now)) {
                 Console::print_line("[ TimeTable | WARNING ] -> '" + action->getName() + "' has no execution times.");
                 return false;
+            }
+            if(!entry.missed_since) {
+                /// From now on, its executions can be missed
+                record_execution(entry, now);
             }
             entries.push_back(std::move(entry));
             listener = _subscribe;
@@ -278,9 +367,12 @@ public:
         auto listener = Listener();
         {
             std::unique_lock<std::mutex> lock(mutex_);
-            if(std::erase_if(entries, [&action](Entry const& entry) { return entry.action == action; }) == 0) {
+            const auto entry = find_entry(action);
+            if(entry == entries.end()) {
                 return false;
             }
+            forget(*entry);
+            entries.erase(entry);
             wait_for_start(lock, action);
             listener = _listen;
         }
@@ -306,6 +398,8 @@ public:
             entry->is_paused = true;
             entry->next_execution = std::nullopt;
             entry->is_denied = false;
+            entry->missed_since = std::nullopt;
+            entry->is_missed = false;
             /// The entry is possibly invalid afterwards
             wait_for_start(lock, action);
         }
@@ -324,7 +418,9 @@ public:
             return false;
         }
         entry->is_paused = false;
-        set_next_execution(*entry, std::chrono::system_clock::now());
+        const auto now = std::chrono::system_clock::now();
+        record_execution(*entry, now);
+        set_next_execution(*entry, now);
         return true;
     }
 
@@ -399,6 +495,10 @@ public:
         for(auto const& action: actions) {
             action->discard_waiting();
         }
+        /// The scheduler is stopped, possibly at the end of the program
+        if(history) {
+            history->save();
+        }
     }
 
     /// The count of contained jobs.
@@ -447,6 +547,10 @@ public:
         }
 
         drop_finished_actions();
+
+        if(const auto next_save = history ? history->next_save() : std::nullopt; next_save && *next_save <= now) {
+            history->save();
+        }
     }
 
     auto inactive() -> bool override {
@@ -456,12 +560,25 @@ public:
     [[nodiscard]]
     auto next_wake_up() const -> std::optional<TimePoint> override {
         auto result = std::optional<TimePoint>();
+        const auto set_earlier = [&result](std::optional<TimePoint> const& time_point) {
+            if(time_point && (!result || *time_point < *result)) {
+                result = time_point;
+            }
+        };
         const std::lock_guard<std::mutex> lock(mutex_);
+        const auto now = std::chrono::system_clock::now();
 
         for(auto const& entry: entries) {
-            if(entry.next_execution && (!result || *entry.next_execution < *result)) {
-                result = entry.next_execution;
+            set_earlier(entry.next_execution);
+            if(entry.missed_since) {
+                set_earlier(now);
             }
+            if(entry.is_missed) {
+                set_earlier(is_denied_at(*entry.action, now) ? deny_list.find_end(now) : now);
+            }
+        }
+        if(history) {
+            set_earlier(history->next_save());
         }
 
         return result;

@@ -73,3 +73,64 @@ jobs:
         run: bazelisk test //...
         env:
           CC: clang
+
+  # Can also be tested on a Mac: act pull_request -j coverage -P macos-latest=-self-hosted --no-cache-server
+  coverage:
+    name: Code coverage
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DTIMED_ACTION_COVERAGE=ON
+          -DTIMED_ACTION_CLANG_TIDY=OFF
+
+      - name: Measure
+        run: cmake --build build --target coverage
+
+      # Needs the token and the artifacts of GitHub
+      - name: Report
+        if: ${{ !env.ACT }}
+        uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
+        with:
+          version: v0.83.5
+
+      - name: Upload the badge
+        if: ${{ !env.ACT && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-badge
+          path: build/coverage/coverage.svg
+          if-no-files-found: error
+
+  # The branch 'badges' only contains the badge of the ReadMe, so main has no commits of the CI
+  badge:
+    name: Coverage badge
+    if: github.event_name == 'push'
+    needs: coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-badge
+
+      - name: Push the badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --initial-branch=badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.svg
+          git commit --quiet --message "Update the coverage badge"
+          gh auth setup-git
+          git push --force "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" badges
