@@ -13,6 +13,7 @@
 
 # Create an executable for your tests
 add_executable(CronTests
+        "CronInterpreterTest.cpp"
         "CronTest.cpp"
         "TimeZoneLiteralsTest.cpp"
         "TimeZoneTest.cpp")

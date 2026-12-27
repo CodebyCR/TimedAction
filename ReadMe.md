@@ -14,6 +14,7 @@
     <img height="28" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white" alt="Logo" >
     <img height="28" src="https://img.shields.io/badge/SonarLint-CB2029?style=for-the-badge&logo=sonarlint&logoColor=white" alt="Logo">
     <img height="28" src="https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white" alt="Logo">
+    <img height="28" src="https://img.shields.io/badge/Bazel-43A047?style=for-the-badge&logo=bazel&logoColor=white" alt="Logo">
     <img height="28" src="https://img.shields.io/github/license/CodeByCR/TimedAction?style=for-the-badge" alt="Logo">
     <br/>
     <a href="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml"><img src="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>

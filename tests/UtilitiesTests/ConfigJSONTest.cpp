@@ -61,12 +61,39 @@ TEST_F(ConfigJSONTest, STRING_IS_NOT_A_MAP) {
 TEST_F(ConfigJSONTest, TO_STRING) {
     EXPECT_EQ(parse(R"({"b":{"y":"2","x":"1"},"a":"text"})").to_string(),
               "{\n"
-              "    \"a\": \"text\",\n"
               "    \"b\": {\n"
-              "        \"x\": \"1\",\n"
-              "        \"y\": \"2\"\n"
-              "    }\n"
+              "        \"y\": \"2\",\n"
+              "        \"x\": \"1\"\n"
+              "    },\n"
+              "    \"a\": \"text\"\n"
               "}");
+}
+
+TEST_F(ConfigJSONTest, ORDER_AND_OTHER_VALUES_REMAIN) {
+    auto config = parse(R"({"z": true, "b": {"y": 42, "x": [1, "2"], "w": "true"}, "a": null})");
+    config.insert_into_sub_map("b", "y", "43");
+    config.insert_into_sub_map("b", "new", "last");
+    config.insert_into_sub_map("0", "k", "v");
+
+    const std::string expected = "{\n"
+                                 "    \"z\": true,\n"
+                                 "    \"b\": {\n"
+                                 "        \"y\": \"43\",\n"
+                                 "        \"x\": [1, \"2\"],\n"
+                                 "        \"w\": \"true\",\n"
+                                 "        \"new\": \"last\"\n"
+                                 "    },\n"
+                                 "    \"a\": null,\n"
+                                 "    \"0\": {\n"
+                                 "        \"k\": \"v\"\n"
+                                 "    }\n"
+                                 "}";
+    EXPECT_EQ(config.to_string(), expected);
+    EXPECT_EQ(parse(config.to_string()).to_string(), expected);
+}
+
+TEST_F(ConfigJSONTest, LAST_VALUE_OF_A_DUPLICATE_KEY_COUNTS) {
+    EXPECT_EQ(parse(R"({"a": {"k": "1", "k": "2"}})").get_optional_map("a"), (StringMap {{"k", "2"}}));
 }
 
 TEST_F(ConfigJSONTest, EMPTY_OBJECTS) {

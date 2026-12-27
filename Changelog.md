@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- `ConfigJSON` keeps the order of the keys and no longer changes numbers, booleans and arrays into strings when it writes the file.
+- A `JobLog` can be used with `<<` and `std::format`.
+- `CronInterpreter::get_info` returns the count of entries instead of printing it.
 - The CI reports the code coverage in each pull request, the ReadMe shows it as a badge.
 - New setting `Catch Up Missed Executions` of the Scheduler.json: a job whose executions were missed while the program wasn't running is executed once after the start (default: `false`).
 - Literals for crons with the time zone of a country: `"0 0 9 * * MON-FRI *"_DE`, `"0 0 9 * * MON-FRI *"_US_ET`.

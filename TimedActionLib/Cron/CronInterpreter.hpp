@@ -10,12 +10,15 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <vector>
 
 
 namespace CronInterpreter {
 
+    /// @param index The value of <code>tm_mon</code>: 0 is January. Throws a <code>std::out_of_range</code> if it is invalid.
+    [[nodiscard]]
     static auto get_month_from_index(const int index) -> std::string_view {
         constexpr auto months = std::array<std::string_view, 12>{
                 "January", "February", "March", "April", "May", "June",
@@ -25,11 +28,11 @@ namespace CronInterpreter {
     }
 
 
-    /// Prints the time points in a table
+    /// Returns the count of time points and a table with them
+    [[nodiscard]]
     static auto get_info(std::vector<std::tm> const& timePoints) -> std::string {
-        std::cout << "Valid entries: " << timePoints.size() << std::endl;
-
         auto ss = std::stringstream();
+        ss << "Valid entries: " << timePoints.size() << std::endl;
         ss << "\n\nHour Minute Second DayOfMonth     Month Year" << std::endl;
         ss << "------------------------------------------------" << std::endl;
 
@@ -46,6 +49,7 @@ namespace CronInterpreter {
         return ss.str();
     }
 
+    /// Prints one time point per line
     static auto pretty_print(std::vector<std::tm> const& timePoints) -> void {
         for(auto const& timeStruct: timePoints) {
             std::cout << std::put_time(&timeStruct, "%Y-%m-%d %H:%M:%S") << std::endl;

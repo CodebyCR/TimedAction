@@ -9,6 +9,8 @@
 #include "../Utilities/DateFormat.hpp"
 #include <algorithm>
 #include <chrono>
+#include <format>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -114,10 +116,23 @@ public:
         return result;
     }
 
+    friend auto operator<<(std::ostream& os, JobLog const& log) -> std::ostream& {
+        os << log.to_string();
+        return os;
+    }
+
     /// Writes all entries at once, so they aren't mixed up with the output of other jobs.
     auto print() const -> void {
         if(!log.empty()) {
             Console::print_line(to_string());
         }
+    }
+};
+
+/// Example: <code>std::format("{}", log)</code>, with the same options as a string
+template<>
+struct std::formatter<JobLog> : std::formatter<std::string_view> {
+    auto format(JobLog const& log, std::format_context& context) const -> std::format_context::iterator {
+        return std::formatter<std::string_view>::format(log.to_string(), context);
     }
 };
