@@ -10,4 +10,6 @@ test --test_output=errors
 # C++23, the flag depends on the compiler of the platform
 build:linux --cxxopt="--std=c++2b"
 build:macos --cxxopt="--std=c++2b"
+# Windows: clang-cl like the CMake build, the LLVM installation can be set with BAZEL_LLVM
+build:windows --repo_env=USE_CLANG_CL=1
 build:windows --cxxopt="/std:c++latest" --cxxopt="/utf-8"

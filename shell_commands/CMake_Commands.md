@@ -49,6 +49,25 @@
     ctest --extra-verbose
 ```
 
+### Endurance test
+
+The endurance test uses all functions of the scheduler at the same time, by default for a few seconds.
+`TIMED_ACTION_ENDURANCE_SECONDS` sets its duration, it prints a report every minute.
+A Release build shows the memory usage without the overhead of a Debug build.
+
+```bash
+    cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTIMED_ACTION_CLANG_TIDY=OFF
+    cmake --build build-release --target EnduranceTest
+
+    # macOS, Linux: 2 hours
+    TIMED_ACTION_ENDURANCE_SECONDS=7200 ./build-release/tests/EnduranceTest/EnduranceTest
+
+    # Windows (PowerShell): 2 hours
+    $env:TIMED_ACTION_ENDURANCE_SECONDS = 7200; .\build-release\tests\EnduranceTest\EnduranceTest.exe
+```
+
+`Scheduler_json` can point to a Scheduler.json to test other settings, for example `Catch Up Missed Executions`.
+
 ### Code Style (clang-tidy)
 
 clang-tidy runs automatically during the build and fails it on code style violations (see `.clang-tidy`).
