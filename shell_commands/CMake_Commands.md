@@ -118,3 +118,33 @@ The CI measures it with [octocov](https://github.com/k1LoW/octocov) for each pul
 ```bash
     act pull_request -j coverage -P macos-latest=-self-hosted --no-cache-server
 ```
+
+#### Swift LLVM Cov (Windows)
+
+The [Swift toolchain](https://www.swift.org/install/windows/) contains Clang, `llvm-cov` and `llvm-profdata`, so no other LLVM installation is needed.
+Run it in the _x64 Native Tools Command Prompt for VS 2022_, otherwise the linker possibly doesn't find `msvcrtd.lib`.
+
+```bat
+    :: The first result has to be the one of the Swift toolchain
+    where clang++
+
+    :: Without the SDK of Swift and the settings of the own Scheduler.json
+    set SDKROOT=
+    set Scheduler_json=
+
+    cmake -S . -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DTIMED_ACTION_COVERAGE=ON -DTIMED_ACTION_CLANG_TIDY=OFF
+    cmake --build build-coverage --target coverage
+
+    :: Summary as JSON
+    llvm-cov export -summary-only build-coverage/CoverageTests.exe -instr-profile=build-coverage/coverage/coverage.profdata -sources TimedActionLib > build-coverage/coverage/coverage.json
+
+    :: Covered lines in percent
+    powershell -Command "(Get-Content build-coverage/coverage/coverage.json | ConvertFrom-Json).data[0].totals.lines.percent"
+```
+
+The folder `build-coverage/coverage` contains the results:
+- `coverage.json`: summary of all files and the totals
+- `coverage.lcov`: covered lines for other tools like Codecov, created by the target `coverage`
+- `html/index.html`: HTML report
+
+The badge of the ReadMe is still created by the CI on macOS.
