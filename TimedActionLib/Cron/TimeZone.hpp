@@ -117,6 +117,20 @@ private:
     }
 #endif
 
+    /// Systems with an older database (Windows Server 2022) only know the name before the renaming in 2022.
+    [[nodiscard]]
+    static auto load_or_renamed(std::string const& name) -> std::shared_ptr<Data const> {
+        if(name != "Europe/Kyiv") {
+            return load(name);
+        }
+        try {
+            return load(name);
+        }
+        catch(std::invalid_argument const&) {
+            return load("Europe/Kiev");
+        }
+    }
+
 public:
     /// The local time zone
     TimeZone() = default;
@@ -126,7 +140,7 @@ public:
         if(!is_valid(name)) {
             throw std::invalid_argument("'" + this->name + "' is not a valid name of a time zone.");
         }
-        data = load(this->name);
+        data = load_or_renamed(this->name);
     }
 
     /// Two time zones are equal if they have the same name.
