@@ -113,11 +113,7 @@ Headers without any test are included in the report with 0 %.
     open build-coverage/coverage/html/index.html
 ```
 
-The CI measures it with [octocov](https://github.com/k1LoW/octocov) for each pull request. The same job runs on a Mac with [act](https://github.com/nektos/act):
-
-```bash
-    act pull_request -j coverage -P macos-latest=-self-hosted --no-cache-server
-```
+The CI measures it on Windows with the Swift toolchain for each pull request, `.github/coverage_report.ps1` creates the comment and the badge of the ReadMe from `coverage.json`.
 
 #### Swift LLVM Cov (Windows)
 
@@ -135,16 +131,11 @@ Run it in the _x64 Native Tools Command Prompt for VS 2022_, otherwise the linke
     cmake -S . -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DTIMED_ACTION_COVERAGE=ON -DTIMED_ACTION_CLANG_TIDY=OFF
     cmake --build build-coverage --target coverage
 
-    :: Summary as JSON
-    llvm-cov export -summary-only build-coverage/CoverageTests.exe -instr-profile=build-coverage/coverage/coverage.profdata -sources TimedActionLib > build-coverage/coverage/coverage.json
-
     :: Covered lines in percent
     powershell -Command "(Get-Content build-coverage/coverage/coverage.json | ConvertFrom-Json).data[0].totals.lines.percent"
 ```
 
 The folder `build-coverage/coverage` contains the results:
-- `coverage.json`: summary of all files and the totals
-- `coverage.lcov`: covered lines for other tools like Codecov, created by the target `coverage`
+- `coverage.json`: summary of all files and the totals, created with `llvm-cov export -summary-only`
+- `coverage.lcov`: covered lines for other tools like Codecov, created with `llvm-cov export -format=lcov`
 - `html/index.html`: HTML report
-
-The badge of the ReadMe is still created by the CI on macOS.
