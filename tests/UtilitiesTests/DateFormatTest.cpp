@@ -3,6 +3,7 @@
 //
 
 #include <chrono>
+#include <cstdlib>
 #include <optional>
 #include <string>
 
@@ -32,5 +33,13 @@ TEST(DateFormatTest, FORMATS_THE_LOCAL_TIME) {
     const auto time_point = TimeZone().to_system_time(local_time).time_point;
     EXPECT_EQ(LocalTime::to_string(time_point), "2026-12-27 18:30:00");
     EXPECT_EQ(LocalTime::to_string(time_point, "%d.%m.%Y %H:%M"), "27.12.2026 18:30");
+}
+
+TEST(DateFormatTest, DEFAULT_FORMAT_WITHOUT_CONFIGURATION) {
+    if(std::getenv("Scheduler_json") != nullptr) {
+        GTEST_SKIP() << "The Scheduler.json of this machine can define another format.";
+    }
+    const auto local_time = std::chrono::local_days{std::chrono::year{2'026} / 12 / 27} + std::chrono::hours(18) + std::chrono::minutes(30);
+    const auto time_point = TimeZone().to_system_time(local_time).time_point;
     EXPECT_EQ(DateFormat::to_string(time_point), "2026-12-27 18:30:00");
 }
