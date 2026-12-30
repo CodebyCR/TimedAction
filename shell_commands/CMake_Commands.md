@@ -113,9 +113,14 @@ Headers without any test are included in the report with 0 %.
     open build-coverage/coverage/html/index.html
 ```
 
-The CI measures it on Windows with the Swift toolchain for each pull request, `.github/coverage_report.ps1` creates the comment and the badge of the ReadMe from `coverage.json`.
+The CI measures it on Windows with the Swift toolchain. [swift-llvm-cov](https://github.com/CodebyCR/swift-llvm-cov) creates the badge of the ReadMe and the comment of the pull requests from `coverage.json`.
+It runs on macOS and Linux:
 
-#### Swift LLVM Cov (Windows)
+```bash
+    swift-llvm-cov report --input build-coverage/coverage/coverage.json --badge coverage.svg
+```
+
+#### Swift toolchain (Windows)
 
 The [Swift toolchain](https://www.swift.org/install/windows/) contains Clang, `llvm-cov` and `llvm-profdata`, so no other LLVM installation is needed.
 Run it in the _x64 Native Tools Command Prompt for VS 2022_, otherwise the linker possibly doesn't find `msvcrtd.lib`.
@@ -136,6 +141,6 @@ Run it in the _x64 Native Tools Command Prompt for VS 2022_, otherwise the linke
 ```
 
 The folder `build-coverage/coverage` contains the results:
-- `coverage.json`: summary of all files and the totals, created with `llvm-cov export -summary-only`
+- `coverage.json`: all files and the totals, created with `llvm-cov export -format=text`
 - `coverage.lcov`: covered lines for other tools like Codecov, created with `llvm-cov export -format=lcov`
 - `html/index.html`: HTML report

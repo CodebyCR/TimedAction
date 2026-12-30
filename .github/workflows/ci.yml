@@ -85,9 +85,6 @@ jobs:
   coverage:
     name: Code coverage
     runs-on: windows-2022
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
@@ -111,31 +108,73 @@ jobs:
       - name: Measure
         run: cmake --build build --target coverage
 
+      - name: Upload the measured data
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data
+          path: build/coverage/coverage.json
+          if-no-files-found: error
+
+  # https://github.com/CodebyCR/swift-llvm-cov runs on Linux and macOS, so it reads the data of the Windows job
+  coverage-report:
+    name: Coverage report
+    needs: coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-data
+          path: coverage
+
+      - name: Install swift-llvm-cov
+        env:
+          VERSION: 0.2.0
+          SHA256: 80f667f50b3d2070cecd3489ef3437f72a99a74e7900a3871a7630680f54b55a
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output coverage/tool.tar.gz \
+            "https://github.com/CodebyCR/swift-llvm-cov/releases/download/$VERSION/swift-llvm-cov-linux-x86_64.tar.gz"
+          echo "$SHA256  coverage/tool.tar.gz" | sha256sum --check
+          tar -xzf coverage/tool.tar.gz -C coverage swift-llvm-cov
+
       - name: Report
         run: |
-          .github/coverage_report.ps1 -Json build/coverage/coverage.json -Badge build/coverage/coverage.svg -Report build/coverage/report.md
-          Get-Content build/coverage/report.md >> $env:GITHUB_STEP_SUMMARY
+          # The paths of the Windows job have to match the ones of this checkout
+          jq --arg root "$PWD" '.data[].files[].filename |= (gsub("\\\\"; "/") | sub("^.*/TimedActionLib/"; $root + "/TimedActionLib/"))' \
+            coverage/coverage.json > coverage/linux.json
+
+          options=(--input coverage/linux.json --github --markdown coverage/report.md
+                   --badge coverage/result/coverage.svg --json coverage/result/coverage.json)
+          # The numbers of main, to show what changed
+          if git fetch --quiet --depth 1 origin badges && git show FETCH_HEAD:coverage.json > coverage/baseline.json; then
+            options+=(--baseline coverage/baseline.json)
+          fi
+          mkdir coverage/result
+          coverage/swift-llvm-cov report "${options[@]}"
 
       # The token of a pull request from a fork can't write comments
       - name: Comment
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file build/coverage/report.md
-        env:
-          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file coverage/report.md
 
       - name: Upload the badge
-        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: coverage-badge
-          path: build/coverage/coverage.svg
+          path: coverage/result
           if-no-files-found: error
 
-  # The branch 'badges' only contains the badge of the ReadMe, so main has no commits of the CI
+  # The branch 'badges' only contains the badge of the ReadMe and its numbers, so main has no commits of the CI
   badge:
     name: Coverage badge
     if: github.event_name == 'push'
-    needs: coverage
+    needs: coverage-report
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -151,7 +190,7 @@ jobs:
           git init --quiet --initial-branch=badges
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add coverage.svg
+          git add coverage.svg coverage.json
           git commit --quiet --message "Update the coverage badge"
           gh auth setup-git
           git push --force "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" badges
