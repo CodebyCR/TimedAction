@@ -10,7 +10,7 @@
 
 ### Unreleased
 
-- The CI measures the code coverage on Windows with the Swift toolchain and `llvm-cov`, octocov is no longer needed.
+- The CI measures the code coverage on Windows with the Swift toolchain and `llvm-cov`, [swift-llvm-cov](https://github.com/CodebyCR/swift-llvm-cov) creates the badge and the report instead of octocov.
 - `TimeZone("Europe/Kyiv")` and the literal `_UA` also work on systems which only know the old name `Europe/Kiev`, like Windows Server 2022.
 - The CI tests the Bazel build also on Windows, the `.bazelrc` selects clang-cl there.
 - `CronPart`, `WeekdayPart`, `YearPart` and `ConfigJSON::insert_into_sub_map` take a `std::string_view`, `CronInterpreter` takes a `std::span`.
