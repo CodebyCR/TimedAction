@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- The CI tests the Bazel build also on Windows, the `.bazelrc` selects clang-cl there.
 - `CronPart`, `WeekdayPart`, `YearPart` and `ConfigJSON::insert_into_sub_map` take a `std::string_view`, `CronInterpreter` takes a `std::span`.
 - `ConfigJSON` keeps the order of the keys and no longer changes numbers, booleans and arrays into strings when it writes the file.
 - A `JobLog` can be used with `<<` and `std::format`.

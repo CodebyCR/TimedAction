@@ -76,6 +76,7 @@ deps = ["@timed_action//TimedActionLib"]
 ```
 
 Bazel doesn't inherit the C++ standard, add `build --cxxopt=-std=c++23` to your `.bazelrc`.
+On Windows, use clang-cl with `build --repo_env=USE_CLANG_CL=1` and `build --cxxopt=/std:c++latest`.
 
 ### Include
 
