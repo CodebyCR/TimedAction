@@ -497,7 +497,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 55,
+        "covered" : 56,
         "total" : 62
       },
       "uncoveredLines" : [
@@ -814,7 +814,7 @@
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 1970,
+    "covered" : 1971,
     "total" : 2059
   },
   "unmeasuredFiles" : [
