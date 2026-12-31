@@ -12,18 +12,13 @@
 #include <string>
 #include <string_view>
 #include "ConfigJSON.hpp"
-#include "Console.hpp"
 
 namespace ENV {
 
     /// return a environment variable or an empty string
     static auto get_env_variable(std::string_view env_variable) -> std::string {
         auto env_value = std::getenv(env_variable.data());
-        if (!env_value) {
-            Console::print_line(std::string(env_variable) + " not found");
-            return "";
-        }
-        return env_value;
+        return env_value ? env_value : "";
     }
 
     /**

@@ -8,6 +8,10 @@
 
 ---
 
+### Unreleased
+
+- Without a Scheduler.json there is only one message that the default values are used. If the file can't be opened, the message contains its path.
+
 ### Version 0.5.0 (2026-12-31)
 
 An interim version on the way to 1.0.0 with all changes since 0.4.0. Until 1.0.0 there can be further breaking changes.
