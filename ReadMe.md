@@ -19,21 +19,21 @@
     <br/>
     <a href="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml"><img src="https://github.com/CodebyCR/TimedAction/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
     <a href="https://github.com/CodebyCR/swift-llvm-cov"><img src="https://raw.githubusercontent.com/CodebyCR/TimedAction/badges/coverage.svg" alt="Code coverage"></a>
-    <h6><em>An easy, state-of-the-art timing Framework.</em></h6>
+    <h6><em>A header-only C++23 job scheduler with cron, time zones and no dependencies.</em></h6>
 </div>
 
 
 > [!IMPORTANT]
 > This repo an experimental stage and will currently maintain as trunk.<br/>
 > This will change with Version 1.0.0 to a release branch.<br/>
-> The current version is <b>0.4.0</b><br/>
+> The current version is <b>0.5.0</b>, see the <a href="Changelog.md">changelog</a><br/>
 > The repo is currently in progress and will be updated frequently with some <b>breaking changes</b> until V.1.0.0.<br/>
 
 ## Installation
 
 TimedAction is a header-only library for Linux, macOS and Windows and needs a compiler with C++23 support,
 like Clang 18 or newer.<br/>
-Choose the build system you prefer, there is no release yet, so both examples use the `main` branch.
+Choose the build system you prefer, both examples use version 0.5.0. It is an interim version before 1.0.0, use `main` for the latest state.
 
 ### CMake (3.21 or newer)
 
@@ -41,7 +41,7 @@ With [CPM](https://github.com/cpm-cmake/CPM.cmake):
 
 ```cmake
 include(cmake/CPM.cmake)
-CPMAddPackage("gh:CodebyCR/TimedAction#main")
+CPMAddPackage("gh:CodebyCR/TimedAction#0.5.0")
 
 target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
 ```
@@ -52,7 +52,7 @@ Or without any additional tool:
 include(FetchContent)
 FetchContent_Declare(TimedAction
         GIT_REPOSITORY https://github.com/CodebyCR/TimedAction.git
-        GIT_TAG main)
+        GIT_TAG 0.5.0)
 FetchContent_MakeAvailable(TimedAction)
 
 target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
@@ -62,11 +62,11 @@ target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
 
 ```starlark
 # MODULE.bazel
-bazel_dep(name = "timed_action", version = "0.4.0")
+bazel_dep(name = "timed_action", version = "0.5.0")
 git_override(
     module_name = "timed_action",
     remote = "https://github.com/CodebyCR/TimedAction.git",
-    branch = "main",
+    tag = "0.5.0",
 )
 ```
 

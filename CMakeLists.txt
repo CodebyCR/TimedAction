@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.21...4.5)
 
 set(PROJECT_VERSION_MAJOR 0)
-set(PROJECT_VERSION_MINOR 4)
+set(PROJECT_VERSION_MINOR 5)
 set(PROJECT_VERSION_PATCH 0)
 set(PROJECT_VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH})
 
 project(
         "TimedAction"
         VERSION ${PROJECT_VERSION}
-        DESCRIPTION "An easy, state-of-the-art timing Framework."
+        DESCRIPTION "A header-only C++23 job scheduler with cron, time zones and no dependencies."
         LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
