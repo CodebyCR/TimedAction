@@ -28,6 +28,21 @@ TEST(EnvironmentTest, LOOKUP) {
     EXPECT_NE(stream.str().find("Watch Interval"), std::string::npos);
 }
 
+/// Returns everything that is printed while the environment is created.
+static auto get_messages(std::string const& path) -> std::string {
+    ::testing::internal::CaptureStdout();
+    ::testing::internal::CaptureStderr();
+    const auto environment = ENV::Environment(path);
+    return ::testing::internal::GetCapturedStdout() + ::testing::internal::GetCapturedStderr();
+}
+
+TEST(EnvironmentTest, ONE_MESSAGE_WITHOUT_A_FILE) {
+    EXPECT_EQ(get_messages(""), "[ Config | INFO ] -> No Scheduler.json is set, the default values are used.\n");
+
+    const auto messages = get_messages("missing_scheduler.json");
+    EXPECT_EQ(messages, "[ Config | WARNING ] -> \"missing_scheduler.json\" can't be opened, the default values are used.\n");
+}
+
 TEST(EnvironmentTest, MISSING_ENVIRONMENT_VARIABLE) {
     EXPECT_EQ(ENV::get_env_variable("TIMED_ACTION_THIS_VARIABLE_DOES_NOT_EXIST"), "");
 }

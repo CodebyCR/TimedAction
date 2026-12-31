@@ -147,11 +147,18 @@ private:
         return value.is_string ? quote(value.text) : value.text;
     }
 
-    auto readJsonFile() -> std::string {
+    /// Returns <code>std::nullopt</code> if there is no file, a missing file is reported.
+    [[nodiscard]]
+    auto read_json_file() const -> std::optional<std::string> {
+        if(this->path.empty()) {
+            std::cerr << "[ Config | INFO ] -> No Scheduler.json is set, the default values are used." << std::endl;
+            return std::nullopt;
+        }
+
         std::ifstream file(this->path);
         if(!file.is_open()) {
-            std::cerr << "Scheduler.json can't be opened.\nNo Scheduler.json found here: " << this->path << std::endl;
-            return "";
+            std::cerr << "[ Config | WARNING ] -> " << this->path << " can't be opened, the default values are used." << std::endl;
+            return std::nullopt;
         }
 
         std::stringstream buffer;
@@ -366,7 +373,7 @@ private:
         }
 
         if(StringUtils::trim(json_string).empty()) {
-            std::cerr << "JSON-String is empty!" << std::endl;
+            std::cerr << "[ Config | WARNING ] -> The JSON is empty, the default values are used." << std::endl;
             return;
         }
 
@@ -384,8 +391,9 @@ private:
 
     /// Read the file and parse the content into the object.
     auto read() -> void {
-        std::string json_input = this->readJsonFile();
-        this->get_structure_out_of_string(json_input);
+        if(const auto json_input = this->read_json_file()) {
+            this->get_structure_out_of_string(*json_input);
+        }
     }
 
     /// Write the object into the file.
