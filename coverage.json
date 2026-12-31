@@ -497,7 +497,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 56,
+        "covered" : 55,
         "total" : 62
       },
       "uncoveredLines" : [
@@ -650,18 +650,18 @@
         "total" : 23
       },
       "lines" : {
-        "covered" : 265,
-        "total" : 268
+        "covered" : 270,
+        "total" : 273
       },
       "path" : "TimedActionLib/Utilities/ConfigJSON.hpp",
       "regions" : {
-        "covered" : 173,
-        "total" : 174
+        "covered" : 178,
+        "total" : 179
       },
       "uncoveredLines" : [
-        395,
-        396,
-        397
+        403,
+        404,
+        405
       ]
     },
     {
@@ -724,8 +724,8 @@
         "total" : 7
       },
       "lines" : {
-        "covered" : 27,
-        "total" : 31
+        "covered" : 24,
+        "total" : 27
       },
       "path" : "TimedActionLib/Utilities/Environment.hpp",
       "regions" : {
@@ -733,10 +733,9 @@
         "total" : 17
       },
       "uncoveredLines" : [
-        26,
-        47,
-        48,
-        49
+        42,
+        43,
+        44
       ]
     },
     {
@@ -809,13 +808,13 @@
     "total" : 709
   },
   "lines" : {
-    "covered" : 3723,
-    "total" : 3899
+    "covered" : 3725,
+    "total" : 3900
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 1971,
-    "total" : 2059
+    "covered" : 1975,
+    "total" : 2064
   },
   "unmeasuredFiles" : [
 
