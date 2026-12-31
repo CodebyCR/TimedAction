@@ -592,12 +592,12 @@
         "total" : 18
       },
       "lines" : {
-        "covered" : 138,
+        "covered" : 136,
         "total" : 147
       },
       "path" : "TimedActionLib/Scheduler/Watcher.hpp",
       "regions" : {
-        "covered" : 62,
+        "covered" : 61,
         "total" : 69
       },
       "uncoveredLines" : [
@@ -608,6 +608,8 @@
         147,
         148,
         173,
+        214,
+        215,
         217,
         218
       ]
@@ -806,12 +808,12 @@
     "total" : 709
   },
   "lines" : {
-    "covered" : 3710,
+    "covered" : 3708,
     "total" : 3883
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 1969,
+    "covered" : 1968,
     "total" : 2058
   },
   "unmeasuredFiles" : [
