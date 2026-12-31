@@ -538,6 +538,79 @@ TEST(WatcherTest, CONTROLLED_BY_A_WATCHABLE) {
     EXPECT_TRUE(wait_for([&] { return !watcher.is_running() && watchable->count == 6; }));
 }
 
+/// The first call waits until the watcher is stopped by another thread, then it tries to restart the watcher.
+static auto restart_after_stop(Watcher& watcher, CountingWatchable const& watchable, std::atomic<int>& restarts) -> void {
+    if(watchable.count != 1) {
+        return;
+    }
+    while(watcher.is_running()) {
+        std::this_thread::sleep_for(milliseconds(1));
+    }
+    /// Time for the other threads to get to the point where they wait for the end of this thread
+    std::this_thread::sleep_for(milliseconds(100));
+    if(watcher.start()) {
+        ++restarts;
+    }
+}
+
+TEST(WatcherTest, STOP_WINS_AGAINST_A_RESTART_BY_A_WATCHABLE) {
+    std::atomic<int> restarts = 0;
+    const auto watchable = std::make_shared<CountingWatchable>();
+    auto watcher = Watcher(milliseconds(1));
+    watchable->on_watch = [&] { restart_after_stop(watcher, *watchable, restarts); };
+    watcher.add(watchable);
+    EXPECT_TRUE(watcher.start());
+    EXPECT_TRUE(wait_for([&] { return watchable->count == 1; }));
+
+    std::atomic<bool> is_stopped = false;
+    auto stopping = std::thread([&] {
+        EXPECT_TRUE(watcher.stop());
+        is_stopped = true;
+    });
+    EXPECT_TRUE(wait_for([&] { return is_stopped.load(); }));
+    EXPECT_FALSE(watcher.is_running());
+    EXPECT_EQ(restarts, 0);
+    EXPECT_EQ(watchable->count, 1);
+
+    /// Ends the thread also if the test fails
+    watcher.stop();
+    stopping.join();
+
+    EXPECT_TRUE(watcher.start()) << "Can be started again.";
+    EXPECT_TRUE(wait_for([&] { return watchable->count > 1; }));
+}
+
+TEST(WatcherTest, START_WINS_AGAINST_A_RESTART_BY_A_WATCHABLE) {
+    std::atomic<int> restarts = 0;
+    std::atomic<bool> is_starting = false;
+    const auto watchable = std::make_shared<CountingWatchable>();
+    auto watcher = Watcher(milliseconds(1));
+    watchable->on_watch = [&] {
+        if(watchable->count == 1) {
+            watcher.stop();
+            EXPECT_TRUE(wait_for([&] { return is_starting.load(); }));
+        }
+        restart_after_stop(watcher, *watchable, restarts);
+    };
+    watcher.add(watchable);
+    EXPECT_TRUE(watcher.start());
+    EXPECT_TRUE(wait_for([&] { return watchable->count == 1 && !watcher.is_running(); }));
+
+    std::atomic<bool> is_started = false;
+    auto starting = std::thread([&] {
+        is_starting = true;
+        EXPECT_TRUE(watcher.start());
+        is_started = true;
+    });
+    EXPECT_TRUE(wait_for([&] { return is_started.load(); }));
+    EXPECT_TRUE(watcher.is_running());
+    EXPECT_EQ(restarts, 0);
+
+    /// Ends the thread also if the test fails
+    watcher.stop();
+    starting.join();
+}
+
 TEST(WatcherTest, START_AND_STOP_FROM_MULTIPLE_THREADS) {
     auto watcher = Watcher(milliseconds(1));
     watcher.add(std::make_shared<CountingWatchable>());
