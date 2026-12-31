@@ -558,6 +558,46 @@ TEST(WatcherTest, START_AND_STOP_FROM_MULTIPLE_THREADS) {
     EXPECT_FALSE(watcher.is_running());
 }
 
+TEST(WatcherTest, ONLY_ONE_OF_TWO_WAITING_STARTS_SUCCEEDS) {
+    std::atomic<bool> is_stopped = false;
+    std::atomic<bool> is_released = false;
+    const auto watchable = std::make_shared<CountingWatchable>();
+    auto watcher = Watcher(milliseconds(1));
+
+    /// The first call stops the watcher, but keeps its thread busy, so every new start has to wait
+    watchable->on_watch = [&] {
+        if(watchable->count == 1) {
+            watcher.stop();
+            is_stopped = true;
+            while(!is_released) {
+                std::this_thread::sleep_for(milliseconds(1));
+            }
+        }
+    };
+    watcher.add(watchable);
+    EXPECT_TRUE(watcher.start());
+    EXPECT_TRUE(wait_for([&] { return is_stopped.load(); }));
+
+    std::atomic<int> successful_starts = 0;
+    const auto start = [&] {
+        if(watcher.start()) {
+            ++successful_starts;
+        }
+    };
+    auto first = std::thread(start);
+    auto second = std::thread(start);
+
+    /// Time for both threads to get to the point where they wait
+    std::this_thread::sleep_for(milliseconds(100));
+    EXPECT_EQ(successful_starts, 0);
+    is_released = true;
+    first.join();
+    second.join();
+
+    EXPECT_EQ(successful_starts, 1);
+    EXPECT_TRUE(watcher.is_running());
+}
+
 
 /// Scheduler
 
