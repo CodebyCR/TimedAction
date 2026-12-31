@@ -59,6 +59,9 @@ private:
     bool has_changed = false;
     /// Are the watchables called at the moment? <code>drop</code> has to wait for it
     bool is_watching = false;
+    /// Count of the threads which start or stop the watcher from outside. A watchable can't restart it meanwhile,
+    /// otherwise they would wait forever for the end of the thread
+    int waiting_threads = 0;
 
     [[nodiscard]]
     static auto get_configured_interval() -> std::chrono::milliseconds {
@@ -196,6 +199,9 @@ public:
     }
 
     /// Starts the thread, returns <code>false</code> if it is already running.
+    /// <br/>
+    /// Also returns <code>false</code> if a watchable calls it while another thread starts or stops the watcher,
+    /// then the other thread decides.
     auto start() -> bool {
         {
             const std::lock_guard<std::mutex> lock(mutex_);
@@ -204,20 +210,26 @@ public:
             }
             if(watcher_id == std::this_thread::get_id()) {
                 /// Restarted by a watchable, the thread just continues
-                isRunning = true;
-                return true;
+                isRunning = waiting_threads == 0;
+                return isRunning;
             }
+            ++waiting_threads;
         }
 
         const std::lock_guard<std::mutex> thread_lock(thread_mutex);
-        if(is_running()) {
-            return false;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(isRunning) {
+                --waiting_threads;
+                return false;
+            }
         }
         if(thread.joinable()) {
             thread.join();
         }
 
         const std::lock_guard<std::mutex> lock(mutex_);
+        --waiting_threads;
         thread = std::thread(&Watcher::run, this);
         isRunning = true;
         return true;
@@ -233,13 +245,25 @@ public:
                 /// Stopped by a watchable, a thread can't wait for itself
                 return was_running;
             }
+            ++waiting_threads;
         }
         wake_up.notify_all();
 
         const std::lock_guard<std::mutex> thread_lock(thread_mutex);
-        if(thread.joinable() && !is_running()) {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            if(isRunning) {
+                /// Another thread has started it again
+                --waiting_threads;
+                return was_running;
+            }
+        }
+        if(thread.joinable()) {
             thread.join();
         }
+
+        const std::lock_guard<std::mutex> lock(mutex_);
+        --waiting_threads;
         return was_running;
     }
 

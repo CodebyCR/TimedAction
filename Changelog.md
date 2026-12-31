@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- `Watcher::stop` no longer waits forever if a watchable restarts the watcher at the same time, the restart returns `false` then.
 - The CI measures the code coverage on Windows with the Swift toolchain and `llvm-cov`, [swift-llvm-cov](https://github.com/CodebyCR/swift-llvm-cov) creates the badge and the report instead of octocov.
 - `TimeZone("Europe/Kyiv")` and the literal `_UA` also work on systems which only know the old name `Europe/Kiev`, like Windows Server 2022.
 - The CI tests the Bazel build also on Windows, the `.bazelrc` selects clang-cl there.
