@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "Dispacher.hpp"
+#include "Dispatcher.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iostream>

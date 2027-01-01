@@ -45,7 +45,7 @@ TEST(ThreadPoolTest, MAX_THREADS) {
     EXPECT_EQ(pool.size(), 0) << "Threads are created on demand.";
 
     for(int index = 0; index < 30; ++index) {
-        pool.submit([&] {
+        const auto measure_parallel_tasks = [&] {
             const int current = ++parallel;
             int previous = max_parallel;
             while(previous < current && !max_parallel.compare_exchange_weak(previous, current)) {
@@ -53,7 +53,8 @@ TEST(ThreadPoolTest, MAX_THREADS) {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
             --parallel;
             ++finished;
-        }, Priority::MEDIUM, std::chrono::milliseconds(2));
+        };
+        pool.submit(measure_parallel_tasks, Priority::MEDIUM, std::chrono::milliseconds(2));
     }
     wait_until(finished, 30);
     EXPECT_LE(max_parallel, 3);
@@ -116,13 +117,14 @@ TEST(ThreadPoolTest, LONG_RUNNING_TASKS_DO_NOT_USE_ALL_THREADS) {
     std::atomic<bool> is_released = false;
     auto pool = ThreadPool(3);
     for(int index = 0; index < 6; ++index) {
-        pool.submit([&] {
+        const auto wait_for_release = [&] {
             ++started;
             while(!is_released) {
                 std::this_thread::yield();
             }
             ++finished;
-        }, Priority::HIGH, std::chrono::minutes(1));
+        };
+        pool.submit(wait_for_release, Priority::HIGH, std::chrono::minutes(1));
     }
     wait_until(started, 2);
 

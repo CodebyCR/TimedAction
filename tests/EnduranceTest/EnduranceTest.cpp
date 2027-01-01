@@ -100,29 +100,30 @@ protected:
         const auto timer = is_limited
                 ? std::shared_ptr<Timeable>(std::make_shared<Limited>(std::chrono::system_clock::now() + milliseconds(200)))
                 : std::make_shared<IntervalExecution>(milliseconds(random(generator, 5, 200)));
+        const auto run = [this, counter, duration, is_faulty](JobLog& log, CancelToken const& token) {
+            if(++counter->running > 1) {
+                ++overlaps;
+            }
+            ++counter->executions;
+            ++executions;
+            log.INFO("Execution " + std::to_string(counter->executions));
+            if(token.wait_for(duration)) {
+                /// Cancelled executions have no callback
+                ++counter->callbacks;
+                --counter->running;
+                return;
+            }
+            --counter->running;
+            if(is_faulty) {
+                /// A cancellation from now on doesn't matter, on_failure is called anyway
+                throw std::runtime_error("faulty");
+            }
+        };
         auto action = scheduler->add(ActionCapsule {
                 /// Unique, so the history of the scheduler records them if it is enabled
                 .name = (is_limited ? "limited " : "interval ") + std::to_string(next_job_id++),
                 .execution_timer = timer,
-                .action = [this, counter, duration, is_faulty](JobLog& log, CancelToken const& token) {
-                    if(++counter->running > 1) {
-                        ++overlaps;
-                    }
-                    ++counter->executions;
-                    ++executions;
-                    log.INFO("Execution " + std::to_string(counter->executions));
-                    if(token.wait_for(duration)) {
-                        /// Cancelled executions have no callback
-                        ++counter->callbacks;
-                        --counter->running;
-                        return;
-                    }
-                    --counter->running;
-                    if(is_faulty) {
-                        /// A cancellation from now on doesn't matter, on_failure is called anyway
-                        throw std::runtime_error("faulty");
-                    }
-                },
+                .action = run,
                 .priority = static_cast<Priority>(random(generator, 0, 3)),
                 .on_success = on_result,
                 .on_failure = on_result,

@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 
-#include "../../TimedActionLib/Utilities/Dispacher.hpp"
+#include "../../TimedActionLib/Utilities/Dispatcher.hpp"
 #include "../../TimedActionLib/Utilities/Environment.hpp"
 #include <gtest/gtest.h>
 

@@ -298,13 +298,14 @@ TEST(ScheduledActionTest, NEVER_RUNS_TWICE_AT_THE_SAME_TIME) {
 TEST(ScheduledActionTest, PARALLEL_EXECUTIONS) {
     std::atomic<int> parallel = 0;
     std::atomic<int> finished = 0;
-    auto action = ScheduledAction("job", nullptr, [&] {
+    const auto wait_for_others = [&] {
         ++parallel;
         /// Each execution waits for the others, so this only ends if they really run at the same time
         if(wait_for([&] { return parallel >= 3; })) {
             ++finished;
         }
-    }, true);
+    };
+    auto action = ScheduledAction("job", nullptr, wait_for_others, true);
 
     action.start();
     action.start();
@@ -318,11 +319,12 @@ TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_RUNNING_EXECUTIONS) {
     std::atomic<int> started = 0;
     std::atomic<int> finished = 0;
     {
-        auto action = ScheduledAction("job", nullptr, [&] {
+        const auto work = [&] {
             ++started;
             std::this_thread::sleep_for(milliseconds(20));
             ++finished;
-        }, true);
+        };
+        auto action = ScheduledAction("job", nullptr, work, true);
         action.start();
         action.start();
         EXPECT_TRUE(wait_for([&] { return started > 0; }));
@@ -333,12 +335,13 @@ TEST(ScheduledActionTest, DESTRUCTOR_WAITS_FOR_RUNNING_EXECUTIONS) {
 TEST(ScheduledActionTest, CANCEL) {
     std::atomic<int> started = 0;
     std::atomic<int> cancelled = 0;
-    auto action = ScheduledAction("job", nullptr, [&](JobLog& /*log*/, CancelToken const& token) {
+    const auto wait_for_cancellation = [&](JobLog& /*log*/, CancelToken const& token) {
         ++started;
         if(token.wait_for(started <= 2 ? std::chrono::seconds(30) : std::chrono::seconds(0))) {
             ++cancelled;
         }
-    }, true);
+    };
+    auto action = ScheduledAction("job", nullptr, wait_for_cancellation, true);
     action.cancel();
     action.start();
     action.start();
@@ -745,7 +748,7 @@ TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
     std::shared_ptr<Schedulable> job;
     std::atomic<bool> is_ready = false;
 
-    job = scheduler->add(ActionCapsule {.name = "self drop", .execution_timer = every(milliseconds(5)), .action = [&] {
+    const auto use_scheduler = [&] {
         if(!is_ready || is_dropped) {
             return;
         }
@@ -754,7 +757,8 @@ TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
         /// Releases the last reference: the job destroys itself
         const auto self = std::move(job);
         is_dropped = scheduler->drop(self);
-    }});
+    };
+    job = scheduler->add(ActionCapsule {.name = "self drop", .execution_timer = every(milliseconds(5)), .action = use_scheduler});
     is_ready = true;
     scheduler->start();
     EXPECT_TRUE(wait_for([&] { return is_dropped && is_executed; }));
@@ -793,10 +797,11 @@ TEST_F(SchedulerTest, USED_BY_MULTIPLE_THREADS) {
         threads.emplace_back([&] {
             for(int round = 0; round < 25; ++round) {
                 const auto is_dropped = std::make_shared<std::atomic<bool>>(false);
-                const auto job = scheduler->add(ActionCapsule {.name = "job", .execution_timer = every(milliseconds(1)), .action = [&, is_dropped] {
+                const auto count_execution = [&, is_dropped] {
                     ++count;
                     late_executions += *is_dropped ? 1 : 0;
-                }});
+                };
+                const auto job = scheduler->add(ActionCapsule {.name = "job", .execution_timer = every(milliseconds(1)), .action = count_execution});
                 std::this_thread::sleep_for(milliseconds(2));
                 EXPECT_FALSE(scheduler->get_runtime_info().empty());
                 EXPECT_TRUE(scheduler->drop(job));

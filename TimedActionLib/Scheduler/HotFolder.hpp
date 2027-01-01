@@ -168,7 +168,7 @@ private:
         file.is_locked = false;
 
         const auto result = std::make_shared<Result>();
-        const auto execution = std::make_shared<ScheduledAction>(name, nullptr, [action = this->action, path = std::filesystem::path(path), result](JobLog& log) {
+        const auto process_file = [action = this->action, path = std::filesystem::path(path), result](JobLog& log) {
             const auto finish = [&path, &result] {
                 result->state = get_state(path);
                 result->is_executed = true;
@@ -187,7 +187,8 @@ private:
                 throw;
             }
             finish();
-        }, false, priority, thread_pool, notification_center,
+        };
+        const auto execution = std::make_shared<ScheduledAction>(name, nullptr, process_file, false, priority, thread_pool, notification_center,
            JobOptions {.expected_duration = expected_duration});
 
         Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");

@@ -6,7 +6,7 @@
 
 #include "../Interfaces/Priority.hpp"
 #include "../Utilities/Console.hpp"
-#include "../Utilities/Dispacher.hpp"
+#include "../Utilities/Dispatcher.hpp"
 #include "TaskQueue.hpp"
 #include <algorithm>
 #include <chrono>

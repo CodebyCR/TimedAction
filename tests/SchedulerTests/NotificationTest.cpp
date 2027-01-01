@@ -117,12 +117,13 @@ TEST(NotificationTest, NOTIFY_FILTERS_THE_EXECUTIONS) {
 TEST(NotificationTest, JOB_KEEPS_ITS_LAST_LOG) {
     const auto center = std::make_shared<NotificationCenter>(Notify::NEVER);
     int execution = 0;
-    auto job = ScheduledAction("job", nullptr, [&execution](JobLog& log) {
+    const auto action = [&execution](JobLog& log) {
         log.INFO("execution " + std::to_string(++execution));
         if(execution == 2) {
             throw std::runtime_error("broken");
         }
-    }, false, Priority::MEDIUM, ThreadPool::get_instance(), center);
+    };
+    auto job = ScheduledAction("job", nullptr, action, false, Priority::MEDIUM, ThreadPool::get_instance(), center);
     EXPECT_EQ(job.get_last_log(), nullptr);
 
     job.start();

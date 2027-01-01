@@ -6,7 +6,7 @@
 
 #include "../Interfaces/Watchable.hpp"
 #include "../Utilities/Console.hpp"
-#include "../Utilities/Dispacher.hpp"
+#include "../Utilities/Dispatcher.hpp"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>

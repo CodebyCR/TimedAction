@@ -2,7 +2,7 @@
 set(UTILITY_SOURCES
         "Console.hpp"
         "DateFormat.hpp"
-        "Dispacher.hpp"
+        "Dispatcher.hpp"
         "StringUtils.hpp"
         "Logger.hpp"
         "ConfigJSON.hpp"
