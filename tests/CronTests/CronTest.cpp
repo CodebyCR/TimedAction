@@ -62,11 +62,10 @@ TEST_F(CronTest, SEVEN_PARTS_ROUND_TRIP) {
     EXPECT_EQ(Cron("1 1 1 1 1 mon-fri 2021").to_string(), "1 1 1 1 1 mon-fri 2021");
 }
 
-TEST_F(CronTest, SIX_PARTS_DEFAULT_SECOND_IS_ZERO) {
-    const auto cron = Cron("30 12 * * * *");
-    EXPECT_EQ(cron.getSecondTimes(), std::vector<int>{0});
-    EXPECT_EQ(cron.getMinuteTimes(), std::vector<int>{30});
-    EXPECT_EQ(cron.to_string(), "0 30 12 * * * *");
+TEST_F(CronTest, SIX_PARTS_WITHOUT_A_YEAR) {
+    EXPECT_EQ(Cron("0 0 3 * * *").to_string(), "0 0 3 * * * *") << "Every day at 03:00, as in Spring.";
+    EXPECT_EQ(Cron("15 30 12 * * MON-FRI").to_string(), "15 30 12 * * MON-FRI *");
+    EXPECT_THROW(Cron("30 12 * * * 2027"), std::invalid_argument) << "The last part is the weekday.";
 }
 
 TEST_F(CronTest, MULTIPLE_SPACES_ARE_IGNORED) {

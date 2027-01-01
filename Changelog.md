@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- Breaking: cron expressions with six fields are read as in Spring: `second minute hour day month weekday`. Before, the seconds were missing and the last field was the year. **Most old expressions are still valid, but mean another time**: `0 3 * * * *` was every day at 03:00 and is now every hour at 3 minutes past. Put a `0` in front of them.
 - New `AnyOf` for several cron expressions in one job: `.execution_timer = AnyOf("0 8 13 * *", "0 8 * * FRI")`. It also takes `Cron` and `When`.
 - Cron expressions with five fields as in a crontab: `30 2 * * *` is every day at 02:30. If the day of the month and the weekday are given, both have to match, as in all other expressions.
 - New `scheduler->set_start_condition(...)`: is asked before each planned start of a job, so several instances of a program can share their work, for example with a common database.

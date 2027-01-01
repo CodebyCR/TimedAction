@@ -149,6 +149,9 @@ Expressions with five fields can be copied (new after version 0.5.0, use `main` 
 
 For the behavior of the crontab, use `AnyOf("0 8 13 * *", "0 8 * * FRI")`. On a Friday the 13th, the job is executed once.
 
+Expressions with six fields begin with the seconds, as in Spring: `0 0 3 * * *` is every day at 03:00.
+Up to version 0.5.0, they began with the minutes and ended with the year.
+
 Shortcuts like `@daily` and names of months like `JAN` aren't supported.
 
 ## Contributing
