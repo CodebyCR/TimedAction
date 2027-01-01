@@ -9,6 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Other versions can format some lines in another way, see docs/Code_Style.md
+      - name: Check the format
+        run: git ls-files -z '*.hpp' '*.cpp' | xargs -0 pipx run clang-format==23.1.8 --dry-run --Werror
+
   cmake:
     name: CMake (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

@@ -92,9 +92,9 @@ Name the fields you need, the compiler checks the values (new after version 0.5.
 ```C++
 using namespace std::chrono;
 
-scheduler->add(ActionCapsule {
+scheduler->add(ActionCapsule{
         .name = "report",
-        .execution_timer = When {.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
+        .execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
         .action = [] { create_report(); }});
 ```
 
@@ -113,6 +113,10 @@ The fields are given in the order of a date: `year`, `month`, `day`, `weekday`, 
 
 Values which are only known at runtime need `When::runtime(hour)`. Invalid ones throw a `std::invalid_argument`.<br/>
 Cron expressions are possible, too: `std::make_shared<Cron>("0 30 8 * * MON-FRI *")`, see the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Cron).
+
+## Contributing
+
+The rules for the code are described in [Code Style](docs/Code_Style.md).
 
 ## Framework Targets
 

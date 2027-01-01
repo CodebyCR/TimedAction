@@ -1,5 +1,6 @@
 # C++ Code Style Christoph Rohde
 #
+# All rules are described in docs/Code_Style.md.
 # The layout (indentation, braces, spaces) is defined by .clang-format.
 # This file enforces the rules clang-format can't express.
 #
