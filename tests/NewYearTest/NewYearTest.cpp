@@ -112,7 +112,7 @@ private:
             std::this_thread::sleep_for(*duration);
             events.add("stop", name);
         };
-        jobs[name] = scheduler->add(ActionCapsule{
+        jobs[name] = scheduler->add(Job{
                 .name = name,
                 .execution_timer = std::make_shared<Cron>(parts.at(1), zone),
                 .action = std::move(action),
@@ -158,7 +158,7 @@ private:
         for(auto const& line: read_lines(folder / "deny.txt")) {
             add_deny_rule(line);
         }
-        jobs["interval"] = scheduler->add(ActionCapsule{
+        jobs["interval"] = scheduler->add(Job{
                 .name = "interval",
                 .execution_timer = std::make_shared<IntervalExecution>(seconds(2)),
                 .action = [this] { events.add("run", "interval"); },

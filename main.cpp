@@ -1,6 +1,6 @@
 #include "TimedActionLib/Cron/Cron.hpp"
 #include "TimedActionLib/Cron/When.hpp"
-#include "TimedActionLib/Interfaces/ActionCapsule.hpp"
+#include "TimedActionLib/Interfaces/Job.hpp"
 #include "TimedActionLib/Scheduler/Scheduler.hpp"
 #include "TimedActionLib/Utilities/Console.hpp"
 #include "TimedActionLib/Utilities/StringUtils.hpp"
@@ -25,7 +25,7 @@ auto add_on_the_fly(Scheduler& scheduler, std::string_view const command) -> voi
     }
 
     try {
-        scheduler.add(ActionCapsule{
+        scheduler.add(Job{
                 .name = values[1],
                 .execution_timer = std::make_shared<Cron>(values[3]),
                 .action = [message = values[5]]() -> void {
@@ -51,7 +51,7 @@ auto main() -> int {
     std::cout << BRAND << std::endl;
 
     auto scheduler = Scheduler::get_instance();
-    scheduler->add(ActionCapsule{
+    scheduler->add(Job{
             .name = "My first Job",
             .execution_timer = When{.second = When::every(10)},
             .action = []() {

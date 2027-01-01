@@ -4,6 +4,10 @@
 
 #include "../../TimedActionLib/Utilities/Console.hpp"
 #include "../../TimedActionLib/Notification/JobLog.hpp"
+#include "../../TimedActionLib/Utilities/DateFormat.hpp"
+#include "../../TimedActionLib/Utilities/Dispatcher.hpp"
+#include <chrono>
+#include <cstdlib>
 #include <gtest/gtest.h>
 #include <iostream>
 #include <optional>
@@ -111,4 +115,35 @@ TEST_F(ConsoleTest, OUTPUT_CAN_REPLACE_ITSELF) {
     Console::set_output([](Console::Entry const&) { Console::reset_output(); });
     Console::print_warning("TimeTable", "a warning");
     EXPECT_FALSE(Console::settings.output);
+}
+
+/// The first message is written while the settings are read, and the output needs them for the date.
+/// In own processes, because the other tests have already read them.
+TEST_F(ConsoleTest, OUTPUT_CAN_USE_THE_DATE_FORMAT) {
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    /// Ends the process with the count of messages
+    const auto count_messages = [](auto const& read_settings) {
+        int count = 0;
+        Console::set_output([&count](Console::Entry const& entry) { count += DateFormat::to_string(entry.time_point).empty() ? 0 : 1; });
+        read_settings();
+        Console::reset_output();
+        std::exit(count);
+    };
+    EXPECT_EXIT(count_messages([] { static_cast<void>(Dispatcher()); }), ::testing::ExitedWithCode(1), "");
+    EXPECT_EXIT(count_messages([] { static_cast<void>(DateFormat::to_string(std::chrono::system_clock::now())); }), ::testing::ExitedWithCode(1), "");
+}
+
+TEST_F(ConsoleTest, COLLECTOR) {
+    auto stream = std::ostringstream();
+    Console::set_output(stream);
+    {
+        const Console::Collector outer;
+        {
+            const Console::Collector inner;
+            Console::print_info("Test", "first");
+        }
+        Console::print_info("Test", "second");
+        EXPECT_EQ(stream.str(), "");
+    }
+    EXPECT_EQ(stream.str(), "[ Test | INFO ] -> first\n[ Test | INFO ] -> second\n");
 }

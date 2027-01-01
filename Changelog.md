@@ -11,6 +11,7 @@
 ### Unreleased
 
 - The ReadMe says that on Windows the program has to be restarted after the time zone of the system has changed.
+- Fixed: a test failed if the Scheduler.json of the machine defines another `Date Format`.
 - All functions are named in `snake_case`: `get_name()` instead of `getName()`, `CronExpression::every_minute()` instead of `everyMinute()`. The old names still work with a warning of the compiler, they are removed before 1.0.
 - Breaking: the field `dayOfMonth` of a deny rule is named `day_of_month`.
 - Breaking: `get_name()` and `get_contained_weekdays()` of the parts of a cron, `get_name()` of a `Message` if you override it, and `ENV::Environment::get_instance()` have no old name anymore.
@@ -50,6 +51,9 @@
 - The output has levels, and it can be passed to your own logger or stream: `Console::set_output(...)`, `Console::set_level(...)` and the new setting `"Output Level"`.
 - Breaking: warnings and failures are written to `std::cerr` instead of `std::cout`, also the ones of the job logs. The line `FOUND` of each execution is only shown with the level `verbose`.
 - New `to_output` in `Interfaces/Loggable.hpp`: connects the output with Environment Log, spdlog and other loggers with the same functions, without a dependency on them.
+- An own output can use `DateFormat::to_string`, also for the first messages of the program.
+- New public constructor of the `Scheduler` with `SchedulerOptions`: settings in code, and several schedulers with their own threads in one program. `Scheduler::get_instance()` works as before.
+- `ActionCapsule` is named `Job`, and `DenyCapsule` is named `DenyText`. The old names still work with a warning of the compiler, they are removed before 1.0.
 
 ### Version 0.5.0 (2026-12-31)
 

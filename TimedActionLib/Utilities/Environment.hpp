@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ConfigJSON.hpp"
+#include "Console.hpp"
 #include <cstdlib>
 #include <iostream>
 #include <map>
@@ -58,6 +59,8 @@ namespace ENV {
         ///// STATIC METHODS /////
 
         static auto get_instance(std::string_view input) -> std::shared_ptr<Environment> {
+            /// The output possibly needs the date format of this instance
+            const Console::Collector collector;
             static std::shared_ptr<Environment> instance = std::make_shared<Environment>(input);
             return instance;
         }

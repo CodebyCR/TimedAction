@@ -109,13 +109,13 @@ Name the fields you need, the compiler checks the values (new after version 0.5.
 ```C++
 using namespace std::chrono;
 
-scheduler->add(ActionCapsule{
+scheduler->add(Job{
         .name = "report",
         .execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
         .action = [] { create_report(); }});
 ```
 
-The type name `ActionCapsule` is optional here: `scheduler->add({.name = "report", ...})` does the same.
+Up to version 0.5.0, `Job` was named `ActionCapsule`. The type name is optional here: `scheduler->add({.name = "report", ...})` does the same.
 
 | `When` | Is executed |
 |---|---|
@@ -176,6 +176,12 @@ The settings are in a Scheduler.json, its path is in the environment variable `S
 All settings with their default values are in [examples/Scheduler.json](examples/Scheduler.json) and described in the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Configuration).
 
 Without `Time Zone`, the one of the system is used. On macOS and Linux a running program follows if it changes. **On Windows the program has to be restarted.**
+
+The settings can also be set in code, for an own scheduler with its own threads:
+
+```C++
+auto scheduler = Scheduler({.max_threads = 8, .time_zone = TimeZone("Europe/Berlin")});
+```
 
 ### Output
 

@@ -23,7 +23,7 @@ namespace TimedAction {
 /// For designated initializer deny rules, the fields have the same format as those of a cron expression.
 ///
 /// Example: `{.name = "Weekend", .weekday = "SAT,SUN"}`
-struct DenyCapsule {
+struct DenyText {
     /// Shown in the output, the fields are used if it is empty
     std::string name = {};
     std::string minute = "*";
@@ -35,6 +35,9 @@ struct DenyCapsule {
     /// The fields describe the wall clock time of this time zone, without it the one of the scheduler is used
     std::optional<TimeZone> time_zone = std::nullopt;
 };
+
+/// Deprecated name, it is removed before version 1.0
+using DenyCapsule [[deprecated("Use DenyText.")]] = DenyText;
 
 /// ### DenyRule
 /// A period in which no job is started, for example the weekend. A time is denied if **all** fields match.
@@ -76,18 +79,18 @@ private:
     }
 
 public:
-    explicit DenyRule(DenyCapsule const& capsule)
-        : name(capsule.name),
-          minutes("minute", capsule.minute),
-          hours("hour", capsule.hour),
-          days_of_month(capsule.day_of_month),
-          months("month", capsule.month),
-          days_of_week(capsule.weekday),
-          years(capsule.year),
-          time_zone(capsule.time_zone),
+    explicit DenyRule(DenyText const& text)
+        : name(text.name),
+          minutes("minute", text.minute),
+          hours("hour", text.hour),
+          days_of_month(text.day_of_month),
+          months("month", text.month),
+          days_of_week(text.weekday),
+          years(text.year),
+          time_zone(text.time_zone),
           unit(get_unit(minutes, hours)) {
-        const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.day_of_month + ' ' +
-                capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
+        const auto fields = text.minute + ' ' + text.hour + ' ' + text.day_of_month + ' ' +
+                text.month + ' ' + text.weekday + ' ' + text.year;
         if(fields == "* * * * * *") {
             throw std::invalid_argument("A deny rule needs at least one field, otherwise no job would be executed.");
         }

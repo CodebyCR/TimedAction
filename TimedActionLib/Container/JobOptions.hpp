@@ -11,7 +11,7 @@
 
 namespace TimedAction {
 
-/// The optional settings of a job, see `ActionCapsule`.
+/// The optional settings of a job, see `Job`.
 struct JobOptions {
     /// Only used until the first execution is finished, then the job knows its duration
     std::optional<std::chrono::nanoseconds> expected_duration = std::nullopt;

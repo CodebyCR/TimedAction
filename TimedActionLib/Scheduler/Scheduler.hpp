@@ -7,8 +7,9 @@
 #include "../Cron/Cron.hpp"
 #include "../Cron/TimeZone.hpp"
 #include "../Cron/When.hpp"
-#include "../Interfaces/ActionCapsule.hpp"
+#include "../Interfaces/Job.hpp"
 #include "../Interfaces/Schedulable.hpp"
+#include "../Notification/NotificationCenter.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/DateFormat.hpp"
@@ -16,6 +17,7 @@
 #include "DenyList.hpp"
 #include "DenyWhen.hpp"
 #include "ExecutionHistory.hpp"
+#include "SchedulerOptions.hpp"
 #include "ThreadPool.hpp"
 #include "TimeTable.hpp"
 #include "Watcher.hpp"
@@ -38,15 +40,24 @@ namespace TimedAction {
 ///
 /// All methods are thread safe and can also be called by the jobs.
 ///
+/// Most programs need only one, `get_instance()`. Own schedulers are created with their `SchedulerOptions`.
+///
 /// At the end of the program the scheduler waits until the running jobs are finished.
 class Scheduler {
 public:
+    /// An own scheduler with its own threads, independent of `get_instance()` and the Scheduler.json.
+    ///
+    /// The destructor stops it and waits until its running jobs are finished.
+    /// Declare it after the variables its jobs use, because they are destroyed in reverse order.
+    /// @throws std::invalid_argument If an option is invalid.
+    explicit Scheduler(SchedulerOptions const& options = {}) : Scheduler(options, create_thread_pool(options)) {}
+
     ~Scheduler() = default;
 
-    // Singleton
+    /// The scheduler which is shared by the whole program, with the settings of the Scheduler.json.
     [[nodiscard]]
     static auto get_instance() -> std::shared_ptr<Scheduler> {
-        static const std::shared_ptr<Scheduler> instance(new Scheduler());
+        static const std::shared_ptr<Scheduler> instance(new Scheduler(get_configured_options(), ThreadPool::get_instance()));
         return instance;
     }
 
@@ -62,11 +73,11 @@ public:
 
     /// Adds the job and returns it, so it can be dropped later.
     ///
-    /// The Scheduler.json defines whether its executions can run in parallel.
+    /// The settings define whether its executions can run in parallel.
     ///
     /// Returns `nullptr` if it has no upcoming execution time.
-    auto add(ActionCapsule const& action) -> std::shared_ptr<Schedulable> {
-        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions, thread_pool);
+    auto add(Job const& job) -> std::shared_ptr<Schedulable> {
+        const auto scheduled_action = std::make_shared<ScheduledAction>(job, allow_parallel_executions, thread_pool, notification_center);
         return this->add(std::shared_ptr<Schedulable>(scheduled_action))
                 ? scheduled_action
                 : nullptr;
@@ -136,8 +147,8 @@ public:
     /// Running executions, hot folders and jobs which are started by their `start()` aren't affected.
     /// @return The id to remove the rule with `allow`.
     /// @throws std::invalid_argument If a field is invalid or all fields are missing.
-    auto deny(DenyCapsule const& capsule) -> std::size_t {
-        const auto rule = DenyRule(capsule);
+    auto deny(DenyText const& text) -> std::size_t {
+        const auto rule = DenyRule(text);
         const auto id = time_table->deny(rule);
         Console::print(Log::Level::INFO, "DenyList", "ADDED", "'" + rule.get_name() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
         return id;
@@ -208,6 +219,12 @@ public:
         return watcher.is_running();
     }
 
+    /// For other tasks with the same threads, for example a hot folder.
+    [[nodiscard]]
+    auto get_thread_pool() const -> std::shared_ptr<ThreadPool> {
+        return thread_pool;
+    }
+
     /////////////////////////
 
     /// The times are in the time zone of the scheduler, all other messages use the one of the system.
@@ -253,34 +270,35 @@ protected:
 private:
     std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
-    Dispatcher dispatcher = create_dispatcher();
-    bool enable_deny_list = Dispatcher::to_bool_or_else(
-            dispatcher.env_lookup(SCHEDULER, ENABLE_DENY_LIST), true);
-    /// Start a job again, even if its last execution is still running?
-    bool allow_parallel_executions = Dispatcher::to_bool_or_else(
-            dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
-    std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance();
-    std::shared_ptr<TimeTable> time_table = std::make_shared<TimeTable>(
-            enable_deny_list, create_history(Dispatcher::to_bool_or_else(dispatcher.env_lookup(SCHEDULER, CATCH_UP), false)));
+    bool enable_deny_list;
+    bool allow_parallel_executions;
+    std::shared_ptr<NotificationCenter> notification_center;
+    std::shared_ptr<ThreadPool> thread_pool;
+    std::shared_ptr<TimeTable> time_table;
 
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
 
-    /// The level is set first, so it also applies to the messages of the other attributes.
+    /// Reads the Scheduler.json, invalid values are reported and replaced by the default ones.
+    ///
+    /// The threads are missing, because the shared thread pool reads them on its own.
     [[nodiscard]]
-    static auto create_dispatcher() -> Dispatcher {
-        auto result = Dispatcher();
-        Console::configure_level(result.env_lookup(SCHEDULER, OUTPUT_LEVEL));
-        return result;
-    }
+    static auto get_configured_options() -> SchedulerOptions {
+        auto dispatcher = Dispatcher();
+        /// The level is set first, so it also applies to the following messages
+        Console::configure_level(dispatcher.env_lookup(SCHEDULER, OUTPUT_LEVEL));
 
-    /// The history is saved next to the Scheduler.json: `Scheduler.state`
-    [[nodiscard]]
-    static auto create_history(bool const is_enabled) -> std::shared_ptr<ExecutionHistory> {
-        return is_enabled
-                ? std::make_shared<ExecutionHistory>(
-                          std::filesystem::path(ENV::get_env_variable("Scheduler_json")).replace_extension(".state"))
-                : nullptr;
+        const auto interval = Dispatcher::to_int_or_else(dispatcher.env_lookup(Watcher::WATCHER, Watcher::WATCH_INTERVAL), Watcher::DEFAULT_WATCH_INTERVAL);
+        auto options = SchedulerOptions{
+                .watch_interval = std::chrono::milliseconds(interval > 0 ? interval : Watcher::DEFAULT_WATCH_INTERVAL),
+                .time_zone = get_time_zone_or_local(dispatcher.env_lookup(SCHEDULER, TIME_ZONE)),
+                .enable_deny_list = Dispatcher::to_bool_or_else(dispatcher.env_lookup(SCHEDULER, ENABLE_DENY_LIST), true),
+                .allow_parallel_executions = Dispatcher::to_bool_or_else(dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false)};
+        if(Dispatcher::to_bool_or_else(dispatcher.env_lookup(SCHEDULER, CATCH_UP), false)) {
+            /// Next to the Scheduler.json: `Scheduler.state`
+            options.history_file = std::filesystem::path(ENV::get_env_variable("Scheduler_json")).replace_extension(".state");
+        }
+        return options;
     }
 
     /// Returns the time zone of the system if the setting is missing or invalid.
@@ -298,8 +316,21 @@ private:
         }
     }
 
-    Scheduler() {
-        time_table->set_time_zone(get_time_zone_or_local(dispatcher.env_lookup(SCHEDULER, TIME_ZONE)));
+    [[nodiscard]]
+    static auto create_thread_pool(SchedulerOptions const& options) -> std::shared_ptr<ThreadPool> {
+        options.check();
+        return std::make_shared<ThreadPool>(options.max_threads, options.reserved_threads);
+    }
+
+    Scheduler(SchedulerOptions const& options, std::shared_ptr<ThreadPool> thread_pool)
+        : enable_deny_list(options.enable_deny_list),
+          allow_parallel_executions(options.allow_parallel_executions),
+          notification_center(options.notification_center ? options.notification_center : NotificationCenter::get_instance()),
+          thread_pool(std::move(thread_pool)),
+          time_table(std::make_shared<TimeTable>(options.enable_deny_list,
+                                                 options.history_file ? std::make_shared<ExecutionHistory>(*options.history_file) : nullptr)),
+          watcher(options.watch_interval) {
+        time_table->set_time_zone(options.time_zone);
         time_table_subscribe_listener();
         time_table_drop_listener();
         watcher.add(time_table);
