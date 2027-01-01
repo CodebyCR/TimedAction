@@ -53,18 +53,21 @@ def tidy(graph: dict) -> dict:
 
 
 def build(output: Path) -> int:
+    output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         graph_file = Path(folder) / "symbols" / f"{NAMESPACE}.symbols.json"
         graph_file.parent.mkdir()
         graph_file.write_text(json.dumps(tidy(extract_api(Path(folder) / "api.json"))))
 
         diagnostics_file = Path(folder) / "diagnostics.json"
-        subprocess.run(["xcrun", "docc", "convert", str(CATALOG), "--additional-symbol-graph-dir", str(graph_file.parent),
+        result = subprocess.run(["xcrun", "docc", "convert", str(CATALOG), "--additional-symbol-graph-dir", str(graph_file.parent),
                         "--fallback-display-name", NAMESPACE, "--fallback-bundle-identifier", "com.github.CodebyCR.TimedAction",
                         "--hosting-base-path", NAMESPACE, "--checkout-path", str(ROOT), "--source-service", "github",
                         "--source-service-base-url", f"{REPOSITORY}/blob/main",
                         "--diagnostics-file", str(diagnostics_file), "--output-path", str(output)],
-                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if result.returncode != 0:
+            sys.exit(result.stdout)
         diagnostics = json.loads(diagnostics_file.read_text())["diagnostics"]
 
     # DocC knows only Swift and Objective-C, so it shows the wrong name of the language
