@@ -192,9 +192,11 @@ public:
 
     /////////////////////////
 
+    /// The times are in the time zone of the scheduler, all other messages use the one of the system.
     [[nodiscard]]
     auto get_runtime_info() const -> std::string {
         const auto now = std::chrono::system_clock::now();
+        const auto time_zone = get_time_zone();
         const auto run_time = std::chrono::floor<std::chrono::seconds>(std::chrono::steady_clock::now() - start_time);
         const auto days = std::chrono::floor<std::chrono::days>(run_time);
         const auto time_of_day = std::chrono::hh_mm_ss{run_time - days};
@@ -203,9 +205,9 @@ public:
         auto ss = std::stringstream();
         ss << "[ SCHEDULER | RUNTIME INFO ]\n"
            << line << '\n'
-           << "Running since       " << DateFormat::to_string(up_time) << '\n'
-           << "Current time:       " << DateFormat::to_string(now) << '\n'
-           << "Time zone:          " << get_time_zone().getName() << '\n'
+           << "Running since       " << DateFormat::to_string(up_time, time_zone) << '\n'
+           << "Current time:       " << DateFormat::to_string(now, time_zone) << '\n'
+           << "Time zone:          " << time_zone.getName() << '\n'
            << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"

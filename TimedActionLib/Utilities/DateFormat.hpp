@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Cron/LocalTime.hpp"
+#include "../Cron/TimeZone.hpp"
 #include "Dispatcher.hpp"
 #include <chrono>
 #include <cstddef>
@@ -57,11 +58,11 @@ namespace DateFormat {
         return *format;
     }
 
-    /// The local time in the configured format.
+    /// The time in the configured format, by default in the time zone of the system.
     [[nodiscard]]
-    static auto to_string(std::chrono::system_clock::time_point const& time_point) -> std::string {
+    static auto to_string(std::chrono::system_clock::time_point const& time_point, TimeZone const& time_zone = TimeZone()) -> std::string {
         static const std::string format = get_format_or_default(Dispatcher().env_lookup(SCHEDULER, DATE_FORMAT));
-        return LocalTime::to_string(time_point, format);
+        return LocalTime::to_string(time_zone.from_system_time(time_point), format);
     }
 
 }    // namespace DateFormat

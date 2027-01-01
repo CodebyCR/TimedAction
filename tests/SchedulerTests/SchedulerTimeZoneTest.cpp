@@ -92,3 +92,25 @@ TEST(SchedulerTimeZoneTest, SCHEDULER) {
     EXPECT_NE(scheduler->get_runtime_info().find("Asia/Tokyo"), std::string::npos);
     scheduler->set_time_zone(original);
 }
+
+TEST(SchedulerTimeZoneTest, RUNTIME_INFO_USES_THE_TIME_ZONE_OF_THE_SCHEDULER) {
+    const auto scheduler = Scheduler::get_instance();
+    const auto original = scheduler->get_time_zone();
+    /// At least one of them differs from the time zone of the system
+    for(auto const* const name: {"Asia/Tokyo", "America/Noronha"}) {
+        const auto time_zone = TimeZone(name);
+        scheduler->set_time_zone(time_zone);
+        const auto before = DateFormat::to_string(std::chrono::system_clock::now(), time_zone);
+        const auto info = scheduler->get_runtime_info();
+        const auto after = DateFormat::to_string(std::chrono::system_clock::now(), time_zone);
+        EXPECT_TRUE(info.contains("Current time:       " + before) || info.contains("Current time:       " + after)) << info;
+    }
+    scheduler->set_time_zone(original);
+}
+
+TEST(SchedulerTimeZoneTest, DATE_FORMAT) {
+    const auto new_year = std::chrono::sys_days(std::chrono::year(2027) / 1 / 1);
+    EXPECT_EQ(DateFormat::to_string(new_year, TimeZone("Asia/Tokyo")), "2027-01-01 09:00:00");
+    EXPECT_EQ(DateFormat::to_string(new_year, TimeZone("America/Noronha")), "2026-12-31 22:00:00");
+    EXPECT_EQ(DateFormat::to_string(new_year), DateFormat::to_string(new_year, TimeZone()));
+}
