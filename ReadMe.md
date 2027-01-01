@@ -177,13 +177,15 @@ All settings with their default values are in [examples/Scheduler.json](examples
 
 ### Output
 
-The scheduler writes to `std::cout`, warnings and failures to `std::cerr`. You can also pass its messages to the logger of your program, TimedAction itself doesn't depend on one:
+The scheduler writes to `std::cout`, warnings and failures to `std::cerr`. `to_output` passes its messages to your own logger. TimedAction doesn't depend on one, it only needs the usual functions, like the ones of [Environment Log](https://github.com/CodebyCR/Environment-Log) and [spdlog](https://github.com/gabime/spdlog):
 
 ```C++
-Console::set_output([](Console::Entry const& entry) { my_logger.write(entry.source, entry.message); });
+#include "TimedActionLib/Interfaces/Loggable.hpp"
+
+Console::set_output(to_output(std::make_shared<EnvironmentLog>()));
 ```
 
-The [wiki](https://github.com/CodebyCR/TimedAction/wiki/Scheduler#output) shows it for [Environment Log](https://github.com/CodebyCR/Environment-Log).
+Streams and own functions are possible as well, see the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Scheduler#output).
 
 ## Contributing
 

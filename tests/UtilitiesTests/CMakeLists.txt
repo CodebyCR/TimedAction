@@ -15,6 +15,7 @@ add_executable(UtilitiesTest
         "ConsoleTest.cpp"
         "DateFormatTest.cpp"
         "EnvironmentTest.cpp"
+        "LoggableTest.cpp"
         "StringUtilsTest.cpp")
 
 # Link your library and Google Test
