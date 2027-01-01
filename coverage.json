@@ -743,15 +743,17 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 416,
+        "covered" : 414,
         "total" : 428
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 283,
+        "covered" : 282,
         "total" : 291
       },
       "uncoveredLines" : [
+        177,
+        178,
         196,
         197,
         355,
@@ -850,26 +852,28 @@
     },
     {
       "functions" : {
-        "covered" : 12,
-        "total" : 13
+        "covered" : 14,
+        "total" : 15
       },
       "lines" : {
-        "covered" : 84,
-        "total" : 91
+        "covered" : 103,
+        "total" : 112
       },
       "path" : "TimedActionLib/Utilities/Console.hpp",
       "regions" : {
-        "covered" : 52,
-        "total" : 54
+        "covered" : 63,
+        "total" : 66
       },
       "uncoveredLines" : [
         73,
         74,
         75,
         76,
-        127,
-        128,
-        129
+        134,
+        135,
+        136,
+        171,
+        172
       ]
     },
     {
@@ -878,8 +882,8 @@
         "total" : 3
       },
       "lines" : {
-        "covered" : 26,
-        "total" : 26
+        "covered" : 27,
+        "total" : 27
       },
       "path" : "TimedActionLib/Utilities/DateFormat.hpp",
       "regions" : {
@@ -914,8 +918,8 @@
         "total" : 7
       },
       "lines" : {
-        "covered" : 24,
-        "total" : 27
+        "covered" : 25,
+        "total" : 28
       },
       "path" : "TimedActionLib/Utilities/Environment.hpp",
       "regions" : {
@@ -923,9 +927,9 @@
         "total" : 17
       },
       "uncoveredLines" : [
-        42,
         43,
-        44
+        44,
+        45
       ]
     },
     {
@@ -1014,17 +1018,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 799,
-    "total" : 836
+    "covered" : 801,
+    "total" : 838
   },
   "lines" : {
-    "covered" : 4469,
-    "total" : 4715
+    "covered" : 4488,
+    "total" : 4738
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2439,
-    "total" : 2557
+    "covered" : 2449,
+    "total" : 2569
   },
   "unmeasuredFiles" : [
 
