@@ -31,8 +31,8 @@
 
 ## Installation
 
-TimedAction is a header-only library for Linux, macOS and Windows and needs a compiler with C++23 support,
-like Clang 18 or newer.<br/>
+TimedAction is a header-only library for Linux, macOS and Windows and needs a compiler with C++23 support:
+Clang 18, GCC 13, Visual Studio 2026 or newer.<br/>
 Choose the build system you prefer, both examples use version 0.5.0. It is an interim version before 1.0.0, use `main` for the latest state.
 
 ### CMake (3.21 or newer)
@@ -54,6 +54,19 @@ FetchContent_Declare(TimedAction
         GIT_REPOSITORY https://github.com/CodebyCR/TimedAction.git
         GIT_TAG 0.5.0)
 FetchContent_MakeAvailable(TimedAction)
+
+target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
+```
+
+Or install it on your system (new after version 0.5.0, use `main` for it):
+
+```bash
+cmake -S . -B build -DTIMED_ACTION_BUILD_TESTS=OFF -DTIMED_ACTION_BUILD_EXAMPLES=OFF -DTIMED_ACTION_BUILD_DEMO=OFF
+cmake --install build --prefix /usr/local
+```
+
+```cmake
+find_package(TimedAction REQUIRED)
 
 target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
 ```

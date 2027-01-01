@@ -48,14 +48,12 @@ public:
              int const min,
              int const max,
              NameResolver resolve_name = {}) : name(name),
-                                               rawValue(raw_value),
+                                               raw_value(raw_value),
                                                min(min),
                                                max(max),
-                                               resolveName(std::move(resolve_name)) {
+                                               resolve_name(std::move(resolve_name)) {
         process();
     }
-
-    ~CronPart() = default;
 
     [[nodiscard]]
     auto getName() const -> std::string {
@@ -64,7 +62,7 @@ public:
 
     [[nodiscard]]
     auto get_raw_value() const -> std::string const& {
-        return rawValue;
+        return raw_value;
     }
 
     /// All contained values, sorted ascending.
@@ -98,10 +96,10 @@ public:
 
 private:
     std::string name;
-    std::string rawValue;
+    std::string raw_value;
     int min = 0;
     int max = 0;
-    NameResolver resolveName;
+    NameResolver resolve_name;
     std::vector<int> values;
 
     /// @return The limits (min, max) of the field with the given name.
@@ -125,7 +123,7 @@ private:
 
     [[nodiscard]]
     auto error(std::string const& reason) const -> std::invalid_argument {
-        return std::invalid_argument("Invalid " + name + " '" + rawValue + "': " + reason);
+        return std::invalid_argument("Invalid " + name + " '" + raw_value + "': " + reason);
     }
 
     /// Returns <code>std::nullopt</code> if the token isn't a number with up to 4 digits.
@@ -144,8 +142,8 @@ private:
     auto to_value(std::string_view const token) const -> int {
         auto value = to_number(token);
 
-        if(!value && resolveName) {
-            value = resolveName(token);
+        if(!value && resolve_name) {
+            value = resolve_name(token);
         }
 
         if(!value) {
@@ -217,15 +215,15 @@ private:
     }
 
     auto process() -> void {
-        if(rawValue.empty()) {
+        if(raw_value.empty()) {
             throw error("the value is empty.");
         }
 
-        if(rawValue.front() == ',' || rawValue.back() == ',' || rawValue.contains(",,")) {
+        if(raw_value.front() == ',' || raw_value.back() == ',' || raw_value.contains(",,")) {
             throw error("the list contains an empty element.");
         }
 
-        auto upper_value = rawValue;
+        auto upper_value = raw_value;
         StringUtils::to_upper(upper_value);
 
         for(auto const& element: StringUtils::split_by(upper_value, ',')) {

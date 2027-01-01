@@ -1,0 +1,3 @@
+# An unexpected exception ends an example, this is fine here
+InheritParentConfig: true
+Checks: -bugprone-exception-escape

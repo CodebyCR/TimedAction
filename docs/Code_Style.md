@@ -7,7 +7,7 @@ Modern, descriptive C++23 that reads more like Swift or Rust than like classic C
 | Tool | Checks | When |
 |---|---|---|
 | [`.clang-format`](../.clang-format) | The layout: indentation, braces, spaces | In the CI |
-| [`.clang-tidy`](../.clang-tidy) | The rules that clang-format can't express, like trailing return types | During the build, see [CMake Commands](../shell_commands/CMake_Commands.md) |
+| [`.clang-tidy`](../.clang-tidy) | The rules that clang-format can't express, like trailing return types | During the build, see [CMake Commands](../shell_commands/CMake_Commands.md). The CI also fails on warnings |
 
 The CI uses clang-format 23.1.8. Other versions can format some lines in another way:
 
@@ -30,7 +30,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 | Constants, macros, enum values | `UPPER_CASE` | `MAX_YEAR` |
 | Private members | no mark | `mutex`, not `mutex_` or `_mutex` |
 
-- Some older names don't follow these rules yet. New code does.
+- clang-tidy checks the private names, variables, parameters and constants. Some older public names don't follow these rules yet, they are changed before 1.0. New code follows them.
 - Use whole words instead of abbreviations.
 - Interfaces have no prefix, they end with `able` if possible: `Watchable`, `Schedulable`, `Timeable`.
 - A member can't have the name of a function in the same class: `running` next to `is_running()`.

@@ -65,7 +65,7 @@ private:
         std::map<std::thread::id, RunningTask> running_tasks;
         std::size_t max_long_running_tasks = 1;
         std::size_t idle_threads = 0;
-        bool isRunning = true;
+        bool is_running = true;
 
         /// Can another long running task be started? The mutex has to be locked.
         /// <br/>
@@ -96,10 +96,10 @@ private:
 
         while(true) {
             ++state.idle_threads;
-            state.wake_up.wait(lock, [&state] { return !state.isRunning || state.has_next(); });
+            state.wake_up.wait(lock, [&state] { return !state.is_running || state.has_next(); });
             --state.idle_threads;
 
-            if(!state.isRunning) {
+            if(!state.is_running) {
                 return;
             }
 
@@ -156,7 +156,7 @@ public:
         TaskQueue discarded;
         {
             const std::lock_guard<std::mutex> lock(state->mutex);
-            state->isRunning = false;
+            state->is_running = false;
             std::swap(discarded, state->queue);
         }
         state->wake_up.notify_all();

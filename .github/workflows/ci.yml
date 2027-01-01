@@ -19,6 +19,23 @@ jobs:
       - name: Check the format
         run: git ls-files -z '*.hpp' '*.cpp' | xargs -0 pipx run clang-format==23.1.8 --dry-run --Werror
 
+  # A newer version can have new checks, so it is fixed as well
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Ninja and clang-tidy
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pipx install clang-tidy==23.1.8
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DTIMED_ACTION_CLANG_TIDY_STRICT=ON
+          cmake --build build
+
   cmake:
     name: CMake (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -37,12 +54,21 @@ jobs:
             os: ubuntu-latest
             compiler: clang++
             flags: -fsanitize=address,undefined -fno-sanitize-recover=all
+          - name: Linux, GCC 13
+            os: ubuntu-latest
+            compiler: g++-13
+          - name: Linux, GCC 14
+            os: ubuntu-latest
+            compiler: g++-14
           - name: macOS, Apple Clang
             os: macos-latest
             compiler: clang++
           - name: Windows, Clang
             os: windows-latest
             compiler: clang++
+          - name: Windows, MSVC
+            os: windows-latest
+            compiler: cl
     steps:
       - uses: actions/checkout@v7
 
@@ -52,8 +78,18 @@ jobs:
 
       # The Microsoft STL needs a newer Clang than the preinstalled one
       - name: Update LLVM
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && matrix.compiler == 'clang++'
         run: choco upgrade llvm --yes --no-progress
+
+      # Ninja only finds cl.exe in the developer environment
+      - name: Set up MSVC
+        if: matrix.compiler == 'cl'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && set" | ForEach-Object {
+            if ($_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=') { $_ >> $env:GITHUB_ENV }
+          }
 
       - name: Configure
         run: >-
@@ -68,6 +104,14 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+      # A project of its own uses the installed library with find_package
+      - name: Install
+        run: |
+          cmake --install build --prefix installed
+          cmake -S tests/InstallTest -B build-install -G Ninja -DCMAKE_PREFIX_PATH="${{ github.workspace }}/installed" -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
+          cmake --build build-install
+          ctest --test-dir build-install --output-on-failure
 
   bazel:
     name: Bazel (${{ matrix.os }})

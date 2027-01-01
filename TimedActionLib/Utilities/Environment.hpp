@@ -16,8 +16,8 @@
 namespace ENV {
 
     /// return a environment variable or an empty string
-    static auto get_env_variable(std::string_view env_variable) -> std::string {
-        auto env_value = std::getenv(env_variable.data());
+    static auto get_env_variable(std::string const& env_variable) -> std::string {
+        const auto* const env_value = std::getenv(env_variable.c_str());
         return env_value ? env_value : "";
     }
 

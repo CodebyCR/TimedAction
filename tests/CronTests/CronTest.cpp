@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "../../TimedActionLib/Cron/Cron.hpp"
@@ -348,3 +349,9 @@ TEST_F(CronTest, PRE_BUILT_EXPRESSIONS) {
     EXPECT_EQ(CronExpression::everyWeek()->getWeekDayTimes(), std::vector<int>{1});
     EXPECT_EQ(CronExpression::everyMonth()->getDayOfMonthTimes(), std::vector<int>{1});
 }
+
+/// A declared destructor would turn each move into a copy
+static_assert(std::is_nothrow_move_constructible_v<CronPart>);
+static_assert(std::is_nothrow_move_constructible_v<WeekdayPart>);
+static_assert(std::is_nothrow_move_constructible_v<YearPart>);
+static_assert(std::is_nothrow_move_constructible_v<Cron>);

@@ -43,9 +43,9 @@ private:
     std::string name;
     CronPart minutes;
     CronPart hours;
-    CronPart daysOfMonth;
+    CronPart days_of_month;
     CronPart months;
-    WeekdayPart daysOfWeek;
+    WeekdayPart days_of_week;
     YearPart years;
     std::optional<TimeZone> time_zone;
 
@@ -78,9 +78,9 @@ public:
         : name(capsule.name),
           minutes("minute", capsule.minute),
           hours("hour", capsule.hour),
-          daysOfMonth("day", capsule.dayOfMonth),
+          days_of_month("day", capsule.dayOfMonth),
           months("month", capsule.month),
-          daysOfWeek(capsule.weekday),
+          days_of_week(capsule.weekday),
           years(capsule.year),
           time_zone(capsule.time_zone),
           unit(get_unit(minutes, hours)) {
@@ -104,6 +104,9 @@ public:
         return time_zone ? *time_zone : default_time_zone;
     }
 
+    /// The result can refer to the parameter, so a temporary time zone would be destroyed too early.
+    auto get_time_zone_or(TimeZone&& default_time_zone) const -> TimeZone const& = delete;
+
     [[nodiscard]]
     auto is_denied(std::chrono::local_seconds const& time_point) const -> bool {
         const auto day_point = std::chrono::floor<std::chrono::days>(time_point);
@@ -111,8 +114,8 @@ public:
         const auto time_of_day = std::chrono::hh_mm_ss{time_point - day_point};
         const auto year = static_cast<int>(date.year());
 
-        return daysOfWeek.contains(static_cast<int>(std::chrono::weekday{day_point}.c_encoding())) &&
-                daysOfMonth.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
+        return days_of_week.contains(static_cast<int>(std::chrono::weekday{day_point}.c_encoding())) &&
+                days_of_month.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
                 months.contains(static_cast<int>(static_cast<unsigned>(date.month()))) &&
                 years.next(year) == year &&
                 hours.contains(static_cast<int>(time_of_day.hours().count())) &&

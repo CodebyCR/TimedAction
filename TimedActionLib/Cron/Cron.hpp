@@ -56,9 +56,9 @@ private:
     CronPart seconds;
     CronPart minutes;
     CronPart hours;
-    CronPart daysOfMonth;
+    CronPart days_of_month;
     CronPart months;
-    WeekdayPart daysOfWeek;
+    WeekdayPart days_of_week;
     YearPart years;
     /// Without an own time zone, the one of the scheduler is used
     std::optional<TimeZone> time_zone;
@@ -81,9 +81,9 @@ private:
         this->seconds = CronPart("second", cron_parts[0]);
         this->minutes = CronPart("minute", cron_parts[1]);
         this->hours = CronPart("hour", cron_parts[2]);
-        this->daysOfMonth = CronPart("day", cron_parts[3]);
+        this->days_of_month = CronPart("day", cron_parts[3]);
         this->months = CronPart("month", cron_parts[4]);
-        this->daysOfWeek = WeekdayPart(cron_parts[5]);
+        this->days_of_week = WeekdayPart(cron_parts[5]);
         this->years = YearPart(cron_parts[6]);
 
         this->execution_times = get_execution_times_after(get_time_zone_or_local().now());
@@ -160,7 +160,7 @@ private:
             const auto date = std::chrono::local_days{year_month / std::chrono::day{static_cast<unsigned>(day)}};
             const auto weekday = static_cast<int>(std::chrono::weekday{date}.c_encoding());
 
-            if(daysOfMonth.contains(day) && daysOfWeek.contains(weekday)) {
+            if(days_of_month.contains(day) && days_of_week.contains(weekday)) {
                 return day;
             }
         }
@@ -235,14 +235,13 @@ private:
 public:
     Cron() = delete;
 
-    ~Cron() override = default;
 
     /// @param time_zone The cron expression describes the wall clock time of this time zone,
     ///                  without it the time zone of the scheduler is used.
     explicit Cron(CronCapsule const& capsule, std::optional<TimeZone> time_zone = std::nullopt) : time_zone(std::move(time_zone)) {
-        const auto& [second, minute, hour, dayOfMonth, month, weekday, year] = capsule;
+        const auto& [second, minute, hour, day_of_month, month, weekday, year] = capsule;
 
-        constructor_processing({second, minute, hour, dayOfMonth, month, weekday, year});
+        constructor_processing({second, minute, hour, day_of_month, month, weekday, year});
     }
 
     /// @param time_zone The cron expression describes the wall clock time of this time zone,
@@ -299,9 +298,9 @@ public:
         return seconds.get_raw_value() + ' ' +
                 minutes.get_raw_value() + ' ' +
                 hours.get_raw_value() + ' ' +
-                daysOfMonth.get_raw_value() + ' ' +
+                days_of_month.get_raw_value() + ' ' +
                 months.get_raw_value() + ' ' +
-                daysOfWeek.get_raw_value() + ' ' +
+                days_of_week.get_raw_value() + ' ' +
                 years.get_raw_value();
     }
 
@@ -328,7 +327,7 @@ public:
 
     [[nodiscard]]
     auto getDayOfMonthTimes() const -> std::vector<int> const& {
-        return this->daysOfMonth.get_values();
+        return this->days_of_month.get_values();
     }
 
     [[nodiscard]]
@@ -338,7 +337,7 @@ public:
 
     [[nodiscard]]
     auto getWeekDayTimes() const -> std::vector<int> const& {
-        return this->daysOfWeek.getContainedWeekdays();
+        return this->days_of_week.getContainedWeekdays();
     }
 
     [[nodiscard]]
@@ -515,10 +514,10 @@ inline auto operator""_cron(const char* str, std::size_t size) -> Cron {
 
 namespace CronExpression {
 
-    constexpr std::string_view every_minute = "0 * * * * * *";
+    constexpr std::string_view EVERY_MINUTE = "0 * * * * * *";
 
     static auto everyMinute() -> std::shared_ptr<Cron> {
-        return std::make_shared<Cron>(every_minute);
+        return std::make_shared<Cron>(EVERY_MINUTE);
     }
 
     static auto everyFiveMinutes() -> std::shared_ptr<Cron> {

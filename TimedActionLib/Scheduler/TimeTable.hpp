@@ -80,7 +80,7 @@ private:
     /// Prevents an endless search if all executions are denied
     static constexpr std::size_t MAX_SKIPS = 30'000;
 
-    mutable std::mutex mutex_;
+    mutable std::mutex mutex;
     std::vector<Entry> entries;
     DenyList deny_list;
     TimeZone time_zone;
@@ -97,8 +97,8 @@ private:
     std::thread::id starting_thread;
     std::condition_variable start_finished;
 
-    Listener _subscribe;
-    Listener _listen;
+    Listener subscribe_listener;
+    Listener drop_listener;
 
     /// A faulty timer must neither stop the watcher nor cause an endless loop.
     [[nodiscard]]
@@ -180,7 +180,7 @@ private:
     auto check_clock(TimePoint const& now) -> void {
         bool is_set_back = false;
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             const auto last = std::exchange(last_watch, now).value_or(now);
             is_set_back = now < last - CATCH_UP_LIMIT;
             const bool has_new_time_zone = local_time_zone.has_changed(now);
@@ -267,7 +267,7 @@ private:
     [[nodiscard]]
     auto take_due_actions(TimePoint const& now) -> std::vector<DueAction> {
         std::vector<DueAction> result;
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
 
         for(auto& entry: entries) {
             check_missed_execution(entry, now);
@@ -315,7 +315,7 @@ private:
     auto start_action(DueAction const& due_action) -> void {
         auto const& action = due_action.action;
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             const auto entry = find_entry(action);
             if(entry == entries.end() || entry->is_paused) {
                 return;
@@ -343,7 +343,7 @@ private:
         }
 
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             starting_action = nullptr;
         }
         start_finished.notify_all();
@@ -376,8 +376,8 @@ private:
         std::vector<std::shared_ptr<Schedulable>> finished;
         auto listener = Listener();
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
-            listener = _listen;
+            const std::lock_guard<std::mutex> lock(mutex);
+            listener = drop_listener;
             std::erase_if(entries, [this, &finished](Entry const& entry) {
                 const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied &&
                         !entry.is_missed && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
@@ -415,7 +415,7 @@ public:
 
         auto listener = Listener();
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             if(find_entry(action) != entries.end()) {
                 return false;
             }
@@ -433,7 +433,7 @@ public:
                 record_execution(entry, now);
             }
             entries.push_back(std::move(entry));
-            listener = _subscribe;
+            listener = subscribe_listener;
         }
 
         if(listener) {
@@ -449,7 +449,7 @@ public:
     auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
         auto listener = Listener();
         {
-            std::unique_lock<std::mutex> lock(mutex_);
+            std::unique_lock<std::mutex> lock(mutex);
             const auto entry = find_entry(action);
             if(entry == entries.end()) {
                 return false;
@@ -457,7 +457,7 @@ public:
             forget(*entry);
             entries.erase(entry);
             wait_for_start(lock, action);
-            listener = _listen;
+            listener = drop_listener;
         }
         action->discard_waiting();
 
@@ -473,7 +473,7 @@ public:
     /// A running execution isn't interrupted, waiting ones are discarded.
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         {
-            std::unique_lock<std::mutex> lock(mutex_);
+            std::unique_lock<std::mutex> lock(mutex);
             const auto entry = std::ranges::find(entries, action, &Entry::action);
             if(entry == entries.end() || entry->is_paused) {
                 return false;
@@ -495,7 +495,7 @@ public:
     /// <br/>
     /// If there are no further execution times, the job is dropped.
     auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto entry = std::ranges::find(entries, action, &Entry::action);
         if(entry == entries.end() || !entry->is_paused) {
             return false;
@@ -510,7 +510,7 @@ public:
     /// Skips all executions in the period of the rule, also those of the contained jobs.
     /// @return The id to remove the rule.
     auto deny(DenyRule rule) -> std::size_t {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto id = deny_list.add(std::move(rule));
         for(auto& entry: entries) {
             apply_deny_list(entry);
@@ -520,7 +520,7 @@ public:
 
     /// Removes the deny rule, returns <code>false</code> if it isn't contained.
     auto allow(std::size_t const id) -> bool {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         if(!deny_list.remove(id)) {
             return false;
         }
@@ -534,7 +534,7 @@ public:
 
     /// Is used by all jobs and deny rules without an own time zone, their next execution times are updated.
     auto set_time_zone(TimeZone const& new_time_zone) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         time_zone = new_time_zone;
         deny_list.set_time_zone(new_time_zone);
         update_next_executions(std::chrono::system_clock::now());
@@ -542,13 +542,13 @@ public:
 
     [[nodiscard]]
     auto get_time_zone() const -> TimeZone {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         return time_zone;
     }
 
     [[nodiscard]]
     auto is_paused(std::shared_ptr<Schedulable> const& action) const -> bool {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto entry = find_entry(action);
         return entry != entries.end() && entry->is_paused;
     }
@@ -557,7 +557,7 @@ public:
     auto discard_waiting() -> void override {
         std::vector<std::shared_ptr<Schedulable>> actions;
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             std::ranges::transform(entries, std::back_inserter(actions), &Entry::action);
         }
         for(auto const& action: actions) {
@@ -572,7 +572,7 @@ public:
     /// The count of contained jobs.
     [[nodiscard]]
     auto size() const -> std::size_t {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         return entries.size();
     }
 
@@ -584,7 +584,7 @@ public:
     /// The next execution time of the given job.
     [[nodiscard]]
     auto next_execution_of(std::shared_ptr<Schedulable> const& action) const -> std::optional<TimePoint> {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto entry = find_entry(action);
         return entry != entries.end()
                 ? entry->next_execution
@@ -596,14 +596,14 @@ public:
 
     /// Called when a job was dropped or its last execution is finished.
     auto on_listen(Listener listen) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
-        this->_listen = std::move(listen);
+        const std::lock_guard<std::mutex> lock(mutex);
+        this->drop_listener = std::move(listen);
     }
 
     /// Called when a job was added.
     auto on_subscribe(Listener subscribe) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
-        this->_subscribe = std::move(subscribe);
+        const std::lock_guard<std::mutex> lock(mutex);
+        this->subscribe_listener = std::move(subscribe);
     }
 
 
@@ -635,7 +635,7 @@ public:
                 result = time_point;
             }
         };
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto now = std::chrono::system_clock::now();
 
         for(auto const& entry: entries) {

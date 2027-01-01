@@ -35,8 +35,10 @@ auto add_on_the_fly(Scheduler& scheduler, std::string_view const command) -> voi
     }
 }
 
+/// An unexpected exception ends the demo, this is fine here
+// NOLINTNEXTLINE(bugprone-exception-escape)
 auto main() -> int {
-    constexpr auto brand = "\x1B[31m"
+    constexpr auto BRAND = "\x1B[31m"
                            "===========================================================================\n"
                            "Timed Action •\x1B[3m since 2022\x1B[0m\x1B[31m •\n"
                            "Version: 0.5.0\n"
@@ -44,7 +46,7 @@ auto main() -> int {
                            "Copyright © 2023. Christoph Rohde\n"
                            "Licence: MIT\n"
                            "===========================================================================\n\x1B[0m";
-    std::cout << brand << std::endl;
+    std::cout << BRAND << std::endl;
 
     auto scheduler = Scheduler::get_instance();
     scheduler->add(ActionCapsule{
