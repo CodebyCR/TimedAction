@@ -1,0 +1,14 @@
+# These checks don't help in tests:
+#   - unchecked-optional-access:      a test fails if an expected value is missing
+#   - std-exception-baseclass:        'throw 42' tests that other exceptions are handled as well
+#   - exception-escape, throwing-static-initialization: an unexpected exception lets the test fail
+#   - random-generator-seed:          a constant seed makes a run repeatable
+#   - inefficient-vector-operation:   the speed of a few elements doesn't matter
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -bugprone-std-exception-baseclass,
+  -bugprone-exception-escape,
+  -bugprone-throwing-static-initialization,
+  -bugprone-random-generator-seed,
+  -performance-inefficient-vector-operation

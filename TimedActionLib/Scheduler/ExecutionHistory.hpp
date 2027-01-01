@@ -38,13 +38,13 @@ public:
 private:
     std::filesystem::path path;
 
-    mutable std::mutex mutex_;
+    mutable std::mutex mutex;
     /// The comparison also takes a std::string_view
     std::map<std::string, TimePoint, std::less<>> executions;
     bool has_changed = false;
     TimePoint last_save;
 
-    /// Only one thread can write the file at the same time. Is always locked before mutex_.
+    /// Only one thread can write the file at the same time. Is always locked before mutex.
     std::mutex file_mutex;
     bool is_error_reported = false;
 
@@ -114,7 +114,7 @@ public:
     /// The last start of the job, or the time since when it is known.
     [[nodiscard]]
     auto find(std::string_view const name) const -> std::optional<TimePoint> {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         const auto entry = executions.find(name);
         return entry != executions.end()
                 ? std::optional(entry->second)
@@ -122,7 +122,7 @@ public:
     }
 
     auto record(std::string_view const name, TimePoint const& time_point) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         if(const auto entry = executions.find(name); entry != executions.end()) {
             entry->second = time_point;
         }
@@ -134,7 +134,7 @@ public:
 
     /// Like <code>record</code>, but ignores unknown jobs: the last execution of a job can begin after it was dropped.
     auto update(std::string_view const name, TimePoint const& time_point) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         if(const auto entry = executions.find(name); entry != executions.end()) {
             entry->second = time_point;
             has_changed = true;
@@ -142,7 +142,7 @@ public:
     }
 
     auto forget(std::string_view const name) -> void {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         if(const auto entry = executions.find(name); entry != executions.end()) {
             executions.erase(entry);
             has_changed = true;
@@ -152,7 +152,7 @@ public:
     /// When the file has to be saved, <code>std::nullopt</code> without a change.
     [[nodiscard]]
     auto next_save() const -> std::optional<TimePoint> {
-        const std::lock_guard<std::mutex> lock(mutex_);
+        const std::lock_guard<std::mutex> lock(mutex);
         return has_changed
                 ? std::optional(last_save + SAVE_INTERVAL)
                 : std::nullopt;
@@ -163,7 +163,7 @@ public:
         const std::lock_guard<std::mutex> file_lock(file_mutex);
         auto content = std::ostringstream();
         {
-            const std::lock_guard<std::mutex> lock(mutex_);
+            const std::lock_guard<std::mutex> lock(mutex);
             /// Also without a change: after the clock was set back, the last one would be in the future
             last_save = now;
             if(!std::exchange(has_changed, false)) {

@@ -11,6 +11,10 @@
 ### Unreleased
 
 - Breaking: the header `Utilities/Dispacher.hpp` is renamed to `Utilities/Dispatcher.hpp`. The class has the same name as before.
+- Breaking: the constants `CronExpression::every_minute` and `Watcher::watch_sleep` are renamed to `EVERY_MINUTE` and `WATCH_SLEEP`.
+- `ENV::get_env_variable` takes a `std::string const&` instead of a `std::string_view`, which doesn't have to end with a zero.
+- Fixed: a `Cron` and its parts were copied instead of moved.
+- Fixed: an exception while the `Logger` was destroyed ended the program.
 - New `When` to describe execution times by named fields: `.execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8}`. Fields can be left out, and the compiler finds invalid values.
 - Fixed: with `Catch Up Missed Executions`, an execution was lost if the program ended while it was still waiting for a thread. Now a start is only saved when the execution really begins, and before its action is called: a job that crashes the program isn't repeated after each restart.
 - Fixed: an execution timer that throws something else than a `std::exception` prevented the start of other jobs which were due at the same time.

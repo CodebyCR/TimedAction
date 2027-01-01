@@ -52,7 +52,7 @@ public:
 
     /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
     auto add(std::shared_ptr<Schedulable> const& action) -> bool {
-        const bool is_added = timeTable_ptr->add(action);
+        const bool is_added = time_table->add(action);
         watcher.notify();
         return is_added;
     }
@@ -83,7 +83,7 @@ public:
     /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
     /// Call <code>stop()</code> of the job to wait for it.
     auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
-        return timeTable_ptr->drop(action);
+        return time_table->drop(action);
     }
 
     /// Removes the watchable, for example a hot folder. Returns <code>false</code> if it isn't contained.
@@ -98,7 +98,7 @@ public:
     /// <br/>
     /// A running execution isn't interrupted, call <code>cancel()</code> of the job to end it early.
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
-        const bool is_changed = timeTable_ptr->pause(action);
+        const bool is_changed = time_table->pause(action);
         if(is_changed) {
             Console::print_line("[ TimeTable | PAUSED ] -> '" + action->getName() + "'");
         }
@@ -110,9 +110,9 @@ public:
     /// <br/>
     /// If there are no further execution times, the job is dropped.
     auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
-        const bool is_changed = timeTable_ptr->resume(action);
+        const bool is_changed = time_table->resume(action);
         if(is_changed) {
-            const auto next_execution = timeTable_ptr->next_execution_of(action);
+            const auto next_execution = time_table->next_execution_of(action);
             Console::print_line("[ TimeTable | RESUMED ] -> '" + action->getName() + "'" +
                                 (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
             watcher.notify();
@@ -122,7 +122,7 @@ public:
 
     [[nodiscard]]
     auto is_paused(std::shared_ptr<Schedulable> const& action) const -> bool {
-        return timeTable_ptr->is_paused(action);
+        return time_table->is_paused(action);
     }
 
     /// Skips all executions in the given period, for example at the weekend:
@@ -133,14 +133,14 @@ public:
     /// @throws std::invalid_argument If a field is invalid or all fields are missing.
     auto deny(DenyCapsule const& capsule) -> std::size_t {
         const auto rule = DenyRule(capsule);
-        const auto id = timeTable_ptr->deny(rule);
+        const auto id = time_table->deny(rule);
         Console::print_line("[ DenyList | ADDED ] -> '" + rule.getName() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
         return id;
     }
 
     /// Removes the deny rule, returns <code>false</code> if it isn't contained.
     auto allow(std::size_t const id) -> bool {
-        const bool is_removed = timeTable_ptr->allow(id);
+        const bool is_removed = time_table->allow(id);
         watcher.notify();
         return is_removed;
     }
@@ -151,14 +151,14 @@ public:
     /// <br/>
     /// Example: <code>scheduler->set_time_zone(TimeZone("America/New_York"))</code>
     auto set_time_zone(TimeZone const& time_zone) -> void {
-        timeTable_ptr->set_time_zone(time_zone);
+        time_table->set_time_zone(time_zone);
         Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.getName() + "'");
         watcher.notify();
     }
 
     [[nodiscard]]
     auto get_time_zone() const -> TimeZone {
-        return timeTable_ptr->get_time_zone();
+        return time_table->get_time_zone();
     }
 
     /// Starts the thread that watches the watchables, does nothing if it is already running.
@@ -209,7 +209,7 @@ public:
            << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
-           << "Time Table has      " << timeTable_ptr->size() << " entries.\n"
+           << "Time Table has      " << time_table->size() << " entries.\n"
            << "Thread pool has     " << thread_pool->size() << " of " << thread_pool->get_max_threads() << " threads, "
            << thread_pool->get_waiting_tasks() << " waiting execution(s).\n"
            << "Scheduler is        " << (is_running() ? "running" : "stopped") << ".\n"
@@ -239,7 +239,7 @@ private:
     bool allow_parallel_executions = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(TIMED_ACTION, ALLOW_PARALLEL_EXECUTIONS), false);
     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance();
-    std::shared_ptr<TimeTable> timeTable_ptr = std::make_shared<TimeTable>(
+    std::shared_ptr<TimeTable> time_table = std::make_shared<TimeTable>(
             enable_deny_list, create_history(Dispatcher::to_bool_or_else(dispatcher.env_lookup(SCHEDULER, CATCH_UP), false)));
 
     /// Has to be the last attribute: its thread is stopped first
@@ -270,17 +270,17 @@ private:
     }
 
     Scheduler() {
-        timeTable_ptr->set_time_zone(get_time_zone_or_local(dispatcher.env_lookup(SCHEDULER, TIME_ZONE)));
-        timeTable_subscribe_listener();
-        timeTable_drop_listener();
-        watcher.add(timeTable_ptr);
+        time_table->set_time_zone(get_time_zone_or_local(dispatcher.env_lookup(SCHEDULER, TIME_ZONE)));
+        time_table_subscribe_listener();
+        time_table_drop_listener();
+        watcher.add(time_table);
     }
 
     /// \brief <h3>Time Table subscribe listener</h3>
     /// \details This method is called when a new job is added to the time table.
-    auto timeTable_subscribe_listener() -> void {
+    auto time_table_subscribe_listener() -> void {
         /// A raw pointer, a shared one would be a cycle
-        timeTable_ptr->on_subscribe([time_table = timeTable_ptr.get()](std::shared_ptr<Schedulable> const& job) {
+        time_table->on_subscribe([time_table = time_table.get()](std::shared_ptr<Schedulable> const& job) {
             const auto next_execution = time_table->next_execution_of(job);
             Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->getName() + "'" +
                                 (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
@@ -289,8 +289,8 @@ private:
 
     /// \brief <h3>Time Table drop listener</h3>
     /// \details This listener is called when a job is dropped from the timeTable.
-    auto timeTable_drop_listener() -> void {
-        timeTable_ptr->on_listen([](std::shared_ptr<Schedulable> const& job) {
+    auto time_table_drop_listener() -> void {
+        time_table->on_listen([](std::shared_ptr<Schedulable> const& job) {
             Console::print_line("[ TimeTable | DROPPED ] -> '" + job->getName() + "'");
         });
     }

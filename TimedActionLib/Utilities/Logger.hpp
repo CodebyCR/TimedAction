@@ -21,29 +21,29 @@ private:
 
     /// Attributes
     Dispatcher dispatcher;
-    bool _log_to_cout = Dispatcher::to_bool_or_else(
+    bool log_to_cout = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(LOG, LOG_TO_COUT), true);
 
-    std::filesystem::path _log_folder = dispatcher.env_lookup(LOG, LOG_FOLDER)
-                                                .value_or("../../logs");
+    std::filesystem::path log_folder = dispatcher.env_lookup(LOG, LOG_FOLDER)
+                                               .value_or("../../logs");
 
     /// Protects the buffer, the log file and the output
-    std::mutex m_mutex;
-    bool m_useCout;
-    std::ofstream m_logfile{"log.txt"};
-    std::stringstream m_buffer;
-    std::streambuf* m_coutbuf = std::cout.rdbuf();
+    std::mutex mutex;
+    bool use_cout;
+    std::ofstream log_file{"log.txt"};
+    std::stringstream buffer;
+    std::streambuf* cout_buffer = std::cout.rdbuf();
     /// Writes to the original target of cout
-    std::ostream m_coutStream{m_coutbuf};
-    bool m_isRedirected;
+    std::ostream cout_stream{cout_buffer};
+    bool is_redirected;
 
     /// Writes the buffer to all targets and resets it, the mutex has to be locked.
     auto write_buffer() -> void {
-        m_logfile << m_buffer.str() << std::flush;
-        if(m_useCout) {
-            m_coutStream << m_buffer.str() << std::flush;
+        log_file << buffer.str() << std::flush;
+        if(use_cout) {
+            cout_stream << buffer.str() << std::flush;
         }
-        m_buffer.str("");
+        buffer.str("");
     }
 
     //#include <source_location>
@@ -66,8 +66,8 @@ protected:
             return traits_type::not_eof(c);
         }
 
-        const std::lock_guard<std::mutex> lock(m_mutex);
-        m_buffer.put(traits_type::to_char_type(c));
+        const std::lock_guard<std::mutex> lock(mutex);
+        buffer.put(traits_type::to_char_type(c));
         if(c == '\n') {
             write_buffer();
         }
@@ -77,10 +77,10 @@ protected:
 
 public:
     /// @param use_cout Redirects std::cout, so everything is written to the console and the log file.
-    explicit Logger(bool use_cout = false) : m_useCout(use_cout), m_isRedirected(use_cout) {
-        std::filesystem::create_directories(_log_folder);
+    explicit Logger(bool use_cout = false) : use_cout(use_cout), is_redirected(use_cout) {
+        std::filesystem::create_directories(log_folder);
 
-        if(m_isRedirected) {
+        if(is_redirected) {
             // set cout to use this Logger's streambuf instead
             std::cout.rdbuf(this);
         }
@@ -90,35 +90,41 @@ public:
     auto operator=(Logger const&) -> Logger& = delete;
 
     ~Logger() override {
-        if(m_isRedirected) {
+        if(is_redirected) {
             // restore the original cout streambuf
-            std::cout.rdbuf(m_coutbuf);
+            std::cout.rdbuf(cout_buffer);
         }
-        flush();
+        try {
+            flush();
+        }
+        catch(...) {
+            /// An exception of a destructor would end the program
+            std::cerr << "The last lines of the log can't be written.\n";
+        }
     }
 
     auto operator<<(std::ostream& (*pf)(std::ostream&)) -> Logger& {
-        const std::lock_guard<std::mutex> lock(m_mutex);
-        pf(m_buffer);
+        const std::lock_guard<std::mutex> lock(mutex);
+        pf(buffer);
         return *this;
     }
 
     auto info(std::string_view info) -> Logger& {
-        const std::lock_guard<std::mutex> lock(m_mutex);
-        m_buffer << "[INFO]: " << info << std::endl;
+        const std::lock_guard<std::mutex> lock(mutex);
+        buffer << "[INFO]: " << info << std::endl;
 
         return *this;
     }
 
     auto flush() -> void {
-        const std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(mutex);
         write_buffer();
     }
 
 
     auto toggle_cout() -> void {
-        const std::lock_guard<std::mutex> lock(m_mutex);
-        m_useCout = !m_useCout;
+        const std::lock_guard<std::mutex> lock(mutex);
+        use_cout = !use_cout;
     }
 };
 

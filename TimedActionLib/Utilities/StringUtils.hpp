@@ -65,12 +65,12 @@ namespace StringUtils {
     /// Returns an empty string if there is no such substring.
     [[nodiscard]]
     static auto get_substring(std::string_view str, const char start, const char end) -> std::string {
-        auto startPos = str.find_first_of(start);
-        auto endPos = str.find_last_of(end);
-        if(startPos == std::string_view::npos || endPos == std::string_view::npos || endPos < startPos) {
+        auto start_position = str.find_first_of(start);
+        auto end_position = str.find_last_of(end);
+        if(start_position == std::string_view::npos || end_position == std::string_view::npos || end_position < start_position) {
             return "";
         }
-        return std::string(str.substr(startPos, endPos - startPos + 1));
+        return std::string(str.substr(start_position, end_position - start_position + 1));
     }
 
     static auto split_by(std::string_view str, const char delimiter) -> std::vector<std::string> {
@@ -209,7 +209,7 @@ namespace StringUtils {
     [[nodiscard]]
     static auto save_split(std::string_view str, char delimiter, char mask) -> std::vector<std::string> {
         std::vector<std::string> result;
-        std::string currentString;
+        std::string current_string;
         std::size_t count = 0;
 
         for(char c: str) {
@@ -218,16 +218,16 @@ namespace StringUtils {
             }
 
             if(c == delimiter && count % 2 == 0) {
-                result.push_back(currentString);
-                currentString.clear();
+                result.push_back(current_string);
+                current_string.clear();
             }
             else {
-                currentString += c;
+                current_string += c;
             }
         }
 
-        if(!currentString.empty()) {
-            result.push_back(currentString);
+        if(!current_string.empty()) {
+            result.push_back(current_string);
         }
 
         return result;
@@ -243,7 +243,7 @@ namespace StringUtils {
                             const char start_mask,
                             const char end_mask) -> std::vector<std::string> {
         std::vector<std::string> result;
-        std::string currentString;
+        std::string current_string;
         bool closed_mask = true;
 
         //        std::ranges::for_each(input, [&](char c) {
@@ -256,16 +256,16 @@ namespace StringUtils {
             }
 
             if(c == delimiter && closed_mask) {
-                result.push_back(currentString);
-                currentString.clear();
+                result.push_back(current_string);
+                current_string.clear();
             }
             else {
-                currentString += c;
+                current_string += c;
             }
         });
 
-        if(!currentString.empty()) {
-            result.push_back(currentString);
+        if(!current_string.empty()) {
+            result.push_back(current_string);
         }
 
         return result;

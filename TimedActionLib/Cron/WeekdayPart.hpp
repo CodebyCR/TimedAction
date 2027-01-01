@@ -45,8 +45,6 @@ public:
         part.transform_values([](int const weekday) { return weekday % 7; });
     }
 
-    ~WeekdayPart() = default;
-
     [[nodiscard]]
     auto getName() const -> std::string {
         return name;

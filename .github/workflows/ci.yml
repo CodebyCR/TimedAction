@@ -19,6 +19,23 @@ jobs:
       - name: Check the format
         run: git ls-files -z '*.hpp' '*.cpp' | xargs -0 pipx run clang-format==23.1.8 --dry-run --Werror
 
+  # A newer version can have new checks, so it is fixed as well
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Ninja and clang-tidy
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pipx install clang-tidy==23.1.8
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DTIMED_ACTION_CLANG_TIDY_STRICT=ON
+          cmake --build build
+
   cmake:
     name: CMake (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
