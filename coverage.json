@@ -260,36 +260,20 @@
     },
     {
       "functions" : {
-        "covered" : 19,
-        "total" : 24
+        "covered" : 26,
+        "total" : 26
       },
       "lines" : {
-        "covered" : 109,
-        "total" : 126
+        "covered" : 142,
+        "total" : 142
       },
       "path" : "TimedActionLib/Cron/When.hpp",
       "regions" : {
-        "covered" : 69,
-        "total" : 76
+        "covered" : 88,
+        "total" : 88
       },
       "uncoveredLines" : [
-        69,
-        70,
-        71,
-        97,
-        98,
-        99,
-        111,
-        112,
-        113,
-        200,
-        201,
-        202,
-        203,
-        204,
-        335,
-        336,
-        337
+
       ]
     },
     {
@@ -556,17 +540,15 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 136,
+        "covered" : 138,
         "total" : 150
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 93,
+        "covered" : 94,
         "total" : 101
       },
       "uncoveredLines" : [
-        107,
-        108,
         162,
         163,
         164,
@@ -592,7 +574,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 56,
+        "covered" : 55,
         "total" : 63
       },
       "uncoveredLines" : [
@@ -692,12 +674,12 @@
         "total" : 18
       },
       "lines" : {
-        "covered" : 154,
+        "covered" : 151,
         "total" : 163
       },
       "path" : "TimedActionLib/Scheduler/Watcher.hpp",
       "regions" : {
-        "covered" : 64,
+        "covered" : 63,
         "total" : 70
       },
       "uncoveredLines" : [
@@ -709,7 +691,10 @@
         151,
         176,
         219,
-        250
+        250,
+        257,
+        258,
+        259
       ]
     },
     {
@@ -925,17 +910,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 752,
-    "total" : 779
+    "covered" : 759,
+    "total" : 781
   },
   "lines" : {
-    "covered" : 4206,
-    "total" : 4416
+    "covered" : 4238,
+    "total" : 4432
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2259,
-    "total" : 2362
+    "covered" : 2277,
+    "total" : 2374
   },
   "unmeasuredFiles" : [
 
