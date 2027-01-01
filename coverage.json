@@ -540,6 +540,24 @@
     },
     {
       "functions" : {
+        "covered" : 2,
+        "total" : 2
+      },
+      "lines" : {
+        "covered" : 11,
+        "total" : 11
+      },
+      "path" : "TimedActionLib/Scheduler/DenyWhen.hpp",
+      "regions" : {
+        "covered" : 5,
+        "total" : 5
+      },
+      "uncoveredLines" : [
+
+      ]
+    },
+    {
+      "functions" : {
         "covered" : 13,
         "total" : 13
       },
@@ -564,15 +582,17 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 138,
+        "covered" : 136,
         "total" : 150
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 94,
+        "covered" : 93,
         "total" : 101
       },
       "uncoveredLines" : [
+        107,
+        108,
         162,
         163,
         164,
@@ -602,21 +622,21 @@
         "total" : 63
       },
       "uncoveredLines" : [
-        75,
         76,
         77,
-        174,
-        175,
-        176,
-        269,
-        279,
-        280,
-        281,
-        282,
+        78,
+        178,
+        179,
+        180,
+        273,
         283,
         284,
         285,
-        286
+        286,
+        287,
+        288,
+        289,
+        290
       ]
     },
     {
@@ -667,17 +687,15 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 419,
+        "covered" : 421,
         "total" : 433
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 282,
+        "covered" : 283,
         "total" : 291
       },
       "uncoveredLines" : [
-        178,
-        179,
         197,
         198,
         359,
@@ -934,17 +952,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 773,
-    "total" : 796
+    "covered" : 775,
+    "total" : 798
   },
   "lines" : {
-    "covered" : 4315,
-    "total" : 4516
+    "covered" : 4326,
+    "total" : 4527
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2359,
-    "total" : 2462
+    "covered" : 2364,
+    "total" : 2467
   },
   "unmeasuredFiles" : [
 
