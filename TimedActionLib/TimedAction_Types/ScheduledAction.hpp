@@ -421,10 +421,11 @@ public:
 
     explicit ScheduledAction(ActionCapsule const& action,
                              bool allow_parallel_executions = false,
-                             std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance())
+                             std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
+                             std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
         : ScheduledAction(action.name, action.execution_timer, action.action,
                           allow_parallel_executions, action.priority, std::move(thread_pool),
-                          NotificationCenter::get_instance(),
+                          std::move(notification_center),
                           {.expected_duration = action.expected_duration,
                            .on_success = action.on_success,
                            .on_failure = action.on_failure,
