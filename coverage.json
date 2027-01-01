@@ -101,17 +101,17 @@
     },
     {
       "functions" : {
-        "covered" : 6,
-        "total" : 6
+        "covered" : 7,
+        "total" : 7
       },
       "lines" : {
-        "covered" : 45,
-        "total" : 45
+        "covered" : 48,
+        "total" : 48
       },
       "path" : "TimedActionLib/Cron/LocalTime.hpp",
       "regions" : {
-        "covered" : 6,
-        "total" : 6
+        "covered" : 7,
+        "total" : 7
       },
       "uncoveredLines" : [
 
@@ -565,27 +565,27 @@
         "total" : 26
       },
       "lines" : {
-        "covered" : 133,
-        "total" : 145
+        "covered" : 134,
+        "total" : 146
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 55,
+        "covered" : 56,
         "total" : 62
       },
       "uncoveredLines" : [
         74,
         75,
         76,
-        253,
-        263,
-        264,
+        255,
         265,
         266,
         267,
         268,
         269,
-        270
+        270,
+        271,
+        272
       ]
     },
     {
@@ -887,17 +887,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 739,
-    "total" : 764
+    "covered" : 740,
+    "total" : 765
   },
   "lines" : {
-    "covered" : 4117,
-    "total" : 4324
+    "covered" : 4121,
+    "total" : 4328
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2193,
-    "total" : 2296
+    "covered" : 2195,
+    "total" : 2297
   },
   "unmeasuredFiles" : [
 
