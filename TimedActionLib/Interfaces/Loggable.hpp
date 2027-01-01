@@ -16,10 +16,9 @@ namespace TimedAction {
 /// A logger with the usual functions, for example the ones of Environment Log and spdlog.
 ///
 /// It doesn't have to know TimedAction or to inherit from anything, the compiler only checks its functions.
-/// A warning is either `warning` or `warn`, and `success` is optional.
+/// A warning is either `warning` or `warn`. Without `debug` or `success`, `info` is used.
 template<typename T>
 concept Loggable = requires(T& logger, std::string const& text) {
-    logger.debug(text);
     logger.info(text);
     logger.error(text);
 } && (requires(T& logger, std::string const& text) { logger.warning(text); } || requires(T& logger, std::string const& text) { logger.warn(text); });
@@ -40,7 +39,12 @@ auto to_output(std::shared_ptr<T> logger) -> Console::Output {
         const std::string text = entry.source + ": " + entry.message;
         switch(entry.level) {
             case Log::Level::VERBOSE:
-                logger->debug(text);
+                if constexpr(requires { logger->debug(text); }) {
+                    logger->debug(text);
+                }
+                else {
+                    logger->info(text);
+                }
                 break;
             case Log::Level::INFO:
                 logger->info(text);

@@ -41,14 +41,23 @@ struct ShortLogger {
     auto error(T const& text) -> void { lines.push_back("error " + std::string(text)); }
 };
 
+/// Has only the necessary functions
+struct SmallLogger {
+    Lines lines;
+
+    auto info(std::string_view text) -> void { lines.push_back("info " + std::string(text)); }
+    auto warning(std::string_view text) -> void { lines.push_back("warning " + std::string(text)); }
+    auto error(std::string_view text) -> void { lines.push_back("error " + std::string(text)); }
+};
+
 struct WithoutWarnings {
-    auto debug(std::string_view) -> void {}
     auto info(std::string_view) -> void {}
     auto error(std::string_view) -> void {}
 };
 
 static_assert(Loggable<FullLogger>);
 static_assert(Loggable<ShortLogger>);
+static_assert(Loggable<SmallLogger>);
 static_assert(!Loggable<WithoutWarnings>);
 static_assert(!Loggable<std::string>);
 
@@ -79,6 +88,13 @@ TEST_F(LoggableTest, OTHER_AND_MISSING_NAMES) {
     Console::set_output(to_output(logger));
     print_all();
     EXPECT_EQ(logger->lines, Lines({"debug job: text", "info job: text", "info job: text", "warn job: text", "error job: text"}));
+}
+
+TEST_F(LoggableTest, ONLY_NECESSARY_FUNCTIONS) {
+    const auto logger = std::make_shared<SmallLogger>();
+    Console::set_output(to_output(logger));
+    print_all();
+    EXPECT_EQ(logger->lines, Lines({"info job: text", "info job: text", "info job: text", "warning job: text", "error job: text"}));
 }
 
 TEST_F(LoggableTest, KEEPS_THE_LOGGER) {
