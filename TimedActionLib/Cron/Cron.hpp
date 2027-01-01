@@ -45,7 +45,8 @@
 /// It describes the time of the scheduler (by default the local time), or the time of an own time zone:
 /// `Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"))`
 ///
-/// An expression with five parts is read as in a crontab: `minute hour day month weekday`.
+/// The year can be missing, as in Spring: `second minute hour day month weekday`.
+/// The second can only be missing together with the year, as in a crontab: `minute hour day month weekday`.
 ///
 /// A time matches if **all** parts match, this includes the day of the month **and** the weekday.
 class Cron : public Timeable {
@@ -70,12 +71,12 @@ private:
     /// For outsourcing the constructor logic of the different constructors
     auto constructor_processing(std::vector<std::string> cron_parts) -> void {
         if(cron_parts.size() == 5) {
-            /// without a year, as in a crontab
-            cron_parts.emplace_back("*");
+            /// without seconds, as in a crontab
+            cron_parts.emplace(cron_parts.begin(), "0");
         }
         if(cron_parts.size() == 6) {
-            /// without seconds
-            cron_parts.emplace(cron_parts.begin(), "0");
+            /// without a year, as in Spring
+            cron_parts.emplace_back("*");
         }
 
         if(cron_parts.size() != 7) {
