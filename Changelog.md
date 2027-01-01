@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- The ReadMe says that on Windows the program has to be restarted after the time zone of the system has changed.
 - Fixed: a test failed if the Scheduler.json of the machine defines another `Date Format`.
 - All functions are named in `snake_case`: `get_name()` instead of `getName()`, `CronExpression::every_minute()` instead of `everyMinute()`. The old names still work with a warning of the compiler, they are removed before 1.0.
 - Breaking: the field `dayOfMonth` of a deny rule is named `day_of_month`.
