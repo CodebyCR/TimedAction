@@ -102,8 +102,15 @@ namespace Console {
         settings.is_level_set_in_code = true;
     }
 
+    /// The messages of this thread while it has a `Collector`, otherwise `nullptr`
+    inline thread_local std::vector<Entry>* collected = nullptr;
+
     /// Writes all entries at once, so they aren't mixed up with others.
     inline auto print(std::vector<Entry> const& entries) -> void {
+        if(collected != nullptr) {
+            collected->insert(collected->end(), entries.begin(), entries.end());
+            return;
+        }
         const std::lock_guard<std::recursive_mutex> lock(console_mutex);
         /// A copy, because the output can replace itself
         const auto output = settings.output;
@@ -129,6 +136,42 @@ namespace Console {
             }
         }
     }
+
+    /// ### Collector
+    /// Keeps the messages of this thread and writes them when it is destroyed.
+    ///
+    /// Needed before a static variable is initialized: if a message was written meanwhile,
+    /// an output which uses the same variable would wait for itself.
+    class Collector {
+    private:
+        std::vector<Entry> entries;
+        /// Only the outer one collects
+        bool is_outer = collected == nullptr;
+
+    public:
+        Collector() {
+            if(is_outer) {
+                collected = &entries;
+            }
+        }
+
+        Collector(Collector const&) = delete;
+        auto operator=(Collector const&) -> Collector& = delete;
+
+        ~Collector() {
+            if(!is_outer) {
+                return;
+            }
+            collected = nullptr;
+            try {
+                print(entries);
+            }
+            catch(...) {
+                /// An exception of a destructor would end the program
+                std::cerr << "Some messages can't be written.\n";
+            }
+        }
+    };
 
     /// Example: `[ TimeTable | FOUND ] -> 'report'`, the message of the entry is `FOUND 'report'`
     inline auto print(Log::Level const level, std::string_view const source, std::string_view const event, std::string_view const message) -> void {
