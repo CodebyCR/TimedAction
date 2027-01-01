@@ -175,6 +175,8 @@ The settings are in a Scheduler.json, its path is in the environment variable `S
 
 All settings with their default values are in [examples/Scheduler.json](examples/Scheduler.json) and described in the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Configuration).
 
+Without `Time Zone`, the one of the system is used. On macOS and Linux a running program follows if it changes. **On Windows the program has to be restarted.**
+
 ### Output
 
 The scheduler writes to `std::cout`, warnings and failures to `std::cerr`. `to_output` passes its messages to your own logger. TimedAction doesn't depend on one, it only needs the usual functions, like the ones of [Environment Log](https://github.com/CodebyCR/Environment-Log) and [spdlog](https://github.com/gabime/spdlog):
