@@ -150,15 +150,16 @@ public:
     }
 
     /// Writes the file if something has changed.
-    auto save() -> void {
+    auto save(TimePoint const& now = std::chrono::system_clock::now()) -> void {
         const std::lock_guard<std::mutex> file_lock(file_mutex);
         auto content = std::ostringstream();
         {
             const std::lock_guard<std::mutex> lock(mutex_);
+            /// Also without a change: after the clock was set back, the last one would be in the future
+            last_save = now;
             if(!std::exchange(has_changed, false)) {
                 return;
             }
-            last_save = std::chrono::system_clock::now();
             for(auto const& [name, time_point]: executions) {
                 content << std::chrono::floor<std::chrono::milliseconds>(time_point.time_since_epoch()).count() << ' ' << name << '\n';
             }

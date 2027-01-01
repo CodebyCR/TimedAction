@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../Cron/LocalTimeZoneObserver.hpp"
+#include "../Cron/TimeZone.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Watchable.hpp"
 #include "../Utilities/Console.hpp"
@@ -37,6 +39,9 @@ public:
 
     /// If the time table is late (for example because the computer was sleeping),
     /// a job is executed once and older execution times than this are skipped.
+    /// <br/>
+    /// If the system clock is set back by more than this, the jobs follow the new time and can repeat executions.
+    /// After smaller corrections they wait, so nothing is executed twice.
     static constexpr std::chrono::seconds CATCH_UP_LIMIT = std::chrono::seconds(10);
 
 private:
@@ -44,6 +49,8 @@ private:
         std::shared_ptr<Schedulable> action;
         /// Empty after the last execution and while the job is paused
         std::optional<TimePoint> next_execution;
+        /// The next execution is the first allowed one after this time point
+        TimePoint searched_from {};
         bool is_paused = false;
         /// Does the deny list skip executions before the next one? Without a next one, all are denied.
         bool is_denied = false;
@@ -73,6 +80,10 @@ private:
     bool is_deny_list_enabled;
     /// <code>nullptr</code> if missed executions aren't caught up
     std::shared_ptr<ExecutionHistory> history;
+
+    /// To notice that the system clock was set back
+    std::optional<TimePoint> last_watch;
+    LocalTimeZoneObserver local_time_zone {std::chrono::system_clock::now()};
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
     Schedulable const* starting_action = nullptr;
@@ -131,8 +142,52 @@ private:
     auto set_next_execution(Entry& entry, TimePoint const& time_point) const -> void {
         const auto candidate = get_next_execution(*entry.action, time_point, time_zone);
         const auto next = candidate ? skip_denied(*entry.action, *candidate) : NextExecution();
+        entry.searched_from = time_point;
         entry.next_execution = next.time_point;
         entry.is_denied = next.is_denied;
+    }
+
+    /// Searches the next execution times again, because the clock or the time zone has changed. The mutex has to be locked.
+    /// <br/>
+    /// Jobs which don't depend on the wall clock time keep their rhythm, like intervals.
+    /// @param set_back How far the clock was set back
+    auto update_next_executions(TimePoint const& now, TimePoint::duration const& set_back = TimePoint::duration(0)) -> void {
+        for(auto& entry: entries) {
+            /// Paused jobs get their execution time when they are resumed, due ones are started first
+            const bool is_waiting = entry.is_denied || (entry.next_execution && *entry.next_execution > now);
+            if(entry.is_paused || !is_waiting) {
+                continue;
+            }
+            set_next_execution(entry, entry.searched_from - set_back);
+            if(entry.next_execution && *entry.next_execution <= now) {
+                set_next_execution(entry, now);
+            }
+        }
+    }
+
+    /// The next execution times are fixed time points, so they would be too late after the clock was set back
+    /// and wrong after the system got another time zone.
+    auto check_clock(TimePoint const& now) -> void {
+        bool is_set_back = false;
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            const auto last = std::exchange(last_watch, now).value_or(now);
+            is_set_back = now < last - CATCH_UP_LIMIT;
+            const bool has_new_time_zone = local_time_zone.has_changed(now);
+
+            if(is_set_back) {
+                Console::print_line("[ TimeTable | WARNING ] -> the system clock was set back, the next execution times are updated.");
+            }
+            if(has_new_time_zone) {
+                Console::print_line("[ TimeTable | WARNING ] -> the time zone of the system has changed, the next execution times are updated.");
+            }
+            if(is_set_back || has_new_time_zone) {
+                update_next_executions(now, is_set_back ? last - now : TimePoint::duration(0));
+            }
+        }
+        if(is_set_back && history) {
+            history->save(now);
+        }
     }
 
     /// Skips the next execution time if it is denied. The mutex has to be locked.
@@ -452,24 +507,9 @@ public:
     /// Is used by all jobs and deny rules without an own time zone, their next execution times are updated.
     auto set_time_zone(TimeZone const& new_time_zone) -> void {
         const std::lock_guard<std::mutex> lock(mutex_);
-        const auto old_time_zone = std::exchange(time_zone, new_time_zone);
+        time_zone = new_time_zone;
         deny_list.set_time_zone(new_time_zone);
-
-        const auto now = std::chrono::system_clock::now();
-        for(auto& entry: entries) {
-            /// Paused jobs get their execution time when they are resumed, due ones are started first
-            const bool is_waiting = entry.is_denied || (entry.next_execution && *entry.next_execution > now);
-            if(entry.is_paused || !is_waiting) {
-                continue;
-            }
-            /// Jobs which don't depend on the time zone keep their execution time, like intervals
-            if(entry.is_denied || get_next_execution(*entry.action, now, old_time_zone) != get_next_execution(*entry.action, now, time_zone)) {
-                set_next_execution(entry, now);
-            }
-            else {
-                apply_deny_list(entry);
-            }
-        }
+        update_next_executions(std::chrono::system_clock::now());
     }
 
     [[nodiscard]]
@@ -542,6 +582,8 @@ public:
     /// Watchable
 
     auto watch(TimePoint const& now) -> void override {
+        check_clock(now);
+
         for(auto const& action: take_due_actions(now)) {
             start_action(action);
         }
@@ -549,7 +591,7 @@ public:
         drop_finished_actions();
 
         if(const auto next_save = history ? history->next_save() : std::nullopt; next_save && *next_save <= now) {
-            history->save();
+            history->save(now);
         }
     }
 

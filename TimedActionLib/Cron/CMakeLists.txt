@@ -1,5 +1,6 @@
 set(CRON_SOURCES
     "LocalTime.hpp"
+    "LocalTimeZoneObserver.hpp"
     "CronPart.hpp"
     "Cron.hpp"
     "CronInterpreter.hpp"

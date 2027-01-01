@@ -10,6 +10,7 @@ add_executable(SchedulerTests
         "HotFolderTest.cpp"
         "NotificationTest.cpp"
         "SchedulerTest.cpp"
+        "SystemClockTest.cpp"
         "ThreadPoolTest.cpp")
 
 # Link your library and Google Test
