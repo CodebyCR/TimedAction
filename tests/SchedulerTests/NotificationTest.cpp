@@ -36,12 +36,14 @@ TEST(NotificationTest, JOB_LOG_OWNS_ITS_TEXTS) {
     log.FAILURE(LONG_TEXT + "3");
 
     ::testing::internal::CaptureStdout();
+    ::testing::internal::CaptureStderr();
     log.print();
     const auto output = ::testing::internal::GetCapturedStdout();
+    const auto failures = ::testing::internal::GetCapturedStderr();
 
     EXPECT_EQ(log.get_name(), LONG_TEXT + "1");
     EXPECT_NE(output.find(LONG_TEXT + "2"), std::string::npos);
-    EXPECT_NE(output.find(LONG_TEXT + "3"), std::string::npos);
+    EXPECT_NE(failures.find(LONG_TEXT + "3"), std::string::npos);
 }
 
 TEST(NotificationTest, JOB_LOG_ENTRIES) {
@@ -239,9 +241,10 @@ TEST_F(LoggerTest, STILL_WRITES_TO_COUT) {
         const auto logger = Logger(true);
         std::cout << "first line" << std::endl
                   << "without line break";
+        std::cerr << " and a warning";
     }
     std::cout.rdbuf(cout_buffer);
-    EXPECT_TRUE(original.str().ends_with("first line\nwithout line break")) << original.str();
+    EXPECT_TRUE(original.str().ends_with("first line\nwithout line break and a warning")) << original.str();
 }
 
 TEST(JobLogTest, STREAM_AND_FORMAT) {

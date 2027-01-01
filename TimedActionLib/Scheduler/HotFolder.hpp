@@ -129,7 +129,7 @@ private:
         }
 
         if(error && is_available) {
-            Console::print_line("[ HotFolder | ERROR ] -> '" + to_string(folder) + "' can't be read: " + error.message());
+            Console::print_error("HotFolder", "'" + to_string(folder) + "' can't be read: " + error.message());
         }
         is_available = !error;
         return is_available ? std::optional(std::move(result)) : std::nullopt;
@@ -161,7 +161,7 @@ private:
         /// On Windows the file can't be opened as long as another program writes exclusively to it
         if(!std::ifstream(path).is_open()) {
             if(!std::exchange(file.is_locked, true)) {
-                Console::print_line("[ HotFolder | WARNING ] -> '" + name + "' can't be opened yet.");
+                Console::print_warning("HotFolder", "'" + name + "' can't be opened yet.");
             }
             return;
         }
@@ -191,12 +191,12 @@ private:
         const auto execution = std::make_shared<ScheduledAction>(name, nullptr, process_file, false, priority, thread_pool, notification_center,
                                                                  JobOptions{.expected_duration = expected_duration});
 
-        Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");
+        Console::print(Log::Level::VERBOSE, "HotFolder", "FOUND", "'" + name + "'");
         try {
             execution->start();
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ HotFolder | ERROR ] -> '" + name + "' can't be started: " + exception.what());
+            Console::print_error("HotFolder", "'" + name + "' can't be started: " + exception.what());
             return;
         }
         file.execution = execution;

@@ -382,18 +382,18 @@ TEST_F(CatchUpTest, FILE_LOCK) {
 
 TEST_F(CatchUpTest, SECOND_INSTANCE_IS_REPORTED_ONCE) {
     const auto has_warning = [](std::string const& output) { return output.contains("already used by another instance"); };
-    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
     const auto first = std::make_unique<ExecutionHistory>(path);
-    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStdout()));
+    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStderr()));
 
-    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
     auto second = ExecutionHistory(path);
-    EXPECT_TRUE(has_warning(testing::internal::GetCapturedStdout()));
+    EXPECT_TRUE(has_warning(testing::internal::GetCapturedStderr()));
 
-    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
     second.record("job", system_clock::now());
     second.save();
-    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStdout()));
+    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStderr()));
 }
 
 TEST_F(CatchUpTest, START_CONDITION) {

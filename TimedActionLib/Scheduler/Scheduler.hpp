@@ -74,7 +74,7 @@ public:
 
     auto add(std::shared_ptr<Watchable> const& watchable) -> void {
         if(!watchable) {
-            Console::print_line("[ Scheduler | ERROR ] -> uninitialised Watchable.");
+            Console::print_error("Scheduler", "uninitialised Watchable.");
             return;
         }
 
@@ -103,7 +103,7 @@ public:
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_changed = time_table->pause(action);
         if(is_changed) {
-            Console::print_line("[ TimeTable | PAUSED ] -> '" + action->get_name() + "'");
+            Console::print(Log::Level::INFO, "TimeTable", "PAUSED", "'" + action->get_name() + "'");
         }
         return is_changed;
     }
@@ -116,8 +116,7 @@ public:
         const bool is_changed = time_table->resume(action);
         if(is_changed) {
             const auto next_execution = time_table->next_execution_of(action);
-            Console::print_line("[ TimeTable | RESUMED ] -> '" + action->get_name() + "'" +
-                                (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
+            Console::print(Log::Level::INFO, "TimeTable", "RESUMED", "'" + action->get_name() + "'" + (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
             watcher.notify();
         }
         return is_changed;
@@ -140,7 +139,7 @@ public:
     auto deny(DenyCapsule const& capsule) -> std::size_t {
         const auto rule = DenyRule(capsule);
         const auto id = time_table->deny(rule);
-        Console::print_line("[ DenyList | ADDED ] -> '" + rule.get_name() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
+        Console::print(Log::Level::INFO, "DenyList", "ADDED", "'" + rule.get_name() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
         return id;
     }
 
@@ -158,7 +157,7 @@ public:
     /// Example: `scheduler->set_time_zone(TimeZone("America/New_York"))`
     auto set_time_zone(TimeZone const& time_zone) -> void {
         time_table->set_time_zone(time_zone);
-        Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.get_name() + "'");
+        Console::print(Log::Level::INFO, "Scheduler", "TIME ZONE", "'" + time_zone.get_name() + "'");
         watcher.notify();
     }
 
@@ -183,7 +182,7 @@ public:
     /// Starts the thread that watches the watchables, does nothing if it is already running.
     auto start() -> void {
         if(watcher.start()) {
-            Console::print_line("[ Scheduler | STARTED ]");
+            Console::print(Log::Level::INFO, "Scheduler", "STARTED", "");
         }
     }
 
@@ -195,7 +194,7 @@ public:
         const bool was_running = watcher.stop();
         watcher.discard_waiting();
         if(was_running) {
-            Console::print_line("[ Scheduler | STOPPED ]");
+            Console::print(Log::Level::INFO, "Scheduler", "STOPPED", "");
         }
     }
 
@@ -246,6 +245,7 @@ protected:
 
     /// Configuration attributes
     constexpr static std::string_view ENABLE_DENY_LIST = "Enable Deny List";
+    constexpr static std::string_view OUTPUT_LEVEL = "Output Level";
     constexpr static std::string_view TIME_ZONE = "Time Zone";
     constexpr static std::string_view CATCH_UP = "Catch Up Missed Executions";
     constexpr static std::string_view ALLOW_PARALLEL_EXECUTIONS = "Allow Parallel Executions";
@@ -253,7 +253,7 @@ protected:
 private:
     std::chrono::system_clock::time_point up_time = std::chrono::system_clock::now();
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
-    Dispatcher dispatcher;
+    Dispatcher dispatcher = create_dispatcher();
     bool enable_deny_list = Dispatcher::to_bool_or_else(
             dispatcher.env_lookup(SCHEDULER, ENABLE_DENY_LIST), true);
     /// Start a job again, even if its last execution is still running?
@@ -265,6 +265,14 @@ private:
 
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
+
+    /// The level is set first, so it also applies to the messages of the other attributes.
+    [[nodiscard]]
+    static auto create_dispatcher() -> Dispatcher {
+        auto result = Dispatcher();
+        Console::configure_level(result.env_lookup(SCHEDULER, OUTPUT_LEVEL));
+        return result;
+    }
 
     /// The history is saved next to the Scheduler.json: `Scheduler.state`
     [[nodiscard]]
@@ -285,7 +293,7 @@ private:
             return TimeZone(*name);
         }
         catch(std::invalid_argument const& exception) {
-            std::cerr << exception.what() << " The local time zone is used instead." << std::endl;
+            Console::print_warning("Config", std::string(exception.what()) + " The local time zone is used instead.");
             return {};
         }
     }
@@ -303,8 +311,7 @@ private:
         /// A raw pointer, a shared one would be a cycle
         time_table->on_subscribe([time_table = time_table.get()](std::shared_ptr<Schedulable> const& job) {
             const auto next_execution = time_table->next_execution_of(job);
-            Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->get_name() + "'" +
-                                (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
+            Console::print(Log::Level::INFO, "TimeTable", "SUBSCRIBE", "'" + job->get_name() + "'" + (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
         });
     }
 
@@ -312,7 +319,7 @@ private:
     /// This listener is called when a job is dropped from the timeTable.
     auto time_table_drop_listener() -> void {
         time_table->on_listen([](std::shared_ptr<Schedulable> const& job) {
-            Console::print_line("[ TimeTable | DROPPED ] -> '" + job->get_name() + "'");
+            Console::print(Log::Level::INFO, "TimeTable", "DROPPED", "'" + job->get_name() + "'");
         });
     }
 };

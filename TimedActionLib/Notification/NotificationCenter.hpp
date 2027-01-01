@@ -76,10 +76,10 @@ private:
             subscription.listener(log);
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.get_name() + "': " + exception.what());
+            Console::print_error("NotificationCenter", "listener failed for '" + log.get_name() + "': " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.get_name() + "': unknown exception.");
+            Console::print_error("NotificationCenter", "listener failed for '" + log.get_name() + "': unknown exception.");
         }
     }
 
@@ -118,7 +118,7 @@ public:
         if(*value == "never") {
             return Notify::NEVER;
         }
-        std::cerr << "'" << *value << "' is not a valid value for '" << NOTIFY << "', always is used instead." << std::endl;
+        Console::print_warning("Config", "'" + *value + "' is not a valid value for '" + std::string(NOTIFY) + "', always is used instead.");
         return Notify::ALWAYS;
     }
 

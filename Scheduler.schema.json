@@ -54,6 +54,17 @@
           ],
           "default": "true"
         },
+        "Output Level": {
+          "description": "Shows messages from this level on. 'verbose' also shows each execution, 'failure' only errors and failed jobs.",
+          "enum": [
+            "verbose",
+            "info",
+            "warning",
+            "failure",
+            "none"
+          ],
+          "default": "info"
+        },
         "Enable Deny List": {
           "description": "Skip the executions which are denied by a rule of the deny list?",
           "enum": [

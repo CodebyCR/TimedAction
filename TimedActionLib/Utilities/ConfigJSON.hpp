@@ -4,13 +4,13 @@
 
 #pragma once
 
+#include "Console.hpp"
 #include "StringUtils.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -153,13 +153,13 @@ private:
     [[nodiscard]]
     auto read_json_file() const -> std::optional<std::string> {
         if(this->path.empty()) {
-            std::cerr << "[ Config | INFO ] -> No Scheduler.json is set, the default values are used." << std::endl;
+            Console::print_info("Config", "No Scheduler.json is set, the default values are used.");
             return std::nullopt;
         }
 
         std::ifstream file(this->path);
         if(!file.is_open()) {
-            std::cerr << "[ Config | WARNING ] -> " << this->path << " can't be opened, the default values are used." << std::endl;
+            Console::print_warning("Config", '"' + this->path.string() + "\" can't be opened, the default values are used.");
             return std::nullopt;
         }
 
@@ -376,7 +376,7 @@ private:
         }
 
         if(StringUtils::trim(json_string).empty()) {
-            std::cerr << "[ Config | WARNING ] -> The JSON is empty, the default values are used." << std::endl;
+            Console::print_warning("Config", "The JSON is empty, the default values are used.");
             return;
         }
 
@@ -403,7 +403,7 @@ private:
     auto write() -> void {
         std::ofstream file_stream(this->path);
         if(!file_stream.is_open()) {
-            std::cerr << "File can't be opened. Path: " << this->path << std::endl;
+            Console::print_error("Config", '"' + this->path.string() + "\" can't be written.");
             return;
         }
 

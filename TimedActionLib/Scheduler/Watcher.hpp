@@ -39,7 +39,7 @@ public:
     constexpr static std::string_view WATCH_INTERVAL = "Watch Interval";
 
     /// STATICS
-    constexpr static std::string_view WATCH_SLEEP = "[ Watcher | SLEEP ] -> No active Watchables found.";
+    constexpr static std::string_view WATCH_SLEEP = "No active Watchables found.";
 
     constexpr static int DEFAULT_WATCH_INTERVAL = 1'000;
 
@@ -90,10 +90,10 @@ private:
                 }
             }
             catch(std::exception const& exception) {
-                Console::print_line(std::string("[ Watcher | ERROR ] -> ") + exception.what());
+                Console::print_error("Watcher", exception.what());
             }
             catch(...) {
-                Console::print_line("[ Watcher | ERROR ] -> unknown exception.");
+                Console::print_error("Watcher", "unknown exception.");
             }
         }
 
@@ -120,7 +120,7 @@ private:
             const auto sleep_time = watch_all(current_watchables);
             const bool is_inactive = all_inactive(current_watchables);
             if(is_inactive && !is_sleep_reported) {
-                Console::print_line(WATCH_SLEEP);
+                Console::print(Log::Level::INFO, WATCHER, "SLEEP", WATCH_SLEEP);
             }
             is_sleep_reported = is_inactive;
             /// A dropped watchable must not be kept while the thread sleeps

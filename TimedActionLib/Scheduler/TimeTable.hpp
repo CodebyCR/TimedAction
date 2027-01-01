@@ -114,10 +114,10 @@ private:
             return next && *next > time_point ? next : std::nullopt;
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.get_name() + "' failed: " + exception.what());
+            Console::print_error("TimeTable", "execution timer of '" + action.get_name() + "' failed: " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.get_name() + "' failed: unknown exception.");
+            Console::print_error("TimeTable", "execution timer of '" + action.get_name() + "' failed: unknown exception.");
         }
         return std::nullopt;
     }
@@ -148,9 +148,7 @@ private:
             next = std::nullopt;
         }
 
-        Console::print_line("[ DenyList | WARNING ] -> '" + action.get_name() + "' is denied at " + DateFormat::to_string(time_point) +
-                            " by '" + rule->get_name() + "', " +
-                            (next ? "next execution at " + DateFormat::to_string(*next) : "there is no allowed execution time") + '.');
+        Console::print_warning("DenyList", "'" + action.get_name() + "' is denied at " + DateFormat::to_string(time_point) + " by '" + rule->get_name() + "', " + (next ? "next execution at " + DateFormat::to_string(*next) : "there is no allowed execution time") + '.');
         return {.time_point = next, .is_denied = true};
     }
 
@@ -192,10 +190,10 @@ private:
             const bool has_new_time_zone = local_time_zone.has_changed(now);
 
             if(is_set_back) {
-                Console::print_line("[ TimeTable | WARNING ] -> the system clock was set back, the next execution times are updated.");
+                Console::print_warning("TimeTable", "the system clock was set back, the next execution times are updated.");
             }
             if(has_new_time_zone) {
-                Console::print_line("[ TimeTable | WARNING ] -> the time zone of the system has changed, the next execution times are updated.");
+                Console::print_warning("TimeTable", "the time zone of the system has changed, the next execution times are updated.");
             }
             if(is_set_back || has_new_time_zone) {
                 update_next_executions(now, is_set_back ? last - now : TimePoint::duration(0));
@@ -240,8 +238,7 @@ private:
         const auto allowed = skip_denied(*entry.action, *missed).time_point;
         if(allowed && *allowed <= now) {
             entry.missed_execution = allowed;
-            Console::print_line("[ TimeTable | MISSED ] -> '" + entry.action->get_name() + "' at " +
-                                DateFormat::to_string(*allowed) + ", it is caught up.");
+            Console::print(Log::Level::INFO, "TimeTable", "MISSED", "'" + entry.action->get_name() + "' at " + DateFormat::to_string(*allowed) + ", it is caught up.");
         }
     }
 
@@ -264,8 +261,7 @@ private:
         if(is_unique && ExecutionHistory::is_valid(action.get_name())) {
             return true;
         }
-        Console::print_line("[ TimeTable | WARNING ] -> missed executions of '" + action.get_name() +
-                            "' can't be caught up, the job needs a unique name.");
+        Console::print_warning("TimeTable", "missed executions of '" + action.get_name() + "' can't be caught up, the job needs a unique name.");
         return false;
     }
 
@@ -337,10 +333,9 @@ private:
 
         /// One faulty job must not affect the others
         try {
-            Console::print_line("[ TimeTable | FOUND ] -> '" + action->get_name() + "' for execution at " +
-                                DateFormat::to_string(std::chrono::system_clock::now()));
+            Console::print(Log::Level::VERBOSE, "TimeTable", "FOUND", "'" + action->get_name() + "' for execution at " + DateFormat::to_string(std::chrono::system_clock::now()));
             if(may_start && !may_start(*action, due_action.planned_time)) {
-                Console::print_line("[ TimeTable | SKIPPED ] -> '" + action->get_name() + "', the start condition has refused it.");
+                Console::print(Log::Level::VERBOSE, "TimeTable", "SKIPPED", "'" + action->get_name() + "', the start condition has refused it.");
                 if(due_action.is_recorded) {
                     /// Executed by somebody else, so it wasn't missed
                     history->update(action->get_name(), std::chrono::system_clock::now());
@@ -354,10 +349,10 @@ private:
             }
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action->get_name() + "' can't be started: " + exception.what());
+            Console::print_error("TimeTable", "'" + action->get_name() + "' can't be started: " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action->get_name() + "' can't be started.");
+            Console::print_error("TimeTable", "'" + action->get_name() + "' can't be started.");
         }
 
         {
@@ -380,11 +375,11 @@ private:
             return action.end();
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action.get_name() + "' can't be ended: " + exception.what());
+            Console::print_error("TimeTable", "'" + action.get_name() + "' can't be ended: " + exception.what());
             return true;
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action.get_name() + "' can't be ended.");
+            Console::print_error("TimeTable", "'" + action.get_name() + "' can't be ended.");
             return true;
         }
     }
@@ -427,7 +422,7 @@ public:
     /// A job is also added if all its execution times are denied, because the deny list can change.
     auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         if(!action) {
-            Console::print_line("[ TimeTable | ERROR ] -> uninitialised action.");
+            Console::print_error("TimeTable", "uninitialised action.");
             return false;
         }
 
@@ -443,7 +438,7 @@ public:
             entry.is_recorded = can_be_recorded(*action);
             entry.missed_since = entry.is_recorded ? history->find(action->get_name()) : std::nullopt;
             if(!entry.next_execution && !entry.is_denied && !find_missed_execution(entry, now)) {
-                Console::print_line("[ TimeTable | WARNING ] -> '" + action->get_name() + "' has no execution times.");
+                Console::print_warning("TimeTable", "'" + action->get_name() + "' has no execution times.");
                 return false;
             }
             if(!entry.missed_since) {

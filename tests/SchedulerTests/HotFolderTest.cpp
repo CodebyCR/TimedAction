@@ -178,9 +178,9 @@ TEST_F(HotFolderTest, MISSING_FOLDER) {
     const auto moved = std::filesystem::path(folder.string() + "_moved");
     std::filesystem::remove_all(moved);
     std::filesystem::rename(folder, moved);
-    ::testing::internal::CaptureStdout();
+    ::testing::internal::CaptureStderr();
     check_all(hot_folder);
-    const auto output = ::testing::internal::GetCapturedStdout();
+    const auto output = ::testing::internal::GetCapturedStderr();
     EXPECT_NE(output.find("can't be read"), std::string::npos);
     EXPECT_EQ(output.find("can't be read"), output.rfind("can't be read")) << "Reported once.";
 

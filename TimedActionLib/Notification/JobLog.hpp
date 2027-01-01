@@ -21,14 +21,8 @@ namespace Log {
     constexpr std::string_view SUCCESS = "\x1b[32mSUCCESS\x1b[0m";
     constexpr std::string_view FAILURE = "\x1b[31mFAILURE\x1b[0m";
     constexpr std::string_view WARNING = "\x1b[33mWARNING\x1b[0m";
+    constexpr std::string_view VERBOSE = "\x1b[90mVERBOSE\x1b[0m";
     constexpr std::string_view INFO = "\x1b[34mINFO\x1b[0m";
-
-    enum class Level {
-        INFO,
-        SUCCESS,
-        WARNING,
-        FAILURE
-    };
 
     struct Entry {
         std::chrono::system_clock::time_point time_point;
@@ -43,6 +37,7 @@ namespace Log {
             case Level::SUCCESS: return SUCCESS;
             case Level::WARNING: return WARNING;
             case Level::FAILURE: return FAILURE;
+            case Level::VERBOSE: return VERBOSE;
             case Level::INFO: break;
         }
         return INFO;
@@ -60,6 +55,12 @@ private:
 
     auto add(Log::Level const level, std::string_view message) -> void {
         log.push_back({.time_point = std::chrono::system_clock::now(), .level = level, .message = std::string(message)});
+    }
+
+    [[nodiscard]]
+    auto to_line(Log::Entry const& entry) const -> std::string {
+        return "[" + DateFormat::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
+                name + "' -> " + entry.message;
     }
 
 public:
@@ -111,8 +112,7 @@ public:
             if(!result.empty()) {
                 result += '\n';
             }
-            result += "[" + DateFormat::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
-                    name + "' -> " + entry.message;
+            result += to_line(entry);
         }
         return result;
     }
@@ -124,9 +124,16 @@ public:
 
     /// Writes all entries at once, so they aren't mixed up with the output of other jobs.
     auto print() const -> void {
-        if(!log.empty()) {
-            Console::print_line(to_string());
+        std::vector<Console::Entry> entries;
+        entries.reserve(log.size());
+        for(auto const& entry: log) {
+            entries.push_back({.level = entry.level,
+                               .time_point = entry.time_point,
+                               .source = name,
+                               .message = entry.message,
+                               .line = to_line(entry)});
         }
+        Console::print(entries);
     }
 };
 

@@ -175,6 +175,16 @@ The settings are in a Scheduler.json, its path is in the environment variable `S
 
 All settings with their default values are in [examples/Scheduler.json](examples/Scheduler.json) and described in the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Configuration).
 
+### Output
+
+The scheduler writes to `std::cout`, warnings and failures to `std::cerr`. You can also pass its messages to the logger of your program, TimedAction itself doesn't depend on one:
+
+```C++
+Console::set_output([](Console::Entry const& entry) { my_logger.write(entry.source, entry.message); });
+```
+
+The [wiki](https://github.com/CodebyCR/TimedAction/wiki/Scheduler#output) shows it for [Environment Log](https://github.com/CodebyCR/Environment-Log).
+
 ## Contributing
 
 The rules for the code are described in [Code Style](docs/Code_Style.md).

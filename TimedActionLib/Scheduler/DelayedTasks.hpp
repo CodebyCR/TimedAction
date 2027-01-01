@@ -56,10 +56,10 @@ private:
             task();
         }
         catch(std::exception const& exception) {
-            Console::print_line(std::string("[ DelayedTasks | ERROR ] -> ") + exception.what());
+            Console::print_error("DelayedTasks", exception.what());
         }
         catch(...) {
-            Console::print_line("[ DelayedTasks | ERROR ] -> unknown exception.");
+            Console::print_error("DelayedTasks", "unknown exception.");
         }
     }
 

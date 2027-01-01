@@ -46,6 +46,8 @@
 - Breaking: `WeekdayPart::contains` takes a date instead of the number of the weekday.
 - New `DenyWhen` to describe denied periods by named fields: `scheduler->deny(DenyWhen{.weekday = {Saturday, Sunday}})`. The compiler finds invalid values, the form with text still works.
 - New JSON schema for the Scheduler.json, [`Scheduler.schema.json`](Scheduler.schema.json): editors complete the settings and mark wrong ones. [`examples/Scheduler.json`](examples/Scheduler.json) contains all default values.
+- The output has levels, and it can be passed to your own logger or stream: `Console::set_output(...)`, `Console::set_level(...)` and the new setting `"Output Level"`.
+- Breaking: warnings and failures are written to `std::cerr` instead of `std::cout`, also the ones of the job logs. The line `FOUND` of each execution is only shown with the level `verbose`.
 
 ### Version 0.5.0 (2026-12-31)
 

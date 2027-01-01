@@ -4,9 +4,9 @@
 
 #pragma once
 
+#include "Console.hpp"
 #include "Environment.hpp"
 #include <charconv>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -41,7 +41,7 @@ public:
         int result = default_value;
         const auto* const end = value->data() + value->size();
         if(const auto [position, error] = std::from_chars(value->data(), end, result); error != std::errc() || position != end) {
-            std::cerr << "'" << *value << "' is not a valid number, " << default_value << " is used instead." << std::endl;
+            Console::print_warning("Config", "'" + *value + "' is not a valid number, " + std::to_string(default_value) + " is used instead.");
             return default_value;
         }
         return result;
