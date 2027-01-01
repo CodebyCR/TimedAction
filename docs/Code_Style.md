@@ -52,4 +52,5 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 - They explain why, not what.
 - In English.
+- The first sentence of a documentation comment is the summary in the [documentation](https://codebycr.github.io/TimedAction/). Don't repeat the name as a heading.
 - Documentation comments start with `///` and use Markdown instead of HTML: backticks for code, `**bold**`, `- ` for lists and an empty `///` line between paragraphs.

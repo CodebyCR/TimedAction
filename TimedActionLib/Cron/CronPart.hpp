@@ -17,10 +17,9 @@
 
 namespace TimedAction {
 
-/// ### CronPart
 /// One field of a cron expression, like the minute or the hour field.
 ///
-/// Supported syntax (see the wiki page 'Cron'):
+/// Supported syntax (see the article 'Cron expressions' of the documentation):
 ///
 /// - `*` all possible values
 /// - `5` a single value

@@ -201,7 +201,6 @@ struct WhenRuntime {
 };
 
 
-/// ### WhenField
 /// The values of one field of `When`.
 ///
 /// Constant values are checked by the compiler, `When::runtime` takes all others and
@@ -370,7 +369,6 @@ public:
 };
 
 
-/// ### When
 /// Describes the execution times of a job by named fields, the values are checked by the compiler.
 ///
 /// Only the needed fields are given, in this order. The others follow from the smallest given one:

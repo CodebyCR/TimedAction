@@ -11,7 +11,6 @@
 
 namespace TimedAction {
 
-/// ### TimeZoneLiterals
 /// Creates a cron with the time zone of a country, the clock changes are considered.
 ///
 /// Example: `"0 0 9 * * MON-FRI *"_DE` is 09:00 in Germany.

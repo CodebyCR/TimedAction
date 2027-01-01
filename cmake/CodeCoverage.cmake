@@ -55,7 +55,7 @@ function(timed_action_add_coverage_target)
     # All tests in a single executable: llvm-cov can't merge the same header functions of multiple executables,
     # if they are unused in one of them ("functions have mismatched data").
     file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/*.cpp")
-    # A program of its own with a main function, see tests/NewYearTest/ReadMe.md
+    # A program of its own with a main function, see tests/NewYearTest/README.md
     list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/(NewYearTest|InstallTest)/")
     add_executable(CoverageTests EXCLUDE_FROM_ALL ${TEST_SOURCES} "${BASELINE_SOURCE}")
     target_link_libraries(CoverageTests PRIVATE TimedActionLib gtest gtest_main)

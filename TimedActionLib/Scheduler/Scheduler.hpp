@@ -35,7 +35,6 @@
 
 namespace TimedAction {
 
-/// ### Scheduler
 /// Executes jobs at their execution times.
 ///
 /// All methods are thread safe and can also be called by the jobs.
@@ -336,7 +335,7 @@ private:
         watcher.add(time_table);
     }
 
-    /// ### Time Table subscribe listener
+    /// Time Table subscribe listener
     /// This method is called when a new job is added to the time table.
     auto time_table_subscribe_listener() -> void {
         /// A raw pointer, a shared one would be a cycle
@@ -346,7 +345,7 @@ private:
         });
     }
 
-    /// ### Time Table drop listener
+    /// Time Table drop listener
     /// This listener is called when a job is dropped from the timeTable.
     auto time_table_drop_listener() -> void {
         time_table->on_listen([](std::shared_ptr<Schedulable> const& job) {

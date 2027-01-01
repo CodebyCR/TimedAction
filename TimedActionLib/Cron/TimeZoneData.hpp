@@ -18,7 +18,6 @@
 
 namespace TimedAction {
 
-/// ### TimeZoneRule
 /// The rule for all times after the last known clock change, in the format of the POSIX variable `TZ`.
 ///
 /// Example: `CET-1CEST,M3.5.0,M10.5.0/3`
@@ -216,7 +215,6 @@ public:
 };
 
 
-/// ### TimeZoneData
 /// The content of a file of the time zone database (TZif, RFC 9636), macOS and Linux contain it.
 ///
 /// `std::chrono::locate_zone` isn't available in all standard libraries.

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/CodebyCR/TimedAction/main/Scheduler.schema.json",
   "title": "Scheduler.json",
-  "description": "Settings of TimedAction. Missing settings have their default value. See https://github.com/CodebyCR/TimedAction/wiki/Configuration",
+  "description": "Settings of TimedAction. Missing settings have their default value. See https://codebycr.github.io/TimedAction/documentation/timedaction/configuration",
   "type": "object",
   "additionalProperties": false,
   "properties": {

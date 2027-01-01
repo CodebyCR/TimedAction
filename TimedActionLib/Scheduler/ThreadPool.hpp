@@ -27,7 +27,6 @@
 
 namespace TimedAction {
 
-/// ### ThreadPool
 /// Executes tasks with a limited count of threads. All threads share the queue,
 /// which orders the tasks by their priority, their waiting time and their expected duration.
 ///

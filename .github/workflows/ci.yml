@@ -201,7 +201,7 @@ jobs:
           if-no-files-found: error
 
   # https://github.com/CodebyCR/swift-llvm-cov runs on Linux and macOS, so it reads the data of the Windows job.
-  # After a push to main it updates the badge of the ReadMe and its numbers on the branch 'badges'.
+  # After a push to main it updates the badge of the README and its numbers on the branch 'badges'.
   coverage-report:
     name: Coverage report
     needs: coverage

@@ -10,7 +10,6 @@
 
 namespace TimedAction {
 
-/// ### Timeable
 /// Tells the scheduler when a job has to be executed.
 ///
 /// The scheduler calls it from different threads, so implementations must not change their state

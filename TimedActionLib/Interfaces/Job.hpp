@@ -16,7 +16,6 @@
 
 namespace TimedAction {
 
-/// ### Job
 /// Describes a job for the scheduler: its name, when it is executed and what it does.
 ///
 /// `Scheduler::add` returns the running job, which can be paused, cancelled or dropped.

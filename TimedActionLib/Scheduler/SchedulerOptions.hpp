@@ -16,7 +16,6 @@
 
 namespace TimedAction {
 
-/// ### SchedulerOptions
 /// The settings of an own scheduler, each one has a default value.
 ///
 /// Example: `Scheduler({.max_threads = 8, .time_zone = TimeZone("Europe/Berlin")})`

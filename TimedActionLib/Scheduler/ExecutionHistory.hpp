@@ -24,7 +24,6 @@
 
 namespace TimedAction {
 
-/// ### ExecutionHistory
 /// Remembers when each job was started last, also after a restart of the program.
 ///
 /// Each line of its file contains the milliseconds since 1970 and the name of a job.

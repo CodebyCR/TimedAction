@@ -11,7 +11,6 @@
 
 namespace TimedAction {
 
-/// ### CancelToken
 /// Tells an action that it should end early, a thread can't be ended from the outside.
 ///
 /// All copies belong together. All methods are thread safe.

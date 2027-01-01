@@ -30,7 +30,6 @@ enum class Notify {
     NEVER
 };
 
-/// ### NotificationCenter
 /// The central point for the logs of all jobs: it prints them and passes them to its listeners.
 ///
 /// All methods are thread safe and can also be called by the listeners.

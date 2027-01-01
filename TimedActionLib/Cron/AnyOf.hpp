@@ -27,7 +27,6 @@ concept CronSource = std::convertible_to<T const&, std::string_view> ||
         std::same_as<std::remove_cvref_t<T>, When>;
 
 
-/// ### AnyOf
 /// Executes a job at the times of several cron expressions. If some of them have the same time, it is executed once.
 ///
 /// ```C++

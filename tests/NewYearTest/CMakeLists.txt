@@ -1,4 +1,4 @@
-# Runs for hours over New Year, see ReadMe.md. Not part of the normal build and not run by ctest:
+# Runs for hours over New Year, see README.md. Not part of the normal build and not run by ctest:
 #   cmake --build <build folder> --target NewYearTest
 add_executable(NewYearTest EXCLUDE_FROM_ALL "NewYearTest.cpp")
 

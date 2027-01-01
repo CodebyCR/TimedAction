@@ -19,7 +19,6 @@
 
 namespace TimedAction {
 
-/// ### Schedulable
 /// A job for the scheduler: a name, an execution timer and something to execute.
 class Schedulable {
 private:
