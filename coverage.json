@@ -58,24 +58,54 @@
     },
     {
       "functions" : {
-        "covered" : 48,
-        "total" : 48
+        "covered" : 56,
+        "total" : 66
       },
       "lines" : {
-        "covered" : 316,
-        "total" : 321
+        "covered" : 340,
+        "total" : 375
       },
       "path" : "TimedActionLib/Cron/Cron.hpp",
       "regions" : {
-        "covered" : 145,
-        "total" : 149
+        "covered" : 153,
+        "total" : 167
       },
       "uncoveredLines" : [
         177,
         178,
         191,
         192,
-        193
+        193,
+        604,
+        605,
+        606,
+        614,
+        615,
+        616,
+        619,
+        620,
+        621,
+        624,
+        625,
+        626,
+        629,
+        630,
+        631,
+        634,
+        635,
+        636,
+        639,
+        640,
+        641,
+        644,
+        645,
+        646,
+        649,
+        650,
+        651,
+        654,
+        655,
+        656
       ]
     },
     {
@@ -179,17 +209,17 @@
     },
     {
       "functions" : {
-        "covered" : 15,
-        "total" : 15
+        "covered" : 16,
+        "total" : 16
       },
       "lines" : {
-        "covered" : 86,
-        "total" : 86
+        "covered" : 89,
+        "total" : 89
       },
       "path" : "TimedActionLib/Cron/TimeZone.hpp",
       "regions" : {
-        "covered" : 64,
-        "total" : 64
+        "covered" : 65,
+        "total" : 65
       },
       "uncoveredLines" : [
 
@@ -377,36 +407,39 @@
     {
       "functions" : {
         "covered" : 3,
-        "total" : 4
+        "total" : 5
       },
       "lines" : {
         "covered" : 5,
-        "total" : 8
+        "total" : 11
       },
       "path" : "TimedActionLib/Interfaces/Message.hpp",
       "regions" : {
         "covered" : 5,
-        "total" : 6
+        "total" : 7
       },
       "uncoveredLines" : [
         35,
         36,
-        37
+        37,
+        42,
+        43,
+        44
       ]
     },
     {
       "functions" : {
         "covered" : 4,
-        "total" : 11
+        "total" : 12
       },
       "lines" : {
         "covered" : 12,
-        "total" : 28
+        "total" : 31
       },
       "path" : "TimedActionLib/Interfaces/Schedulable.hpp",
       "regions" : {
         "covered" : 9,
-        "total" : 16
+        "total" : 17
       },
       "uncoveredLines" : [
         35,
@@ -424,7 +457,10 @@
         82,
         91,
         92,
-        93
+        93,
+        116,
+        117,
+        118
       ]
     },
     {
@@ -521,21 +557,24 @@
     {
       "functions" : {
         "covered" : 15,
-        "total" : 16
+        "total" : 17
       },
       "lines" : {
         "covered" : 106,
-        "total" : 109
+        "total" : 112
       },
       "path" : "TimedActionLib/Scheduler/DenyList.hpp",
       "regions" : {
         "covered" : 82,
-        "total" : 84
+        "total" : 85
       },
       "uncoveredLines" : [
-        192,
-        193,
-        194
+        137,
+        138,
+        139,
+        200,
+        201,
+        202
       ]
     },
     {
@@ -618,7 +657,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 55,
+        "covered" : 56,
         "total" : 63
       },
       "uncoveredLines" : [
@@ -954,17 +993,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 775,
-    "total" : 798
+    "covered" : 784,
+    "total" : 820
   },
   "lines" : {
-    "covered" : 4317,
-    "total" : 4520
+    "covered" : 4344,
+    "total" : 4586
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2363,
-    "total" : 2467
+    "covered" : 2373,
+    "total" : 2489
   },
   "unmeasuredFiles" : [
 
