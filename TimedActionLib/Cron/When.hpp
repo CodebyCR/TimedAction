@@ -6,7 +6,6 @@
 
 #include "../Interfaces/Timeable.hpp"
 #include "Cron.hpp"
-#include "CronCapsule.hpp"
 #include "TimeZone.hpp"
 #include "YearPart.hpp"
 #include <bitset>
@@ -459,14 +458,7 @@ struct When {
         if(!is_smaller_given) {
             throw std::invalid_argument("When needs at least one field.");
         }
-        return Cron(CronCapsule{.second = seconds,
-                                .minute = minutes,
-                                .hour = hours,
-                                .dayOfMonth = days,
-                                .month = months,
-                                .weekday = weekdays,
-                                .year = years},
-                    time_zone);
+        return Cron(seconds + ' ' + minutes + ' ' + hours + ' ' + days + ' ' + months + ' ' + weekdays + ' ' + years, time_zone);
     }
 
     /// Not explicit, so it can be used directly as execution timer of a job.

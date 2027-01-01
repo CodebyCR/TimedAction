@@ -29,18 +29,10 @@
 
 namespace TimedAction {
 
-/// A class to create a cron format in a more readable way.
-/// Using a builder pattern.
+/// ### Cron
+/// Execution times as a cron expression: `Cron("0 30 8 * * MON-FRI *")`
 ///
-/// ```C++
-/// auto cron =  Cron({.second = "0",
-///                    .minute = "30",
-///                    .hour = "*/2",
-///                    .dayOfMonth = "15",
-///                    .month = "*/2",
-///                    .weekday = "*",
-///                    .year = "2023-2024"});
-/// ```
+/// `When` describes the same by named fields, which are checked by the compiler.
 ///
 /// The format is described on the wiki page 'Cron'.
 ///
@@ -244,6 +236,7 @@ public:
 
     /// @param time_zone The cron expression describes the wall clock time of this time zone,
     ///                  without it the time zone of the scheduler is used.
+    [[deprecated("Use When, or the text of the cron expression.")]]
     explicit Cron(CronCapsule const& capsule, std::optional<TimeZone> time_zone = std::nullopt) : time_zone(std::move(time_zone)) {
         const auto& [second, minute, hour, day_of_month, month, weekday, year] = capsule;
 
