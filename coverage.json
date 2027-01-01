@@ -501,20 +501,21 @@
     },
     {
       "functions" : {
-        "covered" : 15,
-        "total" : 16
+        "covered" : 16,
+        "total" : 17
       },
       "lines" : {
-        "covered" : 57,
-        "total" : 58
+        "covered" : 67,
+        "total" : 69
       },
       "path" : "TimedActionLib/Notification/JobLog.hpp",
       "regions" : {
         "covered" : 26,
-        "total" : 27
+        "total" : 28
       },
       "uncoveredLines" : [
-        71
+        40,
+        72
       ]
     },
     {
@@ -601,8 +602,8 @@
         "total" : 13
       },
       "lines" : {
-        "covered" : 111,
-        "total" : 114
+        "covered" : 110,
+        "total" : 113
       },
       "path" : "TimedActionLib/Scheduler/ExecutionHistory.hpp",
       "regions" : {
@@ -610,9 +611,9 @@
         "total" : 58
       },
       "uncoveredLines" : [
+        124,
         125,
-        126,
-        198
+        197
       ]
     },
     {
@@ -648,34 +649,34 @@
     },
     {
       "functions" : {
-        "covered" : 26,
-        "total" : 27
+        "covered" : 27,
+        "total" : 28
       },
       "lines" : {
-        "covered" : 134,
-        "total" : 149
+        "covered" : 137,
+        "total" : 152
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 56,
-        "total" : 63
+        "covered" : 57,
+        "total" : 64
       },
       "uncoveredLines" : [
         77,
         78,
         79,
+        178,
         179,
         180,
-        181,
-        274,
-        284,
-        285,
-        286,
-        287,
-        288,
-        289,
-        290,
-        291
+        282,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299
       ]
     },
     {
@@ -726,29 +727,27 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 419,
-        "total" : 433
+        "covered" : 416,
+        "total" : 428
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 282,
+        "covered" : 283,
         "total" : 291
       },
       "uncoveredLines" : [
-        179,
-        180,
-        198,
-        199,
-        360,
-        361,
+        196,
+        197,
+        355,
+        356,
+        378,
+        379,
+        380,
+        382,
         383,
         384,
-        385,
-        387,
-        388,
-        389,
-        480,
-        507
+        475,
+        502
       ]
     },
     {
@@ -783,8 +782,8 @@
         "total" : 41
       },
       "lines" : {
-        "covered" : 329,
-        "total" : 345
+        "covered" : 328,
+        "total" : 344
       },
       "path" : "TimedActionLib/TimedAction_Types/ScheduledAction.hpp",
       "regions" : {
@@ -806,8 +805,8 @@
         362,
         363,
         364,
-        493,
-        494
+        492,
+        493
       ]
     },
     {
@@ -832,20 +831,26 @@
     },
     {
       "functions" : {
-        "covered" : 1,
-        "total" : 1
+        "covered" : 12,
+        "total" : 13
       },
       "lines" : {
-        "covered" : 4,
-        "total" : 4
+        "covered" : 84,
+        "total" : 91
       },
       "path" : "TimedActionLib/Utilities/Console.hpp",
       "regions" : {
-        "covered" : 1,
-        "total" : 1
+        "covered" : 52,
+        "total" : 54
       },
       "uncoveredLines" : [
-
+        73,
+        74,
+        75,
+        76,
+        127,
+        128,
+        129
       ]
     },
     {
@@ -854,8 +859,8 @@
         "total" : 3
       },
       "lines" : {
-        "covered" : 27,
-        "total" : 27
+        "covered" : 26,
+        "total" : 26
       },
       "path" : "TimedActionLib/Utilities/DateFormat.hpp",
       "regions" : {
@@ -928,8 +933,8 @@
         "total" : 8
       },
       "lines" : {
-        "covered" : 35,
-        "total" : 54
+        "covered" : 37,
+        "total" : 56
       },
       "path" : "TimedActionLib/Utilities/Logger.hpp",
       "regions" : {
@@ -937,25 +942,25 @@
         "total" : 23
       },
       "uncoveredLines" : [
-        68,
         69,
-        104,
-        105,
+        70,
         108,
         109,
-        110,
-        111,
         112,
+        113,
         114,
         115,
         116,
-        117,
         118,
         119,
-        127,
-        128,
-        129,
-        130
+        120,
+        121,
+        122,
+        123,
+        131,
+        132,
+        133,
+        134
       ]
     },
     {
@@ -990,17 +995,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 784,
-    "total" : 820
+    "covered" : 797,
+    "total" : 834
   },
   "lines" : {
-    "covered" : 4347,
-    "total" : 4586
+    "covered" : 4436,
+    "total" : 4681
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2374,
-    "total" : 2489
+    "covered" : 2427,
+    "total" : 2544
   },
   "unmeasuredFiles" : [
 
