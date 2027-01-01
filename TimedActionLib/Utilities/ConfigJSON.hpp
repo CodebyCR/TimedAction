@@ -211,8 +211,9 @@ private:
     [[nodiscard]]
     static auto parse_code_unit(std::string_view digits) -> unsigned {
         unsigned code_unit = 0;
-        const auto* const end = digits.data() + digits.size();
-        if(const auto [position, error] = std::from_chars(digits.data(), end, code_unit, 16);
+        const auto* const start = digits.data();
+        const auto* const end = start + digits.size();
+        if(const auto [position, error] = std::from_chars(start, end, code_unit, 16);
            digits.size() != 4 || error != std::errc() || position != end) {
             throw std::invalid_argument("Invalid JSON: '\\u" + std::string(digits) + "' is not a valid character.");
         }
@@ -398,13 +399,13 @@ private:
 
     /// Write the object into the file.
     auto write() -> void {
-        std::ofstream fileStream(this->path);
-        if(!fileStream.is_open()) {
+        std::ofstream file_stream(this->path);
+        if(!file_stream.is_open()) {
             std::cerr << "File can't be opened. Path: " << this->path << std::endl;
             return;
         }
 
-        fileStream << this->to_string();
-        fileStream.close();
+        file_stream << this->to_string();
+        file_stream.close();
     }
 };

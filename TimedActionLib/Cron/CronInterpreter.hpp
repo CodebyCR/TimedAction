@@ -20,29 +20,29 @@ namespace CronInterpreter {
     /// @param index The value of <code>tm_mon</code>: 0 is January. Throws a <code>std::out_of_range</code> if it is invalid.
     [[nodiscard]]
     static auto get_month_from_index(const int index) -> std::string_view {
-        constexpr auto months = std::array<std::string_view, 12>{
+        constexpr auto MONTHS = std::array<std::string_view, 12>{
                 "January", "February", "March", "April", "May", "June",
                 "July", "August", "September", "October", "November", "December"};
 
-        return months.at(index);
+        return MONTHS.at(index);
     }
 
 
     /// Returns the count of time points and a table with them
     [[nodiscard]]
-    static auto get_info(std::span<std::tm const> const timePoints) -> std::string {
+    static auto get_info(std::span<std::tm const> const time_points) -> std::string {
         auto ss = std::stringstream();
-        ss << "Valid entries: " << timePoints.size() << std::endl;
+        ss << "Valid entries: " << time_points.size() << std::endl;
         ss << "\n\nHour Minute Second DayOfMonth     Month Year" << std::endl;
         ss << "------------------------------------------------" << std::endl;
 
-        for(auto const& timeStruct: timePoints) {
-            ss << std::setfill(' ') << std::setw(4) << timeStruct.tm_hour << ' '
-               << std::setfill(' ') << std::setw(6) << timeStruct.tm_min << ' '
-               << std::setfill(' ') << std::setw(6) << timeStruct.tm_sec << ' '
-               << std::setfill(' ') << std::setw(10) << timeStruct.tm_mday << ' '
-               << std::setfill(' ') << std::setw(9) << get_month_from_index(timeStruct.tm_mon) << ' '
-               << std::setfill(' ') << std::setw(4) << timeStruct.tm_year + 1900
+        for(auto const& time_struct: time_points) {
+            ss << std::setfill(' ') << std::setw(4) << time_struct.tm_hour << ' '
+               << std::setfill(' ') << std::setw(6) << time_struct.tm_min << ' '
+               << std::setfill(' ') << std::setw(6) << time_struct.tm_sec << ' '
+               << std::setfill(' ') << std::setw(10) << time_struct.tm_mday << ' '
+               << std::setfill(' ') << std::setw(9) << get_month_from_index(time_struct.tm_mon) << ' '
+               << std::setfill(' ') << std::setw(4) << time_struct.tm_year + 1900
                << std::endl;
         }
 
@@ -50,9 +50,9 @@ namespace CronInterpreter {
     }
 
     /// Prints one time point per line
-    static auto pretty_print(std::span<std::tm const> const timePoints) -> void {
-        for(auto const& timeStruct: timePoints) {
-            std::cout << std::put_time(&timeStruct, "%Y-%m-%d %H:%M:%S") << std::endl;
+    static auto pretty_print(std::span<std::tm const> const time_points) -> void {
+        for(auto const& time_struct: time_points) {
+            std::cout << std::put_time(&time_struct, "%Y-%m-%d %H:%M:%S") << std::endl;
         }
     }
 

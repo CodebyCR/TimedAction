@@ -30,8 +30,6 @@ public:
 
     explicit YearPart(std::string_view const raw_value) : part(name, raw_value, MIN_YEAR, MAX_YEAR) {}
 
-    ~YearPart() = default;
-
     [[nodiscard]]
     auto getName() const -> std::string {
         return name;

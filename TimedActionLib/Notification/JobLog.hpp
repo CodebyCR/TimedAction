@@ -62,12 +62,12 @@ private:
     }
 
 public:
-    JobLog(std::string_view name, std::string_view executionTime) : Message(name, executionTime) {}
+    JobLog(std::string_view name, std::string_view execution_time) : Message(name, execution_time) {}
 
     // copy the log of another job
     [[maybe_unused]]
-    JobLog(std::string_view name, std::string_view executionTime, JobLog const& other)
-        : Message(name, executionTime), log(other.log) {}
+    JobLog(std::string_view name, std::string_view execution_time, JobLog const& other)
+        : Message(name, execution_time), log(other.log) {}
 
     auto INFO(std::string_view message) -> void {
         add(Log::Level::INFO, message);
