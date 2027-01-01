@@ -114,10 +114,10 @@ private:
             return next && *next > time_point ? next : std::nullopt;
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.getName() + "' failed: " + exception.what());
+            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.get_name() + "' failed: " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.getName() + "' failed: unknown exception.");
+            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.get_name() + "' failed: unknown exception.");
         }
         return std::nullopt;
     }
@@ -148,8 +148,8 @@ private:
             next = std::nullopt;
         }
 
-        Console::print_line("[ DenyList | WARNING ] -> '" + action.getName() + "' is denied at " + DateFormat::to_string(time_point) +
-                            " by '" + rule->getName() + "', " +
+        Console::print_line("[ DenyList | WARNING ] -> '" + action.get_name() + "' is denied at " + DateFormat::to_string(time_point) +
+                            " by '" + rule->get_name() + "', " +
                             (next ? "next execution at " + DateFormat::to_string(*next) : "there is no allowed execution time") + '.');
         return {.time_point = next, .is_denied = true};
     }
@@ -240,7 +240,7 @@ private:
         const auto allowed = skip_denied(*entry.action, *missed).time_point;
         if(allowed && *allowed <= now) {
             entry.missed_execution = allowed;
-            Console::print_line("[ TimeTable | MISSED ] -> '" + entry.action->getName() + "' at " +
+            Console::print_line("[ TimeTable | MISSED ] -> '" + entry.action->get_name() + "' at " +
                                 DateFormat::to_string(*allowed) + ", it is caught up.");
         }
     }
@@ -248,7 +248,7 @@ private:
     /// The mutex has to be locked.
     auto record_execution(Entry const& entry, TimePoint const& time_point) const -> void {
         if(entry.is_recorded) {
-            history->record(entry.action->getName(), time_point);
+            history->record(entry.action->get_name(), time_point);
         }
     }
 
@@ -259,12 +259,12 @@ private:
             return false;
         }
         const bool is_unique = std::ranges::none_of(entries, [&action](Entry const& entry) {
-            return entry.is_recorded && entry.action->getName() == action.getName();
+            return entry.is_recorded && entry.action->get_name() == action.get_name();
         });
-        if(is_unique && ExecutionHistory::is_valid(action.getName())) {
+        if(is_unique && ExecutionHistory::is_valid(action.get_name())) {
             return true;
         }
-        Console::print_line("[ TimeTable | WARNING ] -> missed executions of '" + action.getName() +
+        Console::print_line("[ TimeTable | WARNING ] -> missed executions of '" + action.get_name() +
                             "' can't be caught up, the job needs a unique name.");
         return false;
     }
@@ -310,7 +310,7 @@ private:
     /// Starts the job and saves the time when its execution really begins.
     /// If the program ends while the execution is still waiting for a thread, it is caught up after the next start.
     auto start_recorded(Schedulable& action, bool const is_caught_up) const -> void {
-        action.start_and_report([history = this->history, name = action.getName(), is_caught_up] {
+        action.start_and_report([history = this->history, name = action.get_name(), is_caught_up] {
             const auto now = std::chrono::system_clock::now();
             history->update(name, now);
             /// If a job crashes the program, it must not be caught up again after each restart
@@ -337,13 +337,13 @@ private:
 
         /// One faulty job must not affect the others
         try {
-            Console::print_line("[ TimeTable | FOUND ] -> '" + action->getName() + "' for execution at " +
+            Console::print_line("[ TimeTable | FOUND ] -> '" + action->get_name() + "' for execution at " +
                                 DateFormat::to_string(std::chrono::system_clock::now()));
             if(may_start && !may_start(*action, due_action.planned_time)) {
-                Console::print_line("[ TimeTable | SKIPPED ] -> '" + action->getName() + "', the start condition has refused it.");
+                Console::print_line("[ TimeTable | SKIPPED ] -> '" + action->get_name() + "', the start condition has refused it.");
                 if(due_action.is_recorded) {
                     /// Executed by somebody else, so it wasn't missed
-                    history->update(action->getName(), std::chrono::system_clock::now());
+                    history->update(action->get_name(), std::chrono::system_clock::now());
                 }
             }
             else if(due_action.is_recorded) {
@@ -354,10 +354,10 @@ private:
             }
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action->getName() + "' can't be started: " + exception.what());
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action->get_name() + "' can't be started: " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action->getName() + "' can't be started.");
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action->get_name() + "' can't be started.");
         }
 
         {
@@ -370,7 +370,7 @@ private:
     /// The mutex has to be locked.
     auto forget(Entry const& entry) const -> void {
         if(entry.is_recorded) {
-            history->forget(entry.action->getName());
+            history->forget(entry.action->get_name());
         }
     }
 
@@ -380,11 +380,11 @@ private:
             return action.end();
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action.getName() + "' can't be ended: " + exception.what());
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action.get_name() + "' can't be ended: " + exception.what());
             return true;
         }
         catch(...) {
-            Console::print_line("[ TimeTable | ERROR ] -> '" + action.getName() + "' can't be ended.");
+            Console::print_line("[ TimeTable | ERROR ] -> '" + action.get_name() + "' can't be ended.");
             return true;
         }
     }
@@ -441,9 +441,9 @@ public:
             const auto now = std::chrono::system_clock::now();
             set_next_execution(entry, now);
             entry.is_recorded = can_be_recorded(*action);
-            entry.missed_since = entry.is_recorded ? history->find(action->getName()) : std::nullopt;
+            entry.missed_since = entry.is_recorded ? history->find(action->get_name()) : std::nullopt;
             if(!entry.next_execution && !entry.is_denied && !find_missed_execution(entry, now)) {
-                Console::print_line("[ TimeTable | WARNING ] -> '" + action->getName() + "' has no execution times.");
+                Console::print_line("[ TimeTable | WARNING ] -> '" + action->get_name() + "' has no execution times.");
                 return false;
             }
             if(!entry.missed_since) {

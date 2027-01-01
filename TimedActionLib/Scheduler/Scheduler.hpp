@@ -103,7 +103,7 @@ public:
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_changed = time_table->pause(action);
         if(is_changed) {
-            Console::print_line("[ TimeTable | PAUSED ] -> '" + action->getName() + "'");
+            Console::print_line("[ TimeTable | PAUSED ] -> '" + action->get_name() + "'");
         }
         return is_changed;
     }
@@ -116,7 +116,7 @@ public:
         const bool is_changed = time_table->resume(action);
         if(is_changed) {
             const auto next_execution = time_table->next_execution_of(action);
-            Console::print_line("[ TimeTable | RESUMED ] -> '" + action->getName() + "'" +
+            Console::print_line("[ TimeTable | RESUMED ] -> '" + action->get_name() + "'" +
                                 (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
             watcher.notify();
         }
@@ -140,7 +140,7 @@ public:
     auto deny(DenyCapsule const& capsule) -> std::size_t {
         const auto rule = DenyRule(capsule);
         const auto id = time_table->deny(rule);
-        Console::print_line("[ DenyList | ADDED ] -> '" + rule.getName() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
+        Console::print_line("[ DenyList | ADDED ] -> '" + rule.get_name() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
         return id;
     }
 
@@ -158,7 +158,7 @@ public:
     /// Example: `scheduler->set_time_zone(TimeZone("America/New_York"))`
     auto set_time_zone(TimeZone const& time_zone) -> void {
         time_table->set_time_zone(time_zone);
-        Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.getName() + "'");
+        Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.get_name() + "'");
         watcher.notify();
     }
 
@@ -226,7 +226,7 @@ public:
            << line << '\n'
            << "Running since       " << DateFormat::to_string(up_time, time_zone) << '\n'
            << "Current time:       " << DateFormat::to_string(now, time_zone) << '\n'
-           << "Time zone:          " << time_zone.getName() << '\n'
+           << "Time zone:          " << time_zone.get_name() << '\n'
            << "Run time:           " << days.count() << " days, " << time_of_day.hours().count() << " hours, "
            << time_of_day.minutes().count() << " minutes and " << time_of_day.seconds().count() << " seconds.\n"
            << "Scheduler contains  " << watcher.size() << " watchable(s).\n"
@@ -278,7 +278,7 @@ private:
     /// Returns the time zone of the system if the setting is missing or invalid.
     [[nodiscard]]
     static auto get_time_zone_or_local(std::optional<std::string> const& name) -> TimeZone {
-        if(!name || *name == TimeZone().getName()) {
+        if(!name || *name == TimeZone().get_name()) {
             return {};
         }
         try {
@@ -303,7 +303,7 @@ private:
         /// A raw pointer, a shared one would be a cycle
         time_table->on_subscribe([time_table = time_table.get()](std::shared_ptr<Schedulable> const& job) {
             const auto next_execution = time_table->next_execution_of(job);
-            Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->getName() + "'" +
+            Console::print_line("[ TimeTable | SUBSCRIBE ] -> '" + job->get_name() + "'" +
                                 (next_execution ? " will be executed at " + DateFormat::to_string(*next_execution) : ""));
         });
     }
@@ -312,7 +312,7 @@ private:
     /// This listener is called when a job is dropped from the timeTable.
     auto time_table_drop_listener() -> void {
         time_table->on_listen([](std::shared_ptr<Schedulable> const& job) {
-            Console::print_line("[ TimeTable | DROPPED ] -> '" + job->getName() + "'");
+            Console::print_line("[ TimeTable | DROPPED ] -> '" + job->get_name() + "'");
         });
     }
 };

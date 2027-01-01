@@ -130,7 +130,7 @@ private:
         scheduler->deny({.name = parts.at(0),
                          .minute = parts.at(1),
                          .hour = parts.at(2),
-                         .dayOfMonth = parts.at(3),
+                         .day_of_month = parts.at(3),
                          .month = parts.at(4),
                          .year = parts.at(5),
                          .time_zone = TimeZone(parts.at(6))});

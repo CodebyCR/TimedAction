@@ -39,7 +39,7 @@ TEST(NotificationTest, JOB_LOG_OWNS_ITS_TEXTS) {
     log.print();
     const auto output = ::testing::internal::GetCapturedStdout();
 
-    EXPECT_EQ(log.getName(), LONG_TEXT + "1");
+    EXPECT_EQ(log.get_name(), LONG_TEXT + "1");
     EXPECT_NE(output.find(LONG_TEXT + "2"), std::string::npos);
     EXPECT_NE(output.find(LONG_TEXT + "3"), std::string::npos);
 }
@@ -142,7 +142,7 @@ TEST(NotificationTest, JOB_KEEPS_ITS_LAST_LOG) {
     EXPECT_EQ(second_log->get_entries()[0].message, "execution 2");
     EXPECT_EQ(second_log->get_entries()[1].message, "broken");
     EXPECT_TRUE(second_log->has_failed());
-    EXPECT_EQ(second_log->getName(), "job");
+    EXPECT_EQ(second_log->get_name(), "job");
 }
 
 TEST(NotificationTest, OUTPUT_TO_COUT) {

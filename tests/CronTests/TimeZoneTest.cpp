@@ -44,8 +44,8 @@ TEST(TimeZoneTest, OFFSETS) {
 }
 
 TEST(TimeZoneTest, NAMES) {
-    EXPECT_EQ(TimeZone().getName(), "local");
-    EXPECT_EQ(TimeZone("Europe/Berlin").getName(), "Europe/Berlin");
+    EXPECT_EQ(TimeZone().get_name(), "local");
+    EXPECT_EQ(TimeZone("Europe/Berlin").get_name(), "Europe/Berlin");
     for(auto const* const name: {"", "Europe/Atlantis", "Europe", "/etc/passwd", "../zoneinfo/UTC", "Europe/Berlin "}) {
         EXPECT_THROW(TimeZone{name}, std::invalid_argument) << name;
     }
@@ -58,7 +58,7 @@ TEST(TimeZoneTest, DEFAULT_IS_THE_LOCAL_TIME) {
 
 TEST(TimeZoneTest, CRON) {
     const auto cron = Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"));
-    EXPECT_EQ(cron.get_time_zone().value().getName(), "America/New_York");
+    EXPECT_EQ(cron.get_time_zone().value().get_name(), "America/New_York");
     EXPECT_EQ(next(cron, utc(2'027, 1, 4)), utc(2'027, 1, 4, 14));
     EXPECT_EQ(next(cron, utc(2'027, 7, 5)), utc(2'027, 7, 5, 13)) << "Daylight saving time";
 
@@ -108,7 +108,7 @@ TEST(TimeZoneTest, STREAM_KEEPS_THE_TIME_ZONE) {
     auto stream = std::istringstream("0 0 13 * * * *");
     stream >> cron;
     EXPECT_EQ(cron.to_string(), "0 0 13 * * * *");
-    EXPECT_EQ(cron.get_time_zone().value().getName(), "Asia/Tokyo");
+    EXPECT_EQ(cron.get_time_zone().value().get_name(), "Asia/Tokyo");
 }
 
 TEST(TimeZoneTest, DENY_RULE) {

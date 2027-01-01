@@ -22,7 +22,7 @@ struct CronCapsule {
     const std::string hour;
 
     /// The day of month field
-    const std::string dayOfMonth;
+    const std::string dayOfMonth;    // NOLINT(readability-identifier-naming)
 
     /// The month field
     const std::string month;

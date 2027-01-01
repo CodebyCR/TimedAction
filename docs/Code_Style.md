@@ -30,7 +30,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 | Constants, macros, enum values | `UPPER_CASE` | `MAX_YEAR` |
 | Private members | no mark | `mutex`, not `mutex_` or `_mutex` |
 
-- clang-tidy checks the private names, variables, parameters and constants. Some older public names don't follow these rules yet, they are changed before 1.0. New code follows them.
+- clang-tidy checks the names. The functions `INFO`, `SUCCESS`, `WARNING` and `FAILURE` of the `JobLog` are an exception, they are named like its levels.
 - Use whole words instead of abbreviations.
 - Interfaces have no prefix, they end with `able` if possible: `Watchable`, `Schedulable`, `Timeable`.
 - Everything in the library is in the namespace `TimedAction`, its content isn't indented. Nested namespaces are indented.

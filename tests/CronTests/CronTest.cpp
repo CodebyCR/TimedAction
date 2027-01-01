@@ -49,7 +49,7 @@ public:
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
     [[nodiscard]]
-    static auto getOutOfDateCron() -> Cron {
+    static auto get_out_of_date_cron() -> Cron {
         return Cron({.second = "0",
                      .minute = "30",
                      .hour = "*/2",
@@ -83,50 +83,50 @@ TEST_F(CronTest, MULTIPLE_SPACES_ARE_IGNORED) {
 }
 
 TEST_F(CronTest, DESIGNATED_INITIALIZER_EQUALS_STRING) {
-    const auto capsule_cron = CronTest::getOutOfDateCron();
+    const auto capsule_cron = CronTest::get_out_of_date_cron();
     EXPECT_EQ(capsule_cron.to_string(), "0 30 */2 15 */2 * 2023-2024");
-    EXPECT_EQ(capsule_cron.getHourTimes(), (std::vector<int>{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22}));
-    EXPECT_EQ(capsule_cron.getMonthTimes(), (std::vector<int>{1, 3, 5, 7, 9, 11}));
+    EXPECT_EQ(capsule_cron.get_hour_times(), (std::vector<int>{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22}));
+    EXPECT_EQ(capsule_cron.get_month_times(), (std::vector<int>{1, 3, 5, 7, 9, 11}));
 }
 
 TEST_F(CronTest, SPECIAL_CHARACTERS) {
     /// Examples of the wiki page 'Cron'
-    EXPECT_EQ(Cron("0 2,5,7 * * * * *").getMinuteTimes(), (std::vector<int>{2, 5, 7}));
-    EXPECT_EQ(Cron("0 2-5 * * * * *").getMinuteTimes(), (std::vector<int>{2, 3, 4, 5}));
-    EXPECT_EQ(Cron("0 0 */6 * * * *").getHourTimes(), (std::vector<int>{0, 6, 12, 18}));
+    EXPECT_EQ(Cron("0 2,5,7 * * * * *").get_minute_times(), (std::vector<int>{2, 5, 7}));
+    EXPECT_EQ(Cron("0 2-5 * * * * *").get_minute_times(), (std::vector<int>{2, 3, 4, 5}));
+    EXPECT_EQ(Cron("0 0 */6 * * * *").get_hour_times(), (std::vector<int>{0, 6, 12, 18}));
 
     /// Combinations
-    EXPECT_EQ(Cron("0 10-20/5 * * * * *").getMinuteTimes(), (std::vector<int>{10, 15, 20}));
-    EXPECT_EQ(Cron("0 5/20 * * * * *").getMinuteTimes(), (std::vector<int>{5, 25, 45}));
-    EXPECT_EQ(Cron("0 1-3,7,9 * * * * *").getMinuteTimes(), (std::vector<int>{1, 2, 3, 7, 9}));
-    EXPECT_EQ(Cron("0 9,1,1,3 * * * * *").getMinuteTimes(), (std::vector<int>{1, 3, 9}));
+    EXPECT_EQ(Cron("0 10-20/5 * * * * *").get_minute_times(), (std::vector<int>{10, 15, 20}));
+    EXPECT_EQ(Cron("0 5/20 * * * * *").get_minute_times(), (std::vector<int>{5, 25, 45}));
+    EXPECT_EQ(Cron("0 1-3,7,9 * * * * *").get_minute_times(), (std::vector<int>{1, 2, 3, 7, 9}));
+    EXPECT_EQ(Cron("0 9,1,1,3 * * * * *").get_minute_times(), (std::vector<int>{1, 3, 9}));
 }
 
 TEST_F(CronTest, WILDCARD_RANGES) {
     const auto cron = Cron("* * * * * * *");
-    EXPECT_EQ(cron.getSecondTimes().size(), 60);
-    EXPECT_EQ(cron.getSecondTimes().front(), 0);
-    EXPECT_EQ(cron.getSecondTimes().back(), 59);
-    EXPECT_EQ(cron.getHourTimes().front(), 0);
-    EXPECT_EQ(cron.getHourTimes().back(), 23);
-    EXPECT_EQ(cron.getDayOfMonthTimes().front(), 1);
-    EXPECT_EQ(cron.getDayOfMonthTimes().back(), 31);
-    EXPECT_EQ(cron.getMonthTimes().front(), 1);
-    EXPECT_EQ(cron.getMonthTimes().back(), 12);
-    EXPECT_EQ(cron.getWeekDayTimes(), (std::vector<int>{0, 1, 2, 3, 4, 5, 6}));
-    EXPECT_EQ(cron.getYearTimes().front(), 1'970);
-    EXPECT_EQ(cron.getYearTimes().back(), 2'099);
+    EXPECT_EQ(cron.get_second_times().size(), 60);
+    EXPECT_EQ(cron.get_second_times().front(), 0);
+    EXPECT_EQ(cron.get_second_times().back(), 59);
+    EXPECT_EQ(cron.get_hour_times().front(), 0);
+    EXPECT_EQ(cron.get_hour_times().back(), 23);
+    EXPECT_EQ(cron.get_day_of_month_times().front(), 1);
+    EXPECT_EQ(cron.get_day_of_month_times().back(), 31);
+    EXPECT_EQ(cron.get_month_times().front(), 1);
+    EXPECT_EQ(cron.get_month_times().back(), 12);
+    EXPECT_EQ(cron.get_weekday_times(), (std::vector<int>{0, 1, 2, 3, 4, 5, 6}));
+    EXPECT_EQ(cron.get_year_times().front(), 1'970);
+    EXPECT_EQ(cron.get_year_times().back(), 2'099);
 }
 
 TEST_F(CronTest, WEEKDAYS) {
-    EXPECT_EQ(Cron("0 0 0 * * 7 *").getWeekDayTimes(), std::vector<int>{0}) << "7 is also Sunday.";
-    EXPECT_EQ(Cron("0 0 0 * * 0,7 *").getWeekDayTimes(), std::vector<int>{0});
-    EXPECT_EQ(Cron("0 0 0 * * mon *").getWeekDayTimes(), std::vector<int>{1});
-    EXPECT_EQ(Cron("0 0 0 * * Mon *").getWeekDayTimes(), std::vector<int>{1});
-    EXPECT_EQ(Cron("0 0 0 * * MON-FRI *").getWeekDayTimes(), (std::vector<int>{1, 2, 3, 4, 5}));
-    EXPECT_EQ(Cron("0 0 0 * * FRI-SUN *").getWeekDayTimes(), (std::vector<int>{0, 5, 6}));
-    EXPECT_EQ(Cron("0 0 0 * * 5-7 *").getWeekDayTimes(), (std::vector<int>{0, 5, 6}));
-    EXPECT_EQ(Cron("0 0 0 * * SAT,sun *").getWeekDayTimes(), (std::vector<int>{0, 6}));
+    EXPECT_EQ(Cron("0 0 0 * * 7 *").get_weekday_times(), std::vector<int>{0}) << "7 is also Sunday.";
+    EXPECT_EQ(Cron("0 0 0 * * 0,7 *").get_weekday_times(), std::vector<int>{0});
+    EXPECT_EQ(Cron("0 0 0 * * mon *").get_weekday_times(), std::vector<int>{1});
+    EXPECT_EQ(Cron("0 0 0 * * Mon *").get_weekday_times(), std::vector<int>{1});
+    EXPECT_EQ(Cron("0 0 0 * * MON-FRI *").get_weekday_times(), (std::vector<int>{1, 2, 3, 4, 5}));
+    EXPECT_EQ(Cron("0 0 0 * * FRI-SUN *").get_weekday_times(), (std::vector<int>{0, 5, 6}));
+    EXPECT_EQ(Cron("0 0 0 * * 5-7 *").get_weekday_times(), (std::vector<int>{0, 5, 6}));
+    EXPECT_EQ(Cron("0 0 0 * * SAT,sun *").get_weekday_times(), (std::vector<int>{0, 6}));
 }
 
 TEST_F(CronTest, INVALID_EXPRESSIONS) {
@@ -255,7 +255,7 @@ TEST_F(CronTest, DAY_DOES_NOT_EXIST_IN_EVERY_MONTH) {
 }
 
 TEST_F(CronTest, OUT_OF_DATE) {
-    auto cron = CronTest::getOutOfDateCron();
+    auto cron = CronTest::get_out_of_date_cron();
 
     EXPECT_TRUE(cron.get_execution_times().empty());
     EXPECT_EQ(cron.next_execution(), std::nullopt);
@@ -308,7 +308,7 @@ TEST_F(CronTest, RESUME_CONTINUES_AFTER_THE_LAST_TIME) {
 ///////////////////////////////////////////////
 
 TEST_F(CronTest, OPERATOR_TO_STRING) {
-    const auto cron = CronTest::getOutOfDateCron();
+    const auto cron = CronTest::get_out_of_date_cron();
     auto stream = std::stringstream();
     stream << cron;
 
@@ -332,7 +332,7 @@ TEST_F(CronTest, STRING_LITERAL) {
 TEST_F(CronTest, COMPARE_NEXT_EXECUTION_TIMES) {
     const auto sooner = Cron("0 0 12 1 1 * 2098");
     const auto later = Cron("0 0 12 1 1 * 2099");
-    const auto out_of_date = CronTest::getOutOfDateCron();
+    const auto out_of_date = CronTest::get_out_of_date_cron();
 
     EXPECT_TRUE(sooner < later);
     EXPECT_TRUE(later > sooner);
@@ -343,20 +343,20 @@ TEST_F(CronTest, COMPARE_NEXT_EXECUTION_TIMES) {
 }
 
 TEST_F(CronTest, PRE_BUILT_EXPRESSIONS) {
-    EXPECT_EQ(CronExpression::everyMinute()->getSecondTimes(), std::vector<int>{0});
-    EXPECT_EQ(CronExpression::everyMinute()->getMinuteTimes().size(), 60);
-    EXPECT_EQ(CronExpression::everyFiveMinutes()->getSecondTimes(), std::vector<int>{0});
-    EXPECT_EQ(CronExpression::everyFiveMinutes()->getMinuteTimes().size(), 12);
-    EXPECT_EQ(CronExpression::everyTenMinutes()->getMinuteTimes().size(), 6);
-    EXPECT_EQ(CronExpression::everyFifteenMinutes()->getMinuteTimes().size(), 4);
-    EXPECT_EQ(CronExpression::everyThirtyMinutes()->getMinuteTimes().size(), 2);
-    EXPECT_EQ(CronExpression::everyHour()->getMinuteTimes(), std::vector<int>{0});
-    EXPECT_EQ(CronExpression::everyHour()->getHourTimes().size(), 24);
-    EXPECT_EQ(CronExpression::everyTwoHours()->getHourTimes().size(), 12);
-    EXPECT_EQ(CronExpression::everyDay()->getHourTimes(), std::vector<int>{12});
-    EXPECT_EQ(CronExpression::everyTwoDays()->getDayOfMonthTimes().size(), 16);
-    EXPECT_EQ(CronExpression::everyWeek()->getWeekDayTimes(), std::vector<int>{1});
-    EXPECT_EQ(CronExpression::everyMonth()->getDayOfMonthTimes(), std::vector<int>{1});
+    EXPECT_EQ(CronExpression::every_minute()->get_second_times(), std::vector<int>{0});
+    EXPECT_EQ(CronExpression::every_minute()->get_minute_times().size(), 60);
+    EXPECT_EQ(CronExpression::every_five_minutes()->get_second_times(), std::vector<int>{0});
+    EXPECT_EQ(CronExpression::every_five_minutes()->get_minute_times().size(), 12);
+    EXPECT_EQ(CronExpression::every_ten_minutes()->get_minute_times().size(), 6);
+    EXPECT_EQ(CronExpression::every_fifteen_minutes()->get_minute_times().size(), 4);
+    EXPECT_EQ(CronExpression::every_thirty_minutes()->get_minute_times().size(), 2);
+    EXPECT_EQ(CronExpression::every_hour()->get_minute_times(), std::vector<int>{0});
+    EXPECT_EQ(CronExpression::every_hour()->get_hour_times().size(), 24);
+    EXPECT_EQ(CronExpression::every_two_hours()->get_hour_times().size(), 12);
+    EXPECT_EQ(CronExpression::every_day()->get_hour_times(), std::vector<int>{12});
+    EXPECT_EQ(CronExpression::every_two_days()->get_day_of_month_times().size(), 16);
+    EXPECT_EQ(CronExpression::every_week()->get_weekday_times(), std::vector<int>{1});
+    EXPECT_EQ(CronExpression::every_month()->get_day_of_month_times(), std::vector<int>{1});
 }
 
 /// A declared destructor would turn each move into a copy
@@ -414,3 +414,28 @@ TEST_F(CronTest, INVALID_SPECIAL_DAYS) {
         EXPECT_THROW(static_cast<void>(Cron(expression)), std::invalid_argument) << expression;
     }
 }
+
+
+///////////////////////////////////////////////
+/// Deprecated names
+///////////////////////////////////////////////
+
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+TEST_F(CronTest, OLD_NAMES_STILL_WORK) {
+    const auto cron = Cron("1 2 3 4 5 6 2030");
+    EXPECT_EQ(cron.getSecondTimes(), cron.get_second_times());
+    EXPECT_EQ(cron.getMinuteTimes(), cron.get_minute_times());
+    EXPECT_EQ(cron.getHourTimes(), cron.get_hour_times());
+    EXPECT_EQ(cron.getDayOfMonthTimes(), cron.get_day_of_month_times());
+    EXPECT_EQ(cron.getMonthTimes(), cron.get_month_times());
+    EXPECT_EQ(cron.getWeekDayTimes(), cron.get_weekday_times());
+    EXPECT_EQ(cron.getYearTimes(), cron.get_year_times());
+    EXPECT_EQ(TimeZone("Europe/Berlin").getName(), "Europe/Berlin");
+    EXPECT_EQ(CronExpression::everyFiveMinutes()->to_string(), CronExpression::every_five_minutes()->to_string());
+}
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif

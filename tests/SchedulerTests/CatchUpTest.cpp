@@ -403,7 +403,7 @@ TEST_F(CatchUpTest, START_CONDITION) {
     bool may_start = false;
     auto asked_for = std::vector<system_clock::time_point>();
     time_table->set_start_condition([&](Schedulable const& asked_job, system_clock::time_point const& planned_time) {
-        EXPECT_EQ(asked_job.getName(), "daily backup");
+        EXPECT_EQ(asked_job.get_name(), "daily backup");
         asked_for.push_back(planned_time);
         return may_start;
     });

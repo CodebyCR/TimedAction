@@ -46,7 +46,7 @@ static auto get_weekday(TimePoint const& time_point) -> unsigned {
 
 TEST(DenyListTest, WEEKEND) {
     const auto rule = DenyRule({.name = "Weekend", .weekday = "SAT,SUN"});
-    EXPECT_EQ(rule.getName(), "Weekend");
+    EXPECT_EQ(rule.get_name(), "Weekend");
     EXPECT_FALSE(rule.is_denied(at(2'026, 12, 25, 23, 59)));
     EXPECT_TRUE(rule.is_denied(at(2'026, 12, 26)));
     EXPECT_TRUE(rule.is_denied(at(2'026, 12, 27, 23, 59)));
@@ -54,8 +54,8 @@ TEST(DenyListTest, WEEKEND) {
 }
 
 TEST(DenyListTest, ALL_FIELDS_HAVE_TO_MATCH) {
-    const auto rule = DenyRule({.minute = "30-59", .hour = "12", .dayOfMonth = "24-26", .month = "12", .year = "2026"});
-    EXPECT_EQ(rule.getName(), "30-59 12 24-26 12 * 2026");
+    const auto rule = DenyRule({.minute = "30-59", .hour = "12", .day_of_month = "24-26", .month = "12", .year = "2026"});
+    EXPECT_EQ(rule.get_name(), "30-59 12 24-26 12 * 2026");
     EXPECT_TRUE(rule.is_denied(at(2'026, 12, 25, 12, 30)));
     EXPECT_FALSE(rule.is_denied(at(2'026, 12, 25, 12, 29)));
     EXPECT_FALSE(rule.is_denied(at(2'026, 12, 25, 13, 30)));
@@ -73,7 +73,7 @@ TEST(DenyListTest, INVALID_RULES) {
 TEST(DenyListTest, FIND_END) {
     auto deny_list = DenyList();
     const auto weekend = deny_list.add(DenyRule({.weekday = "SAT,SUN"}));
-    deny_list.add(DenyRule({.dayOfMonth = "28", .month = "12"}));
+    deny_list.add(DenyRule({.day_of_month = "28", .month = "12"}));
     deny_list.add(DenyRule({.hour = "0-5"}));
 
     /// The rules follow each other: weekend, the 28th and the night
@@ -254,7 +254,7 @@ TEST(DenyListTest, USED_BY_THE_SCHEDULER) {
 }
 
 TEST(DenyRuleTest, LAST_DAY_AND_OCCURRENCE_OF_A_WEEKDAY) {
-    const auto last_day = DenyRule({.dayOfMonth = "L"});
+    const auto last_day = DenyRule({.day_of_month = "L"});
     EXPECT_TRUE(last_day.is_denied(std::chrono::local_days(std::chrono::year(2027) / 2 / 28)));
     EXPECT_FALSE(last_day.is_denied(std::chrono::local_days(std::chrono::year(2028) / 2 / 28)));
 
@@ -269,7 +269,7 @@ TEST(DenyWhenTest, SAME_AS_THE_TEXT) {
     using std::chrono::last;
     using std::chrono::Saturday;
     using std::chrono::Sunday;
-    const auto get_name = [](DenyWhen const& when) { return DenyRule(when).getName(); };
+    const auto get_name = [](DenyWhen const& when) { return DenyRule(when).get_name(); };
     EXPECT_EQ(get_name({.weekday = {Saturday, Sunday}}), "* * * * 0,6 *");
     EXPECT_EQ(get_name({.year = 2'027, .month = December, .day = When::from(24).to(26)}), "* * 24-26 12 * 2027");
     EXPECT_EQ(get_name({.hour = When::from(22).to(5), .minute = {0, 30}}), "0,30 0-5,22-23 * * * *");
@@ -293,7 +293,7 @@ TEST(DenyWhenTest, SCHEDULER_TAKES_BOTH) {
     ASSERT_TRUE(scheduler->add(std::shared_ptr<Schedulable>(job)));
 
     const auto typed = scheduler->deny(DenyWhen{.weekday = std::chrono::Friday, .time_zone = TimeZone()});
-    const auto text = scheduler->deny({.name = "Christmas", .dayOfMonth = "24-26", .month = "12"});
+    const auto text = scheduler->deny({.name = "Christmas", .day_of_month = "24-26", .month = "12"});
     EXPECT_TRUE(scheduler->allow(typed));
     EXPECT_TRUE(scheduler->allow(text));
     EXPECT_TRUE(scheduler->drop(std::shared_ptr<Schedulable>(job)));

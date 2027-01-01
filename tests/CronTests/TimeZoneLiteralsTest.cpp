@@ -16,7 +16,7 @@ using namespace std::chrono_literals;
 
 
 static auto name_of(Cron const& cron) -> std::string {
-    return cron.get_time_zone().value().getName();
+    return cron.get_time_zone().value().get_name();
 }
 
 TEST(TimeZoneLiteralsTest, NAMES) {

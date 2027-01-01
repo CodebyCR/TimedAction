@@ -27,7 +27,7 @@ public:
     virtual ~Message() = default;
 
     [[nodiscard]]
-    virtual auto getName() const -> std::string const& {
+    virtual auto get_name() const -> std::string const& {
         return name;
     }
 
@@ -35,6 +35,14 @@ public:
     auto get_execution_time() const -> std::string const& {
         return execution_time;
     }
+
+    /// Deprecated names, they are removed before version 1.0
+    /// NOLINTBEGIN(readability-identifier-naming)
+    [[deprecated("Use get_name().")]] [[nodiscard]]
+    auto getName() const -> std::string const& {
+        return get_name();
+    }
+    /// NOLINTEND(readability-identifier-naming)
 };
 
 }    // namespace TimedAction

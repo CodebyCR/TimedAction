@@ -310,39 +310,39 @@ public:
     }
 
     [[nodiscard]]
-    auto getSecondTimes() const -> std::vector<int> const& {
+    auto get_second_times() const -> std::vector<int> const& {
         return this->seconds.get_values();
     }
 
     [[nodiscard]]
-    auto getMinuteTimes() const -> std::vector<int> const& {
+    auto get_minute_times() const -> std::vector<int> const& {
         return this->minutes.get_values();
     }
 
     [[nodiscard]]
-    auto getHourTimes() const -> std::vector<int> const& {
+    auto get_hour_times() const -> std::vector<int> const& {
         return this->hours.get_values();
     }
 
     /// Without the last day of the month (`L`), because its number differs.
     [[nodiscard]]
-    auto getDayOfMonthTimes() const -> std::vector<int> const& {
+    auto get_day_of_month_times() const -> std::vector<int> const& {
         return this->days_of_month.get_values();
     }
 
     [[nodiscard]]
-    auto getMonthTimes() const -> std::vector<int> const& {
+    auto get_month_times() const -> std::vector<int> const& {
         return this->months.get_values();
     }
 
     /// Without weekdays like `FRI#2`, which aren't contained in each week.
     [[nodiscard]]
-    auto getWeekDayTimes() const -> std::vector<int> const& {
-        return this->days_of_week.getContainedWeekdays();
+    auto get_weekday_times() const -> std::vector<int> const& {
+        return this->days_of_week.get_contained_weekdays();
     }
 
     [[nodiscard]]
-    auto getYearTimes() const -> std::vector<int> const& {
+    auto get_year_times() const -> std::vector<int> const& {
         return this->years.get_values();
     }
 
@@ -500,6 +500,44 @@ public:
         execution_times = get_execution_times_after(start);
         return *this;
     }
+
+    /// Deprecated names, they are removed before version 1.0
+    /// NOLINTBEGIN(readability-identifier-naming)
+    [[deprecated("Use get_second_times().")]] [[nodiscard]]
+    auto getSecondTimes() const -> std::vector<int> const& {
+        return get_second_times();
+    }
+
+    [[deprecated("Use get_minute_times().")]] [[nodiscard]]
+    auto getMinuteTimes() const -> std::vector<int> const& {
+        return get_minute_times();
+    }
+
+    [[deprecated("Use get_hour_times().")]] [[nodiscard]]
+    auto getHourTimes() const -> std::vector<int> const& {
+        return get_hour_times();
+    }
+
+    [[deprecated("Use get_day_of_month_times().")]] [[nodiscard]]
+    auto getDayOfMonthTimes() const -> std::vector<int> const& {
+        return get_day_of_month_times();
+    }
+
+    [[deprecated("Use get_month_times().")]] [[nodiscard]]
+    auto getMonthTimes() const -> std::vector<int> const& {
+        return get_month_times();
+    }
+
+    [[deprecated("Use get_weekday_times().")]] [[nodiscard]]
+    auto getWeekDayTimes() const -> std::vector<int> const& {
+        return get_weekday_times();
+    }
+
+    [[deprecated("Use get_year_times().")]] [[nodiscard]]
+    auto getYearTimes() const -> std::vector<int> const& {
+        return get_year_times();
+    }
+    /// NOLINTEND(readability-identifier-naming)
 };
 
 
@@ -516,49 +554,107 @@ namespace CronExpression {
 
     constexpr std::string_view EVERY_MINUTE = "0 * * * * * *";
 
-    static auto everyMinute() -> std::shared_ptr<Cron> {
+    static auto every_minute() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>(EVERY_MINUTE);
     }
 
-    static auto everyFiveMinutes() -> std::shared_ptr<Cron> {
+    static auto every_five_minutes() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 */5 * * * * *");
     }
 
-    static auto everyTenMinutes() -> std::shared_ptr<Cron> {
+    static auto every_ten_minutes() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 */10 * * * * *");
     }
 
-    static auto everyFifteenMinutes() -> std::shared_ptr<Cron> {
+    static auto every_fifteen_minutes() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 */15 * * * * *");
     }
 
-    static auto everyThirtyMinutes() -> std::shared_ptr<Cron> {
+    static auto every_thirty_minutes() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 */30 * * * * *");
     }
 
-    static auto everyHour() -> std::shared_ptr<Cron> {
+    static auto every_hour() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 * * * * *");
     }
 
-    static auto everyTwoHours() -> std::shared_ptr<Cron> {
+    static auto every_two_hours() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 */2 * * * *");
     }
 
-    static auto everyDay() -> std::shared_ptr<Cron> {
+    static auto every_day() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 12 * * * *");
     }
 
-    static auto everyTwoDays() -> std::shared_ptr<Cron> {
+    static auto every_two_days() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 12 */2 * * *");
     }
 
-    static auto everyWeek() -> std::shared_ptr<Cron> {
+    static auto every_week() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 12 * * MON *");
     }
 
-    static auto everyMonth() -> std::shared_ptr<Cron> {
+    static auto every_month() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 12 1 * * *");
     }
+
+    /// Deprecated names, they are removed before version 1.0
+    /// NOLINTBEGIN(readability-identifier-naming)
+    [[deprecated("Use every_minute().")]]
+    static auto everyMinute() -> std::shared_ptr<Cron> {
+        return every_minute();
+    }
+
+    [[deprecated("Use every_five_minutes().")]]
+    static auto everyFiveMinutes() -> std::shared_ptr<Cron> {
+        return every_five_minutes();
+    }
+
+    [[deprecated("Use every_ten_minutes().")]]
+    static auto everyTenMinutes() -> std::shared_ptr<Cron> {
+        return every_ten_minutes();
+    }
+
+    [[deprecated("Use every_fifteen_minutes().")]]
+    static auto everyFifteenMinutes() -> std::shared_ptr<Cron> {
+        return every_fifteen_minutes();
+    }
+
+    [[deprecated("Use every_thirty_minutes().")]]
+    static auto everyThirtyMinutes() -> std::shared_ptr<Cron> {
+        return every_thirty_minutes();
+    }
+
+    [[deprecated("Use every_hour().")]]
+    static auto everyHour() -> std::shared_ptr<Cron> {
+        return every_hour();
+    }
+
+    [[deprecated("Use every_two_hours().")]]
+    static auto everyTwoHours() -> std::shared_ptr<Cron> {
+        return every_two_hours();
+    }
+
+    [[deprecated("Use every_day().")]]
+    static auto everyDay() -> std::shared_ptr<Cron> {
+        return every_day();
+    }
+
+    [[deprecated("Use every_two_days().")]]
+    static auto everyTwoDays() -> std::shared_ptr<Cron> {
+        return every_two_days();
+    }
+
+    [[deprecated("Use every_week().")]]
+    static auto everyWeek() -> std::shared_ptr<Cron> {
+        return every_week();
+    }
+
+    [[deprecated("Use every_month().")]]
+    static auto everyMonth() -> std::shared_ptr<Cron> {
+        return every_month();
+    }
+    /// NOLINTEND(readability-identifier-naming)
 
 }    // namespace CronExpression
 

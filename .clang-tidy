@@ -76,7 +76,15 @@ CheckOptions:
   - key: readability-braces-around-statements.ShortStatementLines
     value: 0
 
-  # Functions, variables and members: the public names follow with the other breaking changes before 1.0
+  # Functions, variables and members. The functions of the log are named like its levels: log.INFO("...")
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.MethodCase
+    value: lower_case
+  - key: readability-identifier-naming.MethodIgnoredRegexp
+    value: '^[A-Z]+$'
+  - key: readability-identifier-naming.MemberCase
+    value: lower_case
   - key: readability-identifier-naming.LocalVariableCase
     value: lower_case
   - key: readability-identifier-naming.LocalConstantCase

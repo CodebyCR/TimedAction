@@ -71,13 +71,13 @@ namespace CronInterpreter {
             std::cout << std::endl;
         };
 
-        print_values("Second", cron.getSecondTimes());
-        print_values("Minute", cron.getMinuteTimes());
-        print_values("Hour", cron.getHourTimes());
-        print_values("Day of month", cron.getDayOfMonthTimes());
-        print_values("Month", cron.getMonthTimes());
-        print_values("Year", cron.getYearTimes());
-        print_values("Allowed Weekdays", cron.getWeekDayTimes());
+        print_values("Second", cron.get_second_times());
+        print_values("Minute", cron.get_minute_times());
+        print_values("Hour", cron.get_hour_times());
+        print_values("Day of month", cron.get_day_of_month_times());
+        print_values("Month", cron.get_month_times());
+        print_values("Year", cron.get_year_times());
+        print_values("Allowed Weekdays", cron.get_weekday_times());
         std::cout << std::endl;
     }
 

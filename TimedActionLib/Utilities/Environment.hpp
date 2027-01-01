@@ -57,7 +57,7 @@ namespace ENV {
 
         ///// STATIC METHODS /////
 
-        static auto getInstance(std::string_view input) -> std::shared_ptr<Environment> {
+        static auto get_instance(std::string_view input) -> std::shared_ptr<Environment> {
             static std::shared_ptr<Environment> instance = std::make_shared<Environment>(input);
             return instance;
         }
