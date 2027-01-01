@@ -1,53 +1,17 @@
-set(UTILITY_LIBRARY "TimedAction_Utilities")
-add_subdirectory("Utilities")
+# The library only consists of headers, so there is a single target without sources.
+file(GLOB_RECURSE TIMED_ACTION_HEADERS CONFIGURE_DEPENDS "*.hpp")
 
-set(LIBRARY_INTERFACES "TimedAction_Interfaces")
-add_subdirectory("Interfaces")
+add_library(TimedActionLib INTERFACE ${TIMED_ACTION_HEADERS})
+add_library(TimedAction::TimedActionLib ALIAS TimedActionLib)
 
-set(LIBRARY_EXCEPTION "TimedAction_Exception")
-add_subdirectory("Exception")
-
-set(LIBRARY_CRON "TimedAction_Cron")
-add_subdirectory("Cron")
-
-set(LIBRARY_TIMED_ACTION "TimedAction_Types")
-add_subdirectory("TimedAction_Types")
-
-set(LIBRARY_CONTAINER "TimedAction_Container")
-add_subdirectory("Container")
-
-set(LIBRARY_EXECUTION_TIMER "TimedAction_ExecutionTimer")
-add_subdirectory("ExecutionTimer")
-
-set(LIBRARY_SCHEDULER "TimedAction_Scheduler")
-add_subdirectory("Scheduler")
-
-set(LIBRARY_NOTIFICATION "TimedAction_Notification")
-add_subdirectory("Notification")
-
-set(TIMED_ACTION_LIBS "TimedActionLib")
-add_library(${TIMED_ACTION_LIBS} INTERFACE)
-add_library(TimedAction::${TIMED_ACTION_LIBS} ALIAS ${TIMED_ACTION_LIBS})
-
-target_compile_features(${TIMED_ACTION_LIBS} INTERFACE cxx_std_23)
+target_compile_features(TimedActionLib INTERFACE cxx_std_23)
 
 # Allows: #include "TimedActionLib/Cron/Cron.hpp"
-target_include_directories(${TIMED_ACTION_LIBS}
+target_include_directories(TimedActionLib
         INTERFACE
-        ${CMAKE_CURRENT_SOURCE_DIR}/..)
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 # The scheduler and the jobs use threads
 find_package(Threads REQUIRED)
-
-target_link_libraries(${TIMED_ACTION_LIBS}
-        INTERFACE
-        Threads::Threads
-        ${UTILITY_LIBRARY}
-        ${LIBRARY_INTERFACES}
-        ${LIBRARY_CRON}
-        ${LIBRARY_TIMED_ACTION}
-        ${LIBRARY_CONTAINER}
-        ${LIBRARY_EXECUTION_TIMER}
-        ${LIBRARY_SCHEDULER}
-        ${LIBRARY_NOTIFICATION}
-        )
+target_link_libraries(TimedActionLib INTERFACE Threads::Threads)

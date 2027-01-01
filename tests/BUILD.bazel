@@ -4,8 +4,8 @@ cc_test(
     name = "lib_gtest",
     srcs = glob(
         ["**/*.cpp"],
-        # A program of its own, built with CMake
-        exclude = ["NewYearTest/**"],
+        # Programs of their own, built with CMake
+        exclude = ["NewYearTest/**", "InstallTest/**"],
     ),
     deps = [
         "//TimedActionLib",
