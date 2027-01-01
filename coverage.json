@@ -38,17 +38,17 @@
     },
     {
       "functions" : {
-        "covered" : 49,
-        "total" : 49
+        "covered" : 48,
+        "total" : 48
       },
       "lines" : {
-        "covered" : 315,
-        "total" : 320
+        "covered" : 314,
+        "total" : 319
       },
       "path" : "TimedActionLib/Cron/Cron.hpp",
       "regions" : {
-        "covered" : 144,
-        "total" : 148
+        "covered" : 143,
+        "total" : 147
       },
       "uncoveredLines" : [
         179,
@@ -78,25 +78,25 @@
     },
     {
       "functions" : {
-        "covered" : 18,
-        "total" : 19
+        "covered" : 17,
+        "total" : 18
       },
       "lines" : {
-        "covered" : 126,
-        "total" : 132
+        "covered" : 125,
+        "total" : 131
       },
       "path" : "TimedActionLib/Cron/CronPart.hpp",
       "regions" : {
-        "covered" : 99,
-        "total" : 102
+        "covered" : 98,
+        "total" : 101
       },
       "uncoveredLines" : [
+        59,
+        60,
         61,
-        62,
-        63,
-        123,
-        221,
-        222
+        121,
+        219,
+        220
       ]
     },
     {
@@ -220,22 +220,22 @@
     },
     {
       "functions" : {
-        "covered" : 8,
-        "total" : 9
+        "covered" : 7,
+        "total" : 8
       },
       "lines" : {
-        "covered" : 22,
-        "total" : 25
+        "covered" : 21,
+        "total" : 24
       },
       "path" : "TimedActionLib/Cron/WeekdayPart.hpp",
       "regions" : {
-        "covered" : 15,
-        "total" : 16
+        "covered" : 14,
+        "total" : 15
       },
       "uncoveredLines" : [
-        51,
-        52,
-        53
+        49,
+        50,
+        51
       ]
     },
     {
@@ -274,22 +274,22 @@
     },
     {
       "functions" : {
-        "covered" : 6,
-        "total" : 7
+        "covered" : 5,
+        "total" : 6
       },
       "lines" : {
-        "covered" : 12,
-        "total" : 15
+        "covered" : 11,
+        "total" : 14
       },
       "path" : "TimedActionLib/Cron/YearPart.hpp",
       "regions" : {
-        "covered" : 7,
-        "total" : 8
+        "covered" : 6,
+        "total" : 7
       },
       "uncoveredLines" : [
-        36,
-        37,
-        38
+        34,
+        35,
+        36
       ]
     },
     {
@@ -486,9 +486,9 @@
         "total" : 84
       },
       "uncoveredLines" : [
-        187,
-        188,
-        189
+        190,
+        191,
+        192
       ]
     },
     {
@@ -518,30 +518,28 @@
       },
       "lines" : {
         "covered" : 136,
-        "total" : 152
+        "total" : 150
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
         "covered" : 93,
-        "total" : 102
+        "total" : 101
       },
       "uncoveredLines" : [
-        104,
-        105,
+        107,
         108,
-        109,
+        162,
         163,
         164,
         165,
         166,
-        167,
+        177,
         178,
         179,
         180,
-        181,
+        198,
         199,
-        200,
-        201
+        200
       ]
     },
     {
@@ -555,7 +553,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 56,
+        "covered" : 55,
         "total" : 62
       },
       "uncoveredLines" : [
@@ -621,15 +619,17 @@
         "total" : 44
       },
       "lines" : {
-        "covered" : 404,
+        "covered" : 402,
         "total" : 418
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 271,
+        "covered" : 270,
         "total" : 280
       },
       "uncoveredLines" : [
+        173,
+        174,
         192,
         193,
         339,
@@ -709,8 +709,8 @@
         "total" : 23
       },
       "lines" : {
-        "covered" : 270,
-        "total" : 273
+        "covered" : 271,
+        "total" : 274
       },
       "path" : "TimedActionLib/Utilities/ConfigJSON.hpp",
       "regions" : {
@@ -718,9 +718,9 @@
         "total" : 179
       },
       "uncoveredLines" : [
-        403,
         404,
-        405
+        405,
+        406
       ]
     },
     {
@@ -803,32 +803,34 @@
         "total" : 8
       },
       "lines" : {
-        "covered" : 32,
-        "total" : 49
+        "covered" : 35,
+        "total" : 54
       },
       "path" : "TimedActionLib/Utilities/Logger.hpp",
       "regions" : {
-        "covered" : 17,
-        "total" : 21
+        "covered" : 18,
+        "total" : 23
       },
       "uncoveredLines" : [
         66,
         67,
-        100,
-        101,
         102,
         103,
-        104,
         106,
         107,
         108,
         109,
         110,
-        111,
-        119,
-        120,
-        121,
-        122
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        125,
+        126,
+        127,
+        128
       ]
     },
     {
@@ -863,17 +865,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 720,
-    "total" : 745
+    "covered" : 716,
+    "total" : 741
   },
   "lines" : {
-    "covered" : 3913,
+    "covered" : 3911,
     "total" : 4113
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2099,
-    "total" : 2198
+    "covered" : 2094,
+    "total" : 2195
   },
   "unmeasuredFiles" : [
 
