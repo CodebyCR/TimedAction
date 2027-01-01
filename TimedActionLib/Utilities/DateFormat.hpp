@@ -61,6 +61,8 @@ namespace DateFormat {
     /// The time in the configured format, by default in the time zone of the system.
     [[nodiscard]]
     static auto to_string(std::chrono::system_clock::time_point const& time_point, TimeZone const& time_zone = TimeZone()) -> std::string {
+        /// The output possibly uses this function as well
+        const Console::Collector collector;
         static const std::string format = get_format_or_default(Dispatcher().env_lookup(SCHEDULER, DATE_FORMAT));
         return LocalTime::to_string(time_zone.from_system_time(time_point), format);
     }
