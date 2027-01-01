@@ -665,34 +665,53 @@
     },
     {
       "functions" : {
-        "covered" : 27,
-        "total" : 28
+        "covered" : 29,
+        "total" : 30
       },
       "lines" : {
-        "covered" : 137,
-        "total" : 152
+        "covered" : 153,
+        "total" : 169
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 56,
-        "total" : 64
+        "covered" : 71,
+        "total" : 81
       },
       "uncoveredLines" : [
-        77,
-        78,
-        79,
-        178,
-        179,
-        180,
-        282,
-        292,
-        293,
-        294,
-        295,
-        296,
-        297,
-        298,
-        299
+        88,
+        89,
+        90,
+        189,
+        190,
+        191,
+        299,
+        300,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317
+      ]
+    },
+    {
+      "functions" : {
+        "covered" : 1,
+        "total" : 1
+      },
+      "lines" : {
+        "covered" : 14,
+        "total" : 14
+      },
+      "path" : "TimedActionLib/Scheduler/SchedulerOptions.hpp",
+      "regions" : {
+        "covered" : 14,
+        "total" : 14
+      },
+      "uncoveredLines" : [
+
       ]
     },
     {
@@ -770,21 +789,27 @@
     },
     {
       "functions" : {
-        "covered" : 18,
+        "covered" : 16,
         "total" : 18
       },
       "lines" : {
-        "covered" : 151,
+        "covered" : 145,
         "total" : 163
       },
       "path" : "TimedActionLib/Scheduler/Watcher.hpp",
       "regions" : {
-        "covered" : 63,
-        "total" : 70
+        "covered" : 60,
+        "total" : 69
       },
       "uncoveredLines" : [
+        69,
+        70,
+        71,
+        72,
+        73,
         96,
         97,
+        139,
         150,
         151,
         152,
@@ -826,8 +851,8 @@
         362,
         363,
         364,
-        492,
-        493
+        493,
+        494
       ]
     },
     {
@@ -1018,17 +1043,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 801,
-    "total" : 838
+    "covered" : 802,
+    "total" : 841
   },
   "lines" : {
-    "covered" : 4488,
-    "total" : 4738
+    "covered" : 4512,
+    "total" : 4769
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2449,
-    "total" : 2569
+    "covered" : 2475,
+    "total" : 2599
   },
   "unmeasuredFiles" : [
 
