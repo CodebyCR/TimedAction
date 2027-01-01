@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### CronPart
 /// One field of a cron expression, like the minute or the hour field.
@@ -247,3 +248,5 @@ private:
         values.erase(first, last);
     }
 };
+
+}    // namespace TimedAction

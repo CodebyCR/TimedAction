@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
 
 namespace Log {
     constexpr std::string_view SUCCESS = "\x1b[32mSUCCESS\x1b[0m";
@@ -129,10 +130,13 @@ public:
     }
 };
 
+}    // namespace TimedAction
+
+
 /// Example: `std::format("{}", log)`, with the same options as a string
 template<>
-struct std::formatter<JobLog> : std::formatter<std::string_view> {
-    auto format(JobLog const& log, std::format_context& context) const -> std::format_context::iterator {
+struct std::formatter<TimedAction::JobLog> : std::formatter<std::string_view> {
+    auto format(TimedAction::JobLog const& log, std::format_context& context) const -> std::format_context::iterator {
         return std::formatter<std::string_view>::format(log.to_string(), context);
     }
 };

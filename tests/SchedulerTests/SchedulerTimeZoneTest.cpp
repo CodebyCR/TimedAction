@@ -11,6 +11,8 @@
 #include "../../TimedActionLib/Scheduler/Scheduler.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 static auto create_job(std::shared_ptr<Timeable> const& timer) -> std::shared_ptr<ScheduledAction> {
     return std::make_shared<ScheduledAction>("job", timer, [] {});

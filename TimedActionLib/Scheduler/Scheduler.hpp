@@ -31,6 +31,7 @@
 #include <string_view>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### Scheduler
 /// Executes jobs at their execution times.
@@ -315,3 +316,5 @@ private:
         });
     }
 };
+
+}    // namespace TimedAction

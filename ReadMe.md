@@ -96,7 +96,11 @@ On Windows, use clang-cl with `build --repo_env=USE_CLANG_CL=1` and `build --cxx
 ```C++
 #include "TimedActionLib/Cron/Cron.hpp"
 #include "TimedActionLib/Scheduler/Scheduler.hpp"
+
+using namespace TimedAction;
 ```
+
+The namespace is new after version 0.5.0: leave out the last line there, all names are global.
 
 ## Execution times
 

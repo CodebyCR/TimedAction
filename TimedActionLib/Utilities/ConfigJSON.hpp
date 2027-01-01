@@ -22,6 +22,8 @@
 #include <variant>
 #include <vector>
 
+namespace TimedAction {
+
 /// ### ConfigJSON
 /// Reads and writes the JSON subset of the Scheduler.json: an object of strings and objects of strings.
 ///
@@ -409,3 +411,5 @@ private:
         file_stream.close();
     }
 };
+
+}    // namespace TimedAction

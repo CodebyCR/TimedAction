@@ -11,6 +11,8 @@
 #include "../../TimedActionLib/Utilities/DateFormat.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 TEST(DateFormatTest, VALID_FORMATS) {
     EXPECT_TRUE(DateFormat::is_valid(LocalTime::DEFAULT_FORMAT));

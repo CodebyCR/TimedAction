@@ -12,6 +12,8 @@
 #include "../../TimedActionLib/Cron/Cron.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 class CronTest : public ::testing::Test {
 public:

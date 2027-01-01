@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// A cron expression as text, a `Cron` or a `When`
 template<typename T>
@@ -104,3 +105,5 @@ public:
         return std::make_shared<AnyOf>(*this);
     }
 };
+
+}    // namespace TimedAction

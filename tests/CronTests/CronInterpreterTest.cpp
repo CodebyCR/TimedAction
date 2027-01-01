@@ -8,6 +8,8 @@
 #include "../../TimedActionLib/Cron/CronInterpreter.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 TEST(CronInterpreterTest, MONTHS) {
     EXPECT_EQ(CronInterpreter::get_month_from_index(0), "January");

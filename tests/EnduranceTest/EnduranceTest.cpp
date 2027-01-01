@@ -25,6 +25,8 @@
 #include "../../TimedActionLib/Scheduler/Scheduler.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::milliseconds;
 using std::chrono::steady_clock;
 using TimePoint = std::chrono::system_clock::time_point;

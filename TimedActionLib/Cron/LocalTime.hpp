@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+namespace TimedAction {
 
 /// ### LocalTime
 /// Conversions between the wall clock time of the local time zone,
@@ -102,3 +103,5 @@ namespace LocalTime {
     }
 
 }    // namespace LocalTime
+
+}    // namespace TimedAction

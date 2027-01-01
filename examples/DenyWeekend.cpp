@@ -7,6 +7,8 @@
 
 #include <memory>
 
+using namespace TimedAction;
+
 
 /// Skips the executions at the weekend and on holidays, the output shows the next execution time.
 auto main() -> int {

@@ -15,6 +15,8 @@
 #include "../../TimedActionLib/Scheduler/DenyList.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using TimePoint = std::chrono::system_clock::time_point;
 
 

@@ -26,6 +26,8 @@
 #include "../../TimedActionLib/Scheduler/HotFolder.hpp"
 #include "../../TimedActionLib/Scheduler/Scheduler.hpp"
 
+using namespace TimedAction;
+
 using std::chrono::milliseconds;
 using std::chrono::minutes;
 using std::chrono::seconds;

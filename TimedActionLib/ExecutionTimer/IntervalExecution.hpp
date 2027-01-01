@@ -8,6 +8,8 @@
 #include <chrono>
 #include <optional>
 
+namespace TimedAction {
+
 /// ### IntervalExecution
 /// Executes a job again and again with the same distance, the first time after one interval.
 ///
@@ -27,3 +29,5 @@ public:
         return time_point + std::chrono::milliseconds(this->count());
     }
 };
+
+}    // namespace TimedAction

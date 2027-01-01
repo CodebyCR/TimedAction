@@ -16,6 +16,7 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### TimeZoneRule
 /// The rule for all times after the last known clock change, in the format of the POSIX variable `TZ`.
@@ -359,3 +360,5 @@ public:
                 : std::prev(next)->utc_offset;
     }
 };
+
+}    // namespace TimedAction

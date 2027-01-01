@@ -13,6 +13,7 @@
 #include <optional>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### TaskQueue
 /// Decides which waiting task is executed next, each task has a deadline:
@@ -87,3 +88,5 @@ public:
         return short_tasks.size() + long_tasks.size();
     }
 };
+
+}    // namespace TimedAction

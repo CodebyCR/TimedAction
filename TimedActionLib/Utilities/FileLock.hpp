@@ -19,6 +19,7 @@
 #include <unistd.h>
 #endif
 
+namespace TimedAction {
 
 /// ### FileLock
 /// Notices whether another process on the same computer uses the same files.
@@ -89,3 +90,5 @@ public:
         return Result::LOCKED;
     }
 };
+
+}    // namespace TimedAction

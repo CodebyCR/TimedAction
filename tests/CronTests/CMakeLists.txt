@@ -16,6 +16,7 @@ add_executable(CronTests
         "AnyOfTest.cpp"
         "CronInterpreterTest.cpp"
         "CronTest.cpp"
+        "NamespaceTest.cpp"
         "TimeZoneLiteralsTest.cpp"
         "TimeZoneTest.cpp"
         "WhenTest.cpp")

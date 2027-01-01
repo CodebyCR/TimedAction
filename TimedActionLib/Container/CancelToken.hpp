@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 
+namespace TimedAction {
 
 /// ### CancelToken
 /// Tells an action that it should end early, a thread can't be ended from the outside.
@@ -48,3 +49,5 @@ public:
         state->cancelled.notify_all();
     }
 };
+
+}    // namespace TimedAction

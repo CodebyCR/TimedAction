@@ -13,6 +13,8 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
+
 namespace StringUtils {
 
     /// The functions of <cctype> are only defined for unsigned char values,
@@ -284,3 +286,5 @@ namespace StringUtils {
     }
 
 }    // namespace StringUtils
+
+}    // namespace TimedAction

@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 
+namespace TimedAction {
+
 /// ABSTRACT CLASS
 class Message {
 protected:
@@ -34,3 +36,5 @@ public:
         return execution_time;
     }
 };
+
+}    // namespace TimedAction

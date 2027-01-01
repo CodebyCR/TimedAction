@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <string_view>
 
+namespace TimedAction {
 
 /// ### TimeZoneLiterals
 /// Creates a cron with the time zone of a country, the clock changes are considered.
@@ -1416,3 +1417,5 @@ namespace TimeZoneLiterals {
     }
 
 }    // namespace TimeZoneLiterals
+
+}    // namespace TimedAction

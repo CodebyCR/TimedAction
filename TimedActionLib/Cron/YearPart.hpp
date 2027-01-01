@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### YearPart
 /// The year field of a cron expression.
@@ -52,3 +53,5 @@ public:
         return part.next(year);
     }
 };
+
+}    // namespace TimedAction

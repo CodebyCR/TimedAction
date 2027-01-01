@@ -21,6 +21,8 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
+
 /// ### Watcher
 /// Owns the thread which watches the watchables.
 ///
@@ -279,3 +281,5 @@ public:
         return watchables.size();
     }
 };
+
+}    // namespace TimedAction

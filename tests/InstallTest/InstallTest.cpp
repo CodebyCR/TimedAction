@@ -10,6 +10,8 @@
 #include <memory>
 #include <thread>
 
+using namespace TimedAction;
+
 
 /// Only succeeds if the installed headers are complete and a job is executed.
 // NOLINTNEXTLINE(bugprone-exception-escape)

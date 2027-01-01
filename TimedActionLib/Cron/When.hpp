@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// The units of the fields: their limits and the types which can describe their values.
 namespace WhenUnit {
@@ -473,3 +474,5 @@ struct When {
         return std::make_shared<Cron>(to_cron());
     }
 };
+
+}    // namespace TimedAction

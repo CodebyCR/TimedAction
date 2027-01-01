@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### DayPart
 /// The day of the month field of a cron expression.
@@ -48,3 +49,5 @@ public:
                 (is_last_contained && date == date.year() / date.month() / std::chrono::last);
     }
 };
+
+}    // namespace TimedAction

@@ -7,6 +7,8 @@
 #include <iostream>
 #include <utility>
 
+namespace TimedAction {
+
 /// The fields of a cron expression as text, all of them are needed. `When` is easier and safer.
 struct CronCapsule {
     /// The second field (is optional)
@@ -30,3 +32,5 @@ struct CronCapsule {
     /// The year field
     const std::string year;
 };
+
+}    // namespace TimedAction

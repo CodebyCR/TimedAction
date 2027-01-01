@@ -33,6 +33,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 - clang-tidy checks the private names, variables, parameters and constants. Some older public names don't follow these rules yet, they are changed before 1.0. New code follows them.
 - Use whole words instead of abbreviations.
 - Interfaces have no prefix, they end with `able` if possible: `Watchable`, `Schedulable`, `Timeable`.
+- Everything in the library is in the namespace `TimedAction`, its content isn't indented. Nested namespaces are indented.
 - A member can't have the name of a function in the same class: `running` next to `is_running()`.
 
 ## Functions

@@ -7,6 +7,8 @@
 #include <chrono>
 #include <optional>
 
+namespace TimedAction {
+
 /// This is interface defines the methods for a watchable object.
 ///
 /// All methods except `discard_waiting` are called from the thread of the watcher.
@@ -32,3 +34,5 @@ public:
     /// Called from any thread when the watchable is dropped or the scheduler is stopped, it must not wait.
     virtual auto discard_waiting() -> void {}
 };
+
+}    // namespace TimedAction

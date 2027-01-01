@@ -8,6 +8,8 @@
 #include <chrono>
 #include <optional>
 
+namespace TimedAction {
+
 /// ### Timeable
 /// Tells the scheduler when a job has to be executed.
 ///
@@ -34,3 +36,5 @@ public:
 };
 
 // * for cron, interval and time vector
+
+}    // namespace TimedAction

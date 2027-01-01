@@ -11,6 +11,8 @@
 #include <string>
 #include <string_view>
 
+using namespace TimedAction;
+
 
 /// Adds a job by a command like: add 'test_on_the_fly' '0 */2 * * 8 * *' 'Hey there!'
 auto add_on_the_fly(Scheduler& scheduler, std::string_view const command) -> void {

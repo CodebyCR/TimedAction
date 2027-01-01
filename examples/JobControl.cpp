@@ -10,6 +10,8 @@
 #include <string>
 #include <thread>
 
+using namespace TimedAction;
+
 
 /// Pauses, resumes and cancels a job with a long running action.
 auto main() -> int {
