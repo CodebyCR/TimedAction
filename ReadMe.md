@@ -127,6 +127,19 @@ The fields are given in the order of a date: `year`, `month`, `day`, `weekday`, 
 Values which are only known at runtime need `When::runtime(hour)`. Invalid ones throw a `std::invalid_argument`.<br/>
 Cron expressions are possible, too: `std::make_shared<Cron>("0 30 8 * * MON-FRI *")`, see the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Cron).
 
+### If you migrate from crontab
+
+Expressions with five fields can be copied (new after version 0.5.0, use `main` for it): `std::make_shared<Cron>("30 2 * * *")` is every day at 02:30.
+
+**One difference:** if the day of the month **and** the weekday are given, both have to match. In a crontab, one of them is enough.
+
+| `0 8 13 * FRI` | Is executed at 08:00 |
+|---|---|
+| crontab | on each 13th **or** each Friday |
+| TimedAction | on each Friday the 13th |
+
+Shortcuts like `@daily` and names of months like `JAN` aren't supported.
+
 ## Contributing
 
 The rules for the code are described in [Code Style](docs/Code_Style.md).
