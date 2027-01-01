@@ -271,12 +271,14 @@ private:
         state.finished.notify_all();
     }
 
-    static auto run(State& state, std::size_t const generation, std::function<void()> const& on_begin, int const attempt = 1) -> void {
+    static auto run(State& state, std::size_t const generation, std::function<void()> on_begin, int const attempt = 1) -> void {
         const auto token = CancelToken();
         if(!begin_execution(state, generation, token)) {
             return;
         }
         call(state, on_begin);
+        /// It can own resources of the scheduler, which must not be in use anymore when stop() returns
+        on_begin = nullptr;
         const auto start = std::chrono::steady_clock::now();
 
         const auto log = std::make_shared<JobLog>(state.name, DateFormat::to_string(std::chrono::system_clock::now()));
@@ -471,12 +473,12 @@ public:
         }
 
         const auto generation = *reservation.generation;
-        const auto execute_next = [generation, on_begin](State& current) {
+        auto execute_next = [generation, on_begin = on_begin](State& current) mutable {
             /// First, so the callback and the action never run at the same time
             report_given_up(current);
-            run(current, generation, on_begin);
+            run(current, generation, std::exchange(on_begin, nullptr));
         };
-        submit(state, *thread_pool, execute_next, generation);
+        submit(state, *thread_pool, std::move(execute_next), generation);
     }
 
     /// Waits until all executions are finished, including those which are waiting for a thread or for their next attempt.

@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "../../TimedActionLib/Scheduler/DelayedTasks.hpp"
@@ -250,6 +251,22 @@ TEST_F(RetryTest, PARALLEL_EXECUTIONS_ARE_ALL_REPORTED) {
     }
     job->stop();
     EXPECT_EQ(failures, started) << "Exactly one report for each execution.";
+}
+
+TEST_F(RetryTest, ON_BEGIN_IS_RELEASED_BEFORE_THE_ACTION) {
+    auto resource = std::make_shared<int>(0);
+    const auto observer = std::weak_ptr<int>(resource);
+    auto may_continue = std::promise<void>();
+    bool is_released = false;
+    const auto check = [&] {
+        may_continue.get_future().wait();
+        is_released = observer.expired();
+    };
+    const auto job = create_job(check, {});
+    job->start_and_report([resource = std::move(resource)] { ++*resource; });
+    may_continue.set_value();
+    job->stop();
+    EXPECT_TRUE(is_released) << "Otherwise it can still be in use after stop().";
 }
 
 TEST_F(RetryTest, INVALID_OPTIONS) {
