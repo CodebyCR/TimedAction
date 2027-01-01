@@ -87,12 +87,18 @@ namespace LocalTime {
     constexpr std::string_view DEFAULT_FORMAT = "%Y-%m-%d %H:%M:%S";
 
     [[nodiscard]]
-    static auto to_string(std::chrono::system_clock::time_point const& time_point,
+    static auto to_string(std::chrono::local_seconds const& time_point,
                           std::string const& format = std::string(DEFAULT_FORMAT)) -> std::string {
-        const auto time_struct = to_tm(from_system_time(time_point));
+        const auto time_struct = to_tm(time_point);
         auto ss = std::stringstream();
         ss << std::put_time(&time_struct, format.c_str());
         return ss.str();
+    }
+
+    [[nodiscard]]
+    static auto to_string(std::chrono::system_clock::time_point const& time_point,
+                          std::string const& format = std::string(DEFAULT_FORMAT)) -> std::string {
+        return to_string(from_system_time(time_point), format);
     }
 
 }    // namespace LocalTime
