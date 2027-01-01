@@ -335,30 +335,34 @@
     {
       "functions" : {
         "covered" : 4,
-        "total" : 10
+        "total" : 11
       },
       "lines" : {
         "covered" : 12,
-        "total" : 24
+        "total" : 28
       },
       "path" : "TimedActionLib/Interfaces/Schedulable.hpp",
       "regions" : {
         "covered" : 9,
-        "total" : 15
+        "total" : 16
       },
       "uncoveredLines" : [
-        32,
-        49,
-        54,
-        60,
+        33,
+        50,
+        51,
+        52,
+        53,
         61,
-        62,
         66,
-        67,
-        68,
-        77,
+        72,
+        73,
+        74,
         78,
-        79
+        79,
+        80,
+        89,
+        90,
+        91
       ]
     },
     {
@@ -455,22 +459,22 @@
     },
     {
       "functions" : {
-        "covered" : 10,
-        "total" : 10
+        "covered" : 11,
+        "total" : 11
       },
       "lines" : {
-        "covered" : 92,
-        "total" : 95
+        "covered" : 99,
+        "total" : 102
       },
       "path" : "TimedActionLib/Scheduler/ExecutionHistory.hpp",
       "regions" : {
-        "covered" : 47,
-        "total" : 48
+        "covered" : 50,
+        "total" : 51
       },
       "uncoveredLines" : [
         104,
         105,
-        168
+        177
       ]
     },
     {
@@ -479,15 +483,17 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 137,
+        "covered" : 135,
         "total" : 151
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 94,
+        "covered" : 93,
         "total" : 102
       },
       "uncoveredLines" : [
+        104,
+        105,
         108,
         109,
         163,
@@ -515,7 +521,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 55,
+        "covered" : 54,
         "total" : 62
       },
       "uncoveredLines" : [
@@ -577,35 +583,35 @@
     },
     {
       "functions" : {
-        "covered" : 42,
-        "total" : 42
+        "covered" : 44,
+        "total" : 44
       },
       "lines" : {
-        "covered" : 385,
-        "total" : 401
+        "covered" : 402,
+        "total" : 418
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 257,
-        "total" : 267
+        "covered" : 270,
+        "total" : 280
       },
       "uncoveredLines" : [
-        163,
-        164,
-        182,
-        183,
-        311,
-        312,
-        314,
-        315,
-        337,
-        338,
+        173,
+        174,
+        192,
+        193,
         339,
-        341,
+        340,
         342,
         343,
-        434,
-        461
+        365,
+        366,
+        367,
+        369,
+        370,
+        371,
+        462,
+        489
       ]
     },
     {
@@ -639,31 +645,30 @@
     },
     {
       "functions" : {
-        "covered" : 24,
-        "total" : 24
+        "covered" : 27,
+        "total" : 27
       },
       "lines" : {
-        "covered" : 193,
-        "total" : 205
+        "covered" : 203,
+        "total" : 214
       },
       "path" : "TimedActionLib/TimedAction_Types/ScheduledAction.hpp",
       "regions" : {
-        "covered" : 92,
-        "total" : 97
+        "covered" : 97,
+        "total" : 102
       },
       "uncoveredLines" : [
-        199,
-        200,
-        201,
-        202,
-        203,
-        204,
-        205,
-        206,
         207,
-        277,
-        278,
-        319
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        294,
+        295
       ]
     },
     {
@@ -826,17 +831,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 695,
-    "total" : 714
+    "covered" : 701,
+    "total" : 721
   },
   "lines" : {
-    "covered" : 3764,
-    "total" : 3944
+    "covered" : 3796,
+    "total" : 3981
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2008,
-    "total" : 2100
+    "covered" : 2027,
+    "total" : 2122
   },
   "unmeasuredFiles" : [
 
