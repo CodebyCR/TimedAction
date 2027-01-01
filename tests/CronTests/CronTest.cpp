@@ -124,7 +124,7 @@ TEST_F(CronTest, INVALID_EXPRESSIONS) {
     const auto invalid_expressions = std::vector<std::string>{
             "",
             "   ",
-            "* * * * *",            // too few parts
+            "* * * *",              // too few parts
             "* * * * * * * *",      // too many parts
             "60 * * * * * *",       // second
             "0 60 * * * * *",       // minute
@@ -355,3 +355,17 @@ static_assert(std::is_nothrow_move_constructible_v<CronPart>);
 static_assert(std::is_nothrow_move_constructible_v<WeekdayPart>);
 static_assert(std::is_nothrow_move_constructible_v<YearPart>);
 static_assert(std::is_nothrow_move_constructible_v<Cron>);
+
+TEST_F(CronTest, FIVE_PARTS_AS_IN_A_CRONTAB) {
+    EXPECT_EQ(Cron("30 2 * * *").to_string(), "0 30 2 * * * *");
+    EXPECT_EQ(Cron("*/5 8-17 1 6 MON-FRI").to_string(), "0 */5 8-17 1 6 MON-FRI *");
+    EXPECT_EQ(Cron("0   8 * *  FRI").to_string(), "0 0 8 * * FRI *") << "Columns are often aligned.";
+}
+
+TEST_F(CronTest, FIVE_PARTS_ALL_HAVE_TO_MATCH) {
+    /// Unlike in a crontab, where the 13th or a Friday is enough
+    const auto friday_13th = Cron("0 8 13 * FRI", TimeZone("UTC"));
+    const auto new_year = std::chrono::sys_days(std::chrono::year(2027) / 1 / 1);
+    const auto first = friday_13th.next_execution_after(std::chrono::system_clock::time_point(new_year));
+    EXPECT_EQ(first, std::chrono::sys_days(std::chrono::year(2027) / 8 / 13) + std::chrono::hours(8));
+}
