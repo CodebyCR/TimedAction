@@ -28,3 +28,7 @@
 /bazel-testlogs/
 /bazel-out/
 /bazel-bin/
+
+# Conan
+/tests/InstallTest/build/
+CMakeUserPresets.json

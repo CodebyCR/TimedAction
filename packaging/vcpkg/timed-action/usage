@@ -1,0 +1,4 @@
+timed-action provides CMake targets and needs C++23:
+
+    find_package(TimedAction CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE TimedAction::TimedActionLib)

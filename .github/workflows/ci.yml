@@ -124,6 +124,26 @@ jobs:
           cmake --build build-install
           ctest --test-dir build-install --output-on-failure
 
+  packages:
+    name: Conan and vcpkg
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conan
+        run: |
+          pipx install conan==2.36.0
+          conan profile detect
+          conan create . --test-folder=tests/InstallTest --settings=compiler.cppstd=23
+
+      # Installs the commit which is named in the portfile, not the current one
+      - name: vcpkg
+        run: |
+          "$VCPKG_INSTALLATION_ROOT/vcpkg" install timed-action --overlay-ports=packaging/vcpkg
+          cmake -S tests/InstallTest -B build-vcpkg -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake --build build-vcpkg
+          ctest --test-dir build-vcpkg --output-on-failure
+
   bazel:
     name: Bazel (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

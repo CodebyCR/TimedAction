@@ -71,6 +71,20 @@ find_package(TimedAction REQUIRED)
 target_link_libraries(your_target PRIVATE TimedAction::TimedActionLib)
 ```
 
+### Conan and vcpkg
+
+The library isn't in the public registries yet, but you can install it from a clone of this repository:
+
+```bash
+# Conan 2, then use "timed-action/0.5.0" in your conanfile
+conan create TimedAction --settings=compiler.cppstd=23 --test-folder=
+
+# vcpkg
+vcpkg install timed-action --overlay-ports=TimedAction/packaging/vcpkg
+```
+
+Both provide `find_package(TimedAction)` and the target `TimedAction::TimedActionLib`, like the installation above.
+
 ### Bazel (8 or newer, Bzlmod)
 
 ```starlark
