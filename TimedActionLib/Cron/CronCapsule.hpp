@@ -4,12 +4,13 @@
 
 #pragma once
 
-#include <iostream>
-#include <utility>
+#include <string>
 
 namespace TimedAction {
 
-/// The fields of a cron expression as text, all of them are needed. `When` is easier and safer.
+/// The fields of a cron expression as text, all of them are needed.
+///
+/// Deprecated, it is removed before version 1.0. Use `When` instead.
 struct CronCapsule {
     /// The second field (is optional)
     const std::string second;

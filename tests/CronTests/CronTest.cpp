@@ -43,6 +43,11 @@ public:
         return Cron(expression).next_execution_after(time_point);
     }
 
+/// It is tested until it is removed
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
     [[nodiscard]]
     static auto getOutOfDateCron() -> Cron {
         return Cron({.second = "0",
@@ -53,6 +58,9 @@ public:
                      .weekday = "*",
                      .year = "2023-2024"});
     }
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 };
 
 
