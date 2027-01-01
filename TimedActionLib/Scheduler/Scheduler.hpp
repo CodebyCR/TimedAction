@@ -28,6 +28,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 
 /// <h3>Scheduler</h3>
@@ -159,6 +160,19 @@ public:
     [[nodiscard]]
     auto get_time_zone() const -> TimeZone {
         return time_table->get_time_zone();
+    }
+
+    /// Is asked before each planned start of a job, with its planned execution time.
+    /// If it returns <code>false</code>, the execution is skipped and counts as done by somebody else.
+    /// <br/>
+    /// So several instances of a program can share their work: the first one that saves the name and the planned time
+    /// in a common database gets the execution.
+    /// <br/>
+    /// Runs in the thread of the scheduler, so it delays all other jobs until it returns. If it throws an exception,
+    /// the job isn't started. Hot folders, retries and jobs which are started by their <code>start()</code> aren't affected.
+    /// @param condition An empty one allows all starts, like at the beginning.
+    auto set_start_condition(TimeTable::StartCondition condition) -> void {
+        time_table->set_start_condition(std::move(condition));
     }
 
     /// Starts the thread that watches the watchables, does nothing if it is already running.

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Utilities/Console.hpp"
+#include "../Utilities/FileLock.hpp"
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -47,6 +48,24 @@ private:
     /// Only one thread can write the file at the same time. Is always locked before mutex.
     std::mutex file_mutex;
     bool is_error_reported = false;
+    /// Protected by the file_mutex
+    FileLock file_lock;
+    bool is_conflict_reported = false;
+
+    [[nodiscard]]
+    static auto get_lock_path(std::filesystem::path path) -> std::filesystem::path {
+        path += ".lock";
+        return path;
+    }
+
+    /// The other process is possibly an old one that ends soon, so the lock is tried again with each change.
+    /// The file_mutex has to be locked.
+    auto check_other_processes() -> void {
+        if(file_lock.try_lock() == FileLock::Result::IN_USE && !std::exchange(is_conflict_reported, true)) {
+            Console::print_line("[ ExecutionHistory | WARNING ] -> " + path.string() + " is already used by another instance. " +
+                                "Each job is executed by both, and missed executions can get lost.");
+        }
+    }
 
     auto load() -> void {
         auto file = std::ifstream(path, std::ios::binary);
@@ -88,7 +107,8 @@ private:
 
 public:
     /// Reads the file, it is created with the first change.
-    explicit ExecutionHistory(std::filesystem::path path) : path(std::move(path)) {
+    explicit ExecutionHistory(std::filesystem::path path) : path(std::move(path)), file_lock(get_lock_path(this->path)) {
+        check_other_processes();
         load();
     }
 
@@ -174,6 +194,7 @@ public:
             }
         }
 
+        check_other_processes();
         const bool is_written = write(content.str());
         if(!is_written && !is_error_reported) {
             Console::print_line("[ ExecutionHistory | ERROR ] -> " + path.string() + " can't be written.");

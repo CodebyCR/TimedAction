@@ -10,6 +10,8 @@
 
 ### Unreleased
 
+- New `scheduler->set_start_condition(...)`: is asked before each planned start of a job, so several instances of a program can share their work, for example with a common database.
+- With `Catch Up Missed Executions`, a warning is printed if another instance on the same computer uses the same file. This needs a new file next to it: `Scheduler.state.lock`.
 - Fixed: the runtime info showed the time of the system next to the time zone of the scheduler. Now its times are in the time zone of the scheduler, all other messages still use the one of the system.
 - New `timeout` for jobs: afterwards the `CancelToken` of the execution is cancelled and the execution counts as failed. An action which doesn't check its token can't be interrupted and keeps its thread.
 - New `retries` and `retry_delay` for jobs: a failed execution is tried again. `on_failure` is only called if the last attempt has failed too, each attempt has its own log. A cancelled execution isn't tried again, and the next regular execution replaces a waiting retry.
