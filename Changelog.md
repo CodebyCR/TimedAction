@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- Fixed: a test failed if the Scheduler.json of the machine defines another `Date Format`.
 - All functions are named in `snake_case`: `get_name()` instead of `getName()`, `CronExpression::every_minute()` instead of `everyMinute()`. The old names still work with a warning of the compiler, they are removed before 1.0.
 - Breaking: the field `dayOfMonth` of a deny rule is named `day_of_month`.
 - Breaking: `get_name()` and `get_contained_weekdays()` of the parts of a cron, `get_name()` of a `Message` if you override it, and `ENV::Environment::get_instance()` have no old name anymore.

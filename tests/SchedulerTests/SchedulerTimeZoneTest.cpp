@@ -3,6 +3,7 @@
 //
 
 #include <chrono>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -110,9 +111,16 @@ TEST(SchedulerTimeZoneTest, RUNTIME_INFO_USES_THE_TIME_ZONE_OF_THE_SCHEDULER) {
     scheduler->set_time_zone(original);
 }
 
+TEST(SchedulerTimeZoneTest, DATE_FORMAT_USES_THE_TIME_ZONE_OF_THE_SYSTEM_BY_DEFAULT) {
+    const auto new_year = std::chrono::sys_days(std::chrono::year(2027) / 1 / 1);
+    EXPECT_EQ(DateFormat::to_string(new_year), DateFormat::to_string(new_year, TimeZone()));
+}
+
 TEST(SchedulerTimeZoneTest, DATE_FORMAT) {
+    if(std::getenv("Scheduler_json") != nullptr) {
+        GTEST_SKIP() << "The Scheduler.json of this machine can define another format.";
+    }
     const auto new_year = std::chrono::sys_days(std::chrono::year(2027) / 1 / 1);
     EXPECT_EQ(DateFormat::to_string(new_year, TimeZone("Asia/Tokyo")), "2027-01-01 09:00:00");
     EXPECT_EQ(DateFormat::to_string(new_year, TimeZone("America/Noronha")), "2026-12-31 22:00:00");
-    EXPECT_EQ(DateFormat::to_string(new_year), DateFormat::to_string(new_year, TimeZone()));
 }
