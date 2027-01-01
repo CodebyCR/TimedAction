@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/CodebyCR/TimedAction/main/Scheduler.schema.json",
+  "Scheduler": {
+    "Date Format": "%Y-%m-%d %H:%M:%S",
+    "Max Threads": "4",
+    "Reserved Threads": "1",
+    "Output to std::cout": "true",
+    "Enable Deny List": "true",
+    "Time Zone": "local",
+    "Catch Up Missed Executions": "false"
+  },
+  "Watcher": {
+    "Watch Interval": "1000"
+  },
+  "Notification": {
+    "Notify": "always"
+  },
+  "TimedAction": {
+    "Allow Parallel Executions": "false"
+  }
+}
