@@ -63,6 +63,13 @@ private:
         bool is_missed = false;
     };
 
+    struct DueAction {
+        std::shared_ptr<Schedulable> action;
+        bool is_recorded = false;
+        /// Was the execution missed while the program wasn't running?
+        bool is_caught_up = false;
+    };
+
     struct NextExecution {
         std::optional<TimePoint> time_point;
         bool is_denied = false;
@@ -102,8 +109,11 @@ private:
         }
         catch(std::exception const& exception) {
             Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.getName() + "' failed: " + exception.what());
-            return std::nullopt;
         }
+        catch(...) {
+            Console::print_line("[ TimeTable | ERROR ] -> execution timer of '" + action.getName() + "' failed: unknown exception.");
+        }
+        return std::nullopt;
     }
 
     /// Returns the given execution time or the first one after it which isn't denied.
@@ -255,8 +265,8 @@ private:
 
     /// Returns all due actions and sets their next execution time.
     [[nodiscard]]
-    auto take_due_actions(TimePoint const& now) -> std::vector<std::shared_ptr<Schedulable>> {
-        std::vector<std::shared_ptr<Schedulable>> result;
+    auto take_due_actions(TimePoint const& now) -> std::vector<DueAction> {
+        std::vector<DueAction> result;
         const std::lock_guard<std::mutex> lock(mutex_);
 
         for(auto& entry: entries) {
@@ -266,9 +276,8 @@ private:
             if(!is_due && (!entry.is_missed || is_denied_at(*entry.action, now))) {
                 continue;
             }
-            result.push_back(entry.action);
+            result.push_back({.action = entry.action, .is_recorded = entry.is_recorded, .is_caught_up = entry.is_missed});
             entry.is_missed = false;
-            record_execution(entry, now);
             if(is_due) {
                 set_next_execution(entry, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
             }
@@ -289,8 +298,22 @@ private:
         });
     }
 
+    /// Starts the job and saves the time when its execution really begins.
+    /// If the program ends while the execution is still waiting for a thread, it is caught up after the next start.
+    auto start_recorded(Schedulable& action, bool const is_caught_up) const -> void {
+        action.start_and_report([history = this->history, name = action.getName(), is_caught_up] {
+            const auto now = std::chrono::system_clock::now();
+            history->update(name, now);
+            /// If a job crashes the program, it must not be caught up again after each restart
+            if(const auto next_save = history->next_save(); is_caught_up || (next_save && *next_save <= now)) {
+                history->save();
+            }
+        });
+    }
+
     /// Starts the action, if it wasn't dropped or paused in the meantime.
-    auto start_action(std::shared_ptr<Schedulable> const& action) -> void {
+    auto start_action(DueAction const& due_action) -> void {
+        auto const& action = due_action.action;
         {
             const std::lock_guard<std::mutex> lock(mutex_);
             const auto entry = find_entry(action);
@@ -305,7 +328,12 @@ private:
         try {
             Console::print_line("[ TimeTable | FOUND ] -> '" + action->getName() + "' for execution at " +
                                 DateFormat::to_string(std::chrono::system_clock::now()));
-            action->start();
+            if(due_action.is_recorded) {
+                start_recorded(*action, due_action.is_caught_up);
+            }
+            else {
+                action->start();
+            }
         }
         catch(std::exception const& exception) {
             Console::print_line("[ TimeTable | ERROR ] -> '" + action->getName() + "' can't be started: " + exception.what());
@@ -584,8 +612,8 @@ public:
     auto watch(TimePoint const& now) -> void override {
         check_clock(now);
 
-        for(auto const& action: take_due_actions(now)) {
-            start_action(action);
+        for(auto const& due_action: take_due_actions(now)) {
+            start_action(due_action);
         }
 
         drop_finished_actions();

@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- Fixed: with `Catch Up Missed Executions`, an execution was lost if the program ended while it was still waiting for a thread. Now a start is only saved when the execution really begins, and before its action is called: a job that crashes the program isn't repeated after each restart.
+- Fixed: an execution timer that throws something else than a `std::exception` prevented the start of other jobs which were due at the same time.
+- `Schedulable` has the new method `start_and_report`. Own jobs only need it if their executions wait before they begin.
 - Fixed: after the system clock was set back, no job was started until it reached the old time again. Now the jobs follow the new time, intervals keep their rhythm. Corrections of up to 10 seconds still don't repeat an execution.
 - Fixed: a new time zone of the system (macOS, Linux) was only used after the next execution of a job, or on Linux after a restart of the program. On Windows the program still has to be restarted.
 - Without a Scheduler.json there is only one message that the default values are used. If the file can't be opened, the message contains its path.

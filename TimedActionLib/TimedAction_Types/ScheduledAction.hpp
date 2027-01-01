@@ -130,11 +130,12 @@ private:
         state.finished.notify_all();
     }
 
-    static auto run(State& state, std::size_t const generation) -> void {
+    static auto run(State& state, std::size_t const generation, std::function<void()> const& on_begin) -> void {
         const auto token = CancelToken();
         if(!begin_execution(state, generation, token)) {
             return;
         }
+        call(state, on_begin);
         const auto start = std::chrono::steady_clock::now();
 
         const auto log = std::make_shared<JobLog>(state.name, DateFormat::to_string(std::chrono::system_clock::now()));
@@ -175,24 +176,31 @@ private:
         state.finished.notify_all();
     }
 
-    /// Reserves the execution, returns its generation or <code>std::nullopt</code> if it has to be skipped.
+    struct Reservation {
+        /// Empty if the execution has to be skipped
+        std::optional<std::size_t> generation;
+        /// Is another execution waiting for a thread, which can replace a skipped one?
+        bool is_other_waiting = false;
+    };
+
     [[nodiscard]]
-    auto reserve_execution() -> std::optional<std::size_t> {
+    auto reserve_execution() -> Reservation {
         const std::lock_guard<std::mutex> lock(state->mutex);
         const bool is_allowed = allow_parallel_executions
                                         ? state->waiting < thread_pool->get_max_threads()
                                         : state->waiting == 0 && state->running.empty();
+        const bool is_other_waiting = state->waiting > 0;
         if(!is_allowed) {
-            return std::nullopt;
+            return {.generation = std::nullopt, .is_other_waiting = is_other_waiting};
         }
         ++state->waiting;
-        return state->generation;
+        return {.generation = state->generation, .is_other_waiting = is_other_waiting};
     }
 
     /// Executes the function in the thread pool, it has to be reserved before.
-    auto submit(void (*function)(State&, std::size_t), std::size_t const generation) -> void {
+    auto submit(std::function<void(State&)> function, std::size_t const generation) -> void {
         try {
-            thread_pool->submit([state = this->state, function, generation] { function(*state, generation); },
+            thread_pool->submit([state = this->state, function = std::move(function)] { function(*state); },
                                 priority, get_expected_duration());
         }
         catch(...) {
@@ -252,19 +260,28 @@ public:
     }
 
     auto start() -> void override {
+        start_and_report(nullptr);
+    }
+
+    auto start_and_report(std::function<void()> const& on_begin) -> void override {
         if(!state->action) {
             Console::print_line("[ ScheduledAction | ERROR ] -> '" + getName() + "' has no action.");
             return;
         }
 
-        const auto generation = reserve_execution();
-        if(!generation) {
+        const auto reservation = reserve_execution();
+        if(!reservation.generation) {
             Console::print_line("[ ScheduledAction | WARNING ] -> '" + getName() +
                                 "' is still running or waiting for a thread, this execution is skipped.");
+            /// Otherwise the waiting execution reports its begin
+            if(!reservation.is_other_waiting) {
+                call(*state, on_begin);
+            }
             return;
         }
 
-        submit(&ScheduledAction::run, *generation);
+        const auto generation = *reservation.generation;
+        submit([generation, on_begin](State& current) { run(current, generation, on_begin); }, generation);
     }
 
     /// Waits until all executions are finished, including those which are waiting for a thread.
@@ -316,7 +333,7 @@ public:
             ++state->waiting;
             generation = state->generation;
         }
-        submit(&ScheduledAction::run_end, generation);
+        submit([generation](State& current) { run_end(current, generation); }, generation);
         return false;
     }
 

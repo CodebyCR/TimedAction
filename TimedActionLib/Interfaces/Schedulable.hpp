@@ -9,6 +9,7 @@
 #include "Timeable.hpp"
 #include <chrono>
 #include <ctime>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -39,6 +40,17 @@ public:
     /// Called by the scheduler for each execution.
     /// It has to return immediately, otherwise all other jobs are delayed.
     virtual auto start() -> void = 0;
+
+    /// Like <code>start()</code>, but also reports when the execution really begins, because it can wait for a thread before.
+    /// <br/>
+    /// The scheduler uses it to remember the last start of the job.
+    /// Without an own implementation, the execution counts as begun immediately.
+    /// @param on_begin Has to be called before the execution begins, and if it is skipped because the last one is still running.
+    ///                 Must not be called if the execution is discarded while it is waiting.
+    virtual auto start_and_report(std::function<void()> const& on_begin) -> void {
+        on_begin();
+        start();
+    }
 
     /// Waits until the current execution is finished, call <code>cancel()</code> before to end it early.
     virtual auto stop() -> void = 0;

@@ -236,6 +236,29 @@ TEST_F(TimeTableTest, FAULTY_TIMER) {
     EXPECT_TRUE(time_table.empty());
 }
 
+TEST_F(TimeTableTest, FAULTY_TIMER_DOES_NOT_AFFECT_OTHER_JOBS) {
+    /// Also if it throws something which isn't a std::exception
+    class FaultyTimer : public Timeable {
+    public:
+        [[nodiscard]]
+        auto next_execution_after(TimePoint const& time_point) const -> std::optional<TimePoint> override {
+            if(time_point > std::chrono::system_clock::now() + std::chrono::minutes(1)) {
+                throw 42;
+            }
+            return time_point + std::chrono::hours(1);
+        }
+    };
+    const auto job = create_job(every(std::chrono::hours(1)));
+    const auto faulty_job = create_job(std::make_shared<FaultyTimer>());
+    ASSERT_TRUE(time_table.add(job));
+    ASSERT_TRUE(time_table.add(faulty_job));
+    EXPECT_NO_THROW(watch(now + std::chrono::hours(2), job));
+    faulty_job->stop();
+    EXPECT_EQ(count, 2);
+    time_table.watch(now + std::chrono::hours(2));
+    EXPECT_EQ(time_table.size(), 1) << "The faulty job has no further execution times.";
+}
+
 
 /// ScheduledAction
 
