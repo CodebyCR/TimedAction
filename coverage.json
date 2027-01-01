@@ -71,11 +71,11 @@
         "total" : 149
       },
       "uncoveredLines" : [
-        185,
-        186,
-        199,
-        200,
-        201
+        177,
+        178,
+        191,
+        192,
+        193
       ]
     },
     {
@@ -284,8 +284,8 @@
         "total" : 33
       },
       "lines" : {
-        "covered" : 175,
-        "total" : 180
+        "covered" : 168,
+        "total" : 173
       },
       "path" : "TimedActionLib/Cron/When.hpp",
       "regions" : {
@@ -293,11 +293,11 @@
         "total" : 121
       },
       "uncoveredLines" : [
+        113,
         114,
         115,
         116,
-        117,
-        118
+        117
       ]
     },
     {
@@ -618,7 +618,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 54,
+        "covered" : 55,
         "total" : 63
       },
       "uncoveredLines" : [
@@ -687,15 +687,17 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 421,
+        "covered" : 419,
         "total" : 433
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 283,
+        "covered" : 282,
         "total" : 291
       },
       "uncoveredLines" : [
+        179,
+        180,
         198,
         199,
         360,
@@ -956,8 +958,8 @@
     "total" : 798
   },
   "lines" : {
-    "covered" : 4326,
-    "total" : 4527
+    "covered" : 4317,
+    "total" : 4520
   },
   "name" : "TimedAction",
   "regions" : {
