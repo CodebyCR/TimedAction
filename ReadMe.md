@@ -98,6 +98,8 @@ scheduler->add(ActionCapsule {
         .action = [] { create_report(); }});
 ```
 
+The type name `ActionCapsule` is optional here: `scheduler->add({.name = "report", ...})` does the same.
+
 | `When` | Is executed |
 |---|---|
 | `{.hour = 2}` | every day at 02:00:00 |
