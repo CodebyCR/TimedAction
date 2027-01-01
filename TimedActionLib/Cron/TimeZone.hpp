@@ -50,7 +50,7 @@ private:
     static auto is_valid(std::string_view const name) -> bool {
         const auto is_allowed = [](char const character) {
             return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
-                   (character >= '0' && character <= '9') || std::string_view("/_+-").contains(character);
+                    (character >= '0' && character <= '9') || std::string_view("/_+-").contains(character);
         };
         return !name.empty() && !name.starts_with('/') && std::ranges::all_of(name, is_allowed);
     }
@@ -83,13 +83,13 @@ private:
             return entry->second.value;
         }
         const auto info = zone.get_info(time_point);
-        offsets.insert_or_assign(&zone, Offset {.begin = info.begin, .end = info.end, .value = info.offset});
+        offsets.insert_or_assign(&zone, Offset{.begin = info.begin, .end = info.end, .value = info.offset});
         return info.offset;
     }
 #else
     [[nodiscard]]
     static auto get_folders() -> std::vector<std::filesystem::path> {
-        auto result = std::vector<std::filesystem::path> {"/usr/share/zoneinfo", "/usr/lib/zoneinfo", "/usr/share/lib/zoneinfo"};
+        auto result = std::vector<std::filesystem::path>{"/usr/share/zoneinfo", "/usr/lib/zoneinfo", "/usr/share/lib/zoneinfo"};
         if(const auto* const folder = std::getenv("TZDIR")) {
             result.insert(result.begin(), folder);
         }

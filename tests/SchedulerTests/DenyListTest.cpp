@@ -22,7 +22,7 @@ using TimePoint = std::chrono::system_clock::time_point;
 static auto at(int const year, unsigned const month, unsigned const day, int const hour = 0, int const minute = 0)
         -> std::chrono::local_seconds {
     return std::chrono::local_days{std::chrono::year{year} / std::chrono::month{month} / std::chrono::day{day}} +
-           std::chrono::hours{hour} + std::chrono::minutes{minute};
+            std::chrono::hours{hour} + std::chrono::minutes{minute};
 }
 
 [[nodiscard]]
@@ -62,7 +62,7 @@ TEST(DenyListTest, ALL_FIELDS_HAVE_TO_MATCH) {
 }
 
 TEST(DenyListTest, INVALID_RULES) {
-    EXPECT_THROW(DenyRule(DenyCapsule {}), std::invalid_argument) << "Would deny everything.";
+    EXPECT_THROW(DenyRule(DenyCapsule{}), std::invalid_argument) << "Would deny everything.";
     EXPECT_THROW(DenyRule({.weekday = "FOO"}), std::invalid_argument);
     EXPECT_THROW(DenyRule({.hour = "24"}), std::invalid_argument);
 }
@@ -196,7 +196,7 @@ TEST(DenyListTest, PAUSED_JOB) {
 TEST(DenyListTest, JOB_IGNORES_THE_DENY_LIST) {
     auto time_table = TimeTable();
     const auto denied = create_job("0 0 12 * * * *");
-    const auto ignoring = std::make_shared<ScheduledAction>(ActionCapsule {
+    const auto ignoring = std::make_shared<ScheduledAction>(ActionCapsule{
             .name = "ignoring", .execution_timer = std::make_shared<Cron>("0 0 12 * * * *"), .action = [] {}, .ignore_deny_list = true});
     ASSERT_TRUE(time_table.add(denied));
     ASSERT_TRUE(time_table.add(ignoring));

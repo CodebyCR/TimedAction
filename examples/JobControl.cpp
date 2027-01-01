@@ -15,7 +15,7 @@
 auto main() -> int {
     const auto scheduler = Scheduler::get_instance();
 
-    const auto job = scheduler->add(ActionCapsule {
+    const auto job = scheduler->add(ActionCapsule{
             .name = "Import",
             .execution_timer = std::make_shared<IntervalExecution>(std::chrono::milliseconds(200)),
             .action = [](JobLog& log, CancelToken const& token) {

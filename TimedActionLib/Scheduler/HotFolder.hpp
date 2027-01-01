@@ -107,7 +107,7 @@ private:
         if(error) {
             return std::nullopt;
         }
-        return FileState {.size = size, .modified = modified};
+        return FileState{.size = size, .modified = modified};
     }
 
     /// Returns the current files or <code>std::nullopt</code> if the folder can't be read.
@@ -189,7 +189,7 @@ private:
             finish();
         };
         const auto execution = std::make_shared<ScheduledAction>(name, nullptr, process_file, false, priority, thread_pool, notification_center,
-           JobOptions {.expected_duration = expected_duration});
+                                                                 JobOptions{.expected_duration = expected_duration});
 
         Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");
         try {
@@ -243,7 +243,7 @@ public:
         });
 
         for(auto const& [path, state]: *current_files) {
-            const auto [entry, is_new] = files.try_emplace(path, File {.state = state});
+            const auto [entry, is_new] = files.try_emplace(path, File{.state = state});
             auto& file = entry->second;
             if(is_new || file.execution) {
                 continue;

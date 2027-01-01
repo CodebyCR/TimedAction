@@ -75,7 +75,7 @@ public:
     [[nodiscard]]
     auto take(bool const is_long_running_allowed) -> WaitingTask {
         const bool is_long_running = is_long_running_allowed && !long_tasks.empty() &&
-                                     (short_tasks.empty() || long_tasks.begin()->first < short_tasks.begin()->first);
+                (short_tasks.empty() || long_tasks.begin()->first < short_tasks.begin()->first);
         auto& queue = is_long_running ? long_tasks : short_tasks;
         auto task = std::move(queue.begin()->second);
         queue.erase(queue.begin());

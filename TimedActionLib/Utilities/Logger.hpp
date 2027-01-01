@@ -10,7 +10,6 @@
 #include <string_view>
 
 class Logger : public std::streambuf {
-
 private:
     /// Map key
     static constexpr std::string_view LOG = "Log";
@@ -47,18 +46,18 @@ private:
         m_buffer.str("");
     }
 
-//#include <source_location>
-//    void log(const std::string_view message,
-//             const std::source_location location =
-//                     std::source_location::current())
-//    {
-//        std::clog << "file: "
-//                  << location.file_name() << '('
-//                  << location.line() << ':'
-//                  << location.column() << ") `"
-//                  << location.function_name() << "`: "
-//                  << message << '\n';
-//    }
+    //#include <source_location>
+    //    void log(const std::string_view message,
+    //             const std::source_location location =
+    //                     std::source_location::current())
+    //    {
+    //        std::clog << "file: "
+    //                  << location.file_name() << '('
+    //                  << location.line() << ':'
+    //                  << location.column() << ") `"
+    //                  << location.function_name() << "`: "
+    //                  << message << '\n';
+    //    }
 
 
 protected:
@@ -121,9 +120,7 @@ public:
         const std::lock_guard<std::mutex> lock(m_mutex);
         m_useCout = !m_useCout;
     }
-
 };
 
 // a methode to toggle the output also to cout
 // a methode to set a logfile path
-

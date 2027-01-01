@@ -101,11 +101,11 @@ TEST_F(HotFolderTest, EXECUTES_EACH_FILE_ONCE) {
     std::filesystem::create_directories(folder / "subfolder");
     const auto hot_folder = create();
     check_all(hot_folder);
-    EXPECT_EQ(get_executed(), (std::vector<std::string> {"a.txt"}));
+    EXPECT_EQ(get_executed(), (std::vector<std::string>{"a.txt"}));
 
     write("b.txt", "new");
     check_all(hot_folder);
-    EXPECT_EQ(get_executed(), (std::vector<std::string> {"a.txt", "b.txt"}));
+    EXPECT_EQ(get_executed(), (std::vector<std::string>{"a.txt", "b.txt"}));
 }
 
 TEST_F(HotFolderTest, GROWING_FILE_IS_NOT_TOUCHED) {

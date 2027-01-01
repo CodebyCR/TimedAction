@@ -25,7 +25,9 @@ class TimeZoneRule {
 private:
     /// The day and the time when the clock changes
     struct Change {
-        enum class Type { WEEKDAY_OF_MONTH, DAY_WITHOUT_LEAP_DAY, DAY_OF_YEAR };
+        enum class Type { WEEKDAY_OF_MONTH,
+                          DAY_WITHOUT_LEAP_DAY,
+                          DAY_OF_YEAR };
 
         Type type = Type::WEEKDAY_OF_MONTH;
         int month = 0;
@@ -58,8 +60,8 @@ private:
         }
     };
 
-    std::chrono::seconds standard_offset {};
-    std::chrono::seconds daylight_offset {};
+    std::chrono::seconds standard_offset{};
+    std::chrono::seconds daylight_offset{};
     std::optional<Change> daylight_start;
     std::optional<Change> daylight_end;
 
@@ -227,7 +229,7 @@ private:
     };
 
     std::vector<Transition> transitions;
-    std::chrono::seconds first_offset {};
+    std::chrono::seconds first_offset{};
     std::optional<TimeZoneRule> rule;
 
     /// The counts of the entries, in the order of the file
@@ -242,7 +244,7 @@ private:
         [[nodiscard]]
         auto get_data_size(std::size_t const time_size) const -> std::size_t {
             return transitions * (time_size + 1) + types * 6 + characters +
-                   leap_seconds * (time_size + 4) + standard_indicators + utc_indicators;
+                    leap_seconds * (time_size + 4) + standard_indicators + utc_indicators;
         }
     };
 
@@ -257,7 +259,7 @@ private:
         if(position > content.size() || size > content.size() - position) {
             throw invalid();
         }
-        auto result = std::uint64_t {0};
+        auto result = std::uint64_t{0};
         for(auto const character: content.substr(position, size)) {
             result = (result << 8U) | static_cast<unsigned char>(character);
         }

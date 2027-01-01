@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "ConfigJSON.hpp"
 #include <cstdlib>
 #include <iostream>
 #include <map>
@@ -11,7 +12,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include "ConfigJSON.hpp"
 
 namespace ENV {
 
@@ -58,7 +58,7 @@ namespace ENV {
         ///// STATIC METHODS /////
 
         static auto getInstance(std::string_view input) -> std::shared_ptr<Environment> {
-            static std::shared_ptr<Environment> instance = std::make_shared<Environment> (input);
+            static std::shared_ptr<Environment> instance = std::make_shared<Environment>(input);
             return instance;
         }
 
@@ -66,4 +66,4 @@ namespace ENV {
         ConfigJSON json;
     };
 
-}
+}    // namespace ENV

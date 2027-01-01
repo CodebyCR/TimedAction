@@ -21,7 +21,7 @@ using TimePoint = std::chrono::system_clock::time_point;
 /// A time in UTC
 static auto utc(int const year, unsigned const month, unsigned const day, int const hour = 0, int const minute = 0) -> std::chrono::sys_seconds {
     return std::chrono::sys_days{std::chrono::year{year} / std::chrono::month{month} / std::chrono::day{day}} +
-           std::chrono::hours(hour) + std::chrono::minutes(minute);
+            std::chrono::hours(hour) + std::chrono::minutes(minute);
 }
 
 static auto next(Cron const& cron, std::chrono::sys_seconds const& time_point) -> std::optional<TimePoint> {
@@ -45,7 +45,7 @@ TEST(TimeZoneTest, NAMES) {
     EXPECT_EQ(TimeZone().getName(), "local");
     EXPECT_EQ(TimeZone("Europe/Berlin").getName(), "Europe/Berlin");
     for(auto const* const name: {"", "Europe/Atlantis", "Europe", "/etc/passwd", "../zoneinfo/UTC", "Europe/Berlin "}) {
-        EXPECT_THROW(TimeZone {name}, std::invalid_argument) << name;
+        EXPECT_THROW(TimeZone{name}, std::invalid_argument) << name;
     }
 }
 
@@ -139,7 +139,7 @@ TEST(TimeZoneRuleTest, FORMATS) {
 TEST(TimeZoneRuleTest, INVALID) {
     for(auto const* const rule: {"", "CET", "-1", "<CET-1", "CET-1CEST", "CET-1CEST,M3.5.0", "CET-1CEST,M13.5.0,M10.5.0",
                                  "CET-1CEST,M3.6.0,M10.5.0", "CET-1CEST,M3.5.7,M10.5.0", "CET-1CEST,J0,J5", "CET-1CEST,M3.5.0,M10.5.0x"}) {
-        EXPECT_THROW(TimeZoneRule {rule}, std::invalid_argument) << rule;
+        EXPECT_THROW(TimeZoneRule{rule}, std::invalid_argument) << rule;
     }
 }
 
@@ -159,8 +159,8 @@ TEST(TimeZoneDataTest, FIRST_VERSION) {
     EXPECT_EQ(data.get_utc_offset(std::chrono::sys_seconds{999s}), 1h);
     EXPECT_EQ(data.get_utc_offset(std::chrono::sys_seconds{1'000s}), 2h);
 
-    EXPECT_THROW(TimeZoneData {header + number(1'000) + '\2' + types}, std::invalid_argument) << "Unknown type";
+    EXPECT_THROW(TimeZoneData{header + number(1'000) + '\2' + types}, std::invalid_argument) << "Unknown type";
     for(std::size_t size = 0; size < content.size(); ++size) {
-        EXPECT_THROW(TimeZoneData {content.substr(0, size)}, std::invalid_argument) << size;
+        EXPECT_THROW(TimeZoneData{content.substr(0, size)}, std::invalid_argument) << size;
     }
 }

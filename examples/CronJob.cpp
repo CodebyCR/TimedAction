@@ -14,7 +14,7 @@
 auto main() -> int {
     const auto scheduler = Scheduler::get_instance();
 
-    scheduler->add(ActionCapsule {
+    scheduler->add(ActionCapsule{
             .name = "My first Job",
             .execution_timer = std::make_shared<Cron>("* * * * * * *"),
             .action = [](JobLog& log) { log.SUCCESS("Hello World"); }});

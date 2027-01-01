@@ -375,13 +375,13 @@ struct When {
         if(!is_smaller_given) {
             throw std::invalid_argument("When needs at least one field.");
         }
-        return Cron(CronCapsule {.second = seconds,
-                                 .minute = minutes,
-                                 .hour = hours,
-                                 .dayOfMonth = days,
-                                 .month = months,
-                                 .weekday = weekdays,
-                                 .year = years},
+        return Cron(CronCapsule{.second = seconds,
+                                .minute = minutes,
+                                .hour = hours,
+                                .dayOfMonth = days,
+                                .month = months,
+                                .weekday = weekdays,
+                                .year = years},
                     time_zone);
     }
 

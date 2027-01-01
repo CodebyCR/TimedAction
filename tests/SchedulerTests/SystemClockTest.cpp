@@ -199,7 +199,7 @@ TEST_F(SystemClockTest, FIXED_TIME_ZONE) {
 
 TEST(LocalTimeZoneObserverTest, DAYLIGHT_SAVING_TIME_IS_NO_CHANGE) {
     const auto system = SystemTimeZone("Europe/Berlin");
-    auto time_point = TimePoint(std::chrono::sys_days {std::chrono::year {2027} / 1 / 1});
+    auto time_point = TimePoint(std::chrono::sys_days{std::chrono::year{2027} / 1 / 1});
     auto observer = LocalTimeZoneObserver(time_point);
     for(int hour = 0; hour < 2 * 365 * 24; ++hour) {
         time_point += hours(1);
@@ -209,7 +209,7 @@ TEST(LocalTimeZoneObserverTest, DAYLIGHT_SAVING_TIME_IS_NO_CHANGE) {
 
 TEST(LocalTimeZoneObserverTest, SAME_OFFSET_IN_WINTER) {
     const auto system = SystemTimeZone("Europe/Berlin");
-    const auto time_point = TimePoint(std::chrono::sys_days {std::chrono::year {2027} / 1 / 1});
+    const auto time_point = TimePoint(std::chrono::sys_days{std::chrono::year{2027} / 1 / 1});
     auto observer = LocalTimeZoneObserver(time_point);
 
     /// Nigeria has no daylight saving time

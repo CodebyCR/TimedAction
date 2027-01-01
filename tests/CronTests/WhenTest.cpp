@@ -107,30 +107,30 @@ static auto get_error(Function const& function) -> std::string {
 TEST(WhenTest, VALUES_AT_RUNTIME) {
     const int hour = std::stoi("7");
     EXPECT_EQ(to_text({.hour = When::runtime(hour)}), "0 0 7 * * * *");
-    EXPECT_EQ(to_text({.hour = When::runtime(std::vector<int> {hour, 9})}), "0 0 7,9 * * * *");
+    EXPECT_EQ(to_text({.hour = When::runtime(std::vector<int>{hour, 9})}), "0 0 7,9 * * * *");
     EXPECT_EQ(to_text({.hour = When::runtime(When::from(hour).to(9))}), "0 0 7-9 * * * *");
     EXPECT_EQ(to_text({.weekday = When::runtime(Wednesday)}), "0 0 0 * * 3 *");
 
-    EXPECT_EQ(get_error([] { (void) When {.hour = When::runtime(24)}; }), "Invalid hour: 24 is out of range (0-23).");
-    EXPECT_EQ(get_error([] { (void) When {.minute = When::runtime(-1)}; }), "Invalid minute: -1 is out of range (0-59).");
-    EXPECT_EQ(get_error([] { (void) When {.day = When::runtime(0)}; }), "Invalid day: 0 is out of range (1-31).");
-    EXPECT_EQ(get_error([] { (void) When {.year = When::runtime(When::from(2'030).to(2'028))}; }),
+    EXPECT_EQ(get_error([] { (void)When{.hour = When::runtime(24)}; }), "Invalid hour: 24 is out of range (0-23).");
+    EXPECT_EQ(get_error([] { (void)When{.minute = When::runtime(-1)}; }), "Invalid minute: -1 is out of range (0-59).");
+    EXPECT_EQ(get_error([] { (void)When{.day = When::runtime(0)}; }), "Invalid day: 0 is out of range (1-31).");
+    EXPECT_EQ(get_error([] { (void)When{.year = When::runtime(When::from(2'030).to(2'028))}; }),
               "Invalid year: the range from 2030 to 2028 ends before its start.");
-    EXPECT_EQ(get_error([] { (void) When {.hour = When::runtime(std::vector<int>())}; }), "Invalid hour: there is no value.");
+    EXPECT_EQ(get_error([] { (void)When{.hour = When::runtime(std::vector<int>())}; }), "Invalid hour: there is no value.");
 }
 
 TEST(WhenTest, WITHOUT_ANY_FIELD) {
-    EXPECT_EQ(get_error([] { (void) When {}.to_cron(); }), "When needs at least one field.");
-    EXPECT_EQ(get_error([] { (void) When {.time_zone = TimeZone("UTC")}.to_cron(); }), "When needs at least one field.");
+    EXPECT_EQ(get_error([] { (void)When{}.to_cron(); }), "When needs at least one field.");
+    EXPECT_EQ(get_error([] { (void)When{.time_zone = TimeZone("UTC")}.to_cron(); }), "When needs at least one field.");
 }
 
 TEST(WhenTest, TIME_ZONE) {
-    const auto new_year = std::chrono::system_clock::time_point(std::chrono::sys_days {std::chrono::year {2'027} / 1 / 1});
-    const auto when = When {.hour = 9, .time_zone = TimeZone("Asia/Tokyo")};
+    const auto new_year = std::chrono::system_clock::time_point(std::chrono::sys_days{std::chrono::year{2'027} / 1 / 1});
+    const auto when = When{.hour = 9, .time_zone = TimeZone("Asia/Tokyo")};
     EXPECT_EQ(when.to_cron().next_execution_after(new_year), new_year + std::chrono::hours(24)) << "9 o'clock in Tokyo is 0 o'clock in UTC.";
 
     /// Without an own one, the time zone of the scheduler is used
-    const std::shared_ptr<Timeable> timer = When {.hour = 9};
+    const std::shared_ptr<Timeable> timer = When{.hour = 9};
     EXPECT_EQ(timer->next_execution_in_time_zone(new_year, TimeZone("UTC")), new_year + std::chrono::hours(9));
 }
 
@@ -138,7 +138,7 @@ TEST(WhenTest, TIME_ZONE) {
 TEST(WhenTest, DAYLIGHT_SAVING_TIME) {
     const auto berlin = TimeZone("Europe/Berlin");
     const auto count = [](Cron const& cron) {
-        const auto midnight = std::chrono::system_clock::time_point(std::chrono::sys_days {std::chrono::year {2'027} / 10 / 30} + std::chrono::hours(22));
+        const auto midnight = std::chrono::system_clock::time_point(std::chrono::sys_days{std::chrono::year{2'027} / 10 / 30} + std::chrono::hours(22));
         int result = 0;
         for(auto next = cron.next_execution_after(midnight - std::chrono::seconds(1)); next && *next < midnight + std::chrono::hours(25);
             next = cron.next_execution_after(*next)) {
@@ -146,14 +146,14 @@ TEST(WhenTest, DAYLIGHT_SAVING_TIME) {
         }
         return result;
     };
-    EXPECT_EQ(count(When {.minute = 0, .time_zone = berlin}.to_cron()), 25) << "2 o'clock is shown twice.";
-    EXPECT_EQ(count(When {.hour = 2, .minute = 30, .time_zone = berlin}.to_cron()), 1);
+    EXPECT_EQ(count(When{.minute = 0, .time_zone = berlin}.to_cron()), 25) << "2 o'clock is shown twice.";
+    EXPECT_EQ(count(When{.hour = 2, .minute = 30, .time_zone = berlin}.to_cron()), 1);
 }
 
 TEST(WhenTest, EXECUTION_TIMER_OF_A_JOB) {
-    const auto job = ActionCapsule {
+    const auto job = ActionCapsule{
             .name = "report",
-            .execution_timer = When {.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
+            .execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
             .action = [] {}};
     const auto cron = std::dynamic_pointer_cast<Cron>(job.execution_timer);
     ASSERT_NE(cron, nullptr);

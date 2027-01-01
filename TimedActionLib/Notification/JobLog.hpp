@@ -46,7 +46,7 @@ namespace Log {
         }
         return INFO;
     }
-}
+}    // namespace Log
 
 /// <h3>JobLog</h3>
 /// The log of a single execution of a job.
@@ -111,7 +111,7 @@ public:
                 result += '\n';
             }
             result += "[" + DateFormat::to_string(entry.time_point) + "::" + std::string(Log::to_string(entry.level)) + "] '" +
-                      name + "' -> " + entry.message;
+                    name + "' -> " + entry.message;
         }
         return result;
     }

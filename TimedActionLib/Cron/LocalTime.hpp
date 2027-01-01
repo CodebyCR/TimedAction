@@ -23,13 +23,13 @@ namespace LocalTime {
     [[nodiscard]]
     static auto from_tm(std::tm const& time_struct) -> std::chrono::local_seconds {
         const auto date = std::chrono::year{time_struct.tm_year + 1'900} /
-                          std::chrono::month{static_cast<unsigned>(time_struct.tm_mon + 1)} /
-                          std::chrono::day{static_cast<unsigned>(time_struct.tm_mday)};
+                std::chrono::month{static_cast<unsigned>(time_struct.tm_mon + 1)} /
+                std::chrono::day{static_cast<unsigned>(time_struct.tm_mday)};
 
         return std::chrono::local_days{date} +
-               std::chrono::hours{time_struct.tm_hour} +
-               std::chrono::minutes{time_struct.tm_min} +
-               std::chrono::seconds{time_struct.tm_sec};
+                std::chrono::hours{time_struct.tm_hour} +
+                std::chrono::minutes{time_struct.tm_min} +
+                std::chrono::seconds{time_struct.tm_sec};
     }
 
     /// Converts a <code>std::time_t</code> into the wall clock time of the local time zone.

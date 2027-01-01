@@ -119,7 +119,7 @@ protected:
                 throw std::runtime_error("faulty");
             }
         };
-        auto action = scheduler->add(ActionCapsule {
+        auto action = scheduler->add(ActionCapsule{
                 /// Unique, so the history of the scheduler records them if it is enabled
                 .name = (is_limited ? "limited " : "interval ") + std::to_string(next_job_id++),
                 .execution_timer = timer,
@@ -272,7 +272,7 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     auto steady_counts = std::vector<std::atomic<long>>(20);
     auto steady_jobs = std::vector<std::shared_ptr<Schedulable>>();
     for(std::size_t index = 0; index < steady_counts.size(); ++index) {
-        steady_jobs.push_back(scheduler->add(ActionCapsule {
+        steady_jobs.push_back(scheduler->add(ActionCapsule{
                 .name = "steady " + std::to_string(index),
                 .execution_timer = std::make_shared<Cron>("* * * * * * *", index % 2 == 0 ? std::nullopt : std::optional(TimeZone("America/New_York"))),
                 .action = [&steady_counts, index] { ++steady_counts[index]; },

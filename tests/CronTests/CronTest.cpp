@@ -23,9 +23,9 @@ public:
                    int const minute = 0,
                    int const second = 0) -> std::chrono::local_seconds {
         return std::chrono::local_days{std::chrono::year{year} / std::chrono::month{month} / std::chrono::day{day}} +
-               std::chrono::hours{hour} +
-               std::chrono::minutes{minute} +
-               std::chrono::seconds{second};
+                std::chrono::hours{hour} +
+                std::chrono::minutes{minute} +
+                std::chrono::seconds{second};
     }
 
     /// Saturday, 26. December 2026, 22:11:34
@@ -155,7 +155,8 @@ TEST_F(CronTest, ERROR_MESSAGE_NAMES_THE_PART) {
     try {
         const auto cron = Cron("0 0 24 * * * *");
         FAIL() << "No exception thrown.";
-    } catch(std::invalid_argument const& exception) {
+    }
+    catch(std::invalid_argument const& exception) {
         EXPECT_NE(std::string(exception.what()).find("hour"), std::string::npos) << exception.what();
     }
 }

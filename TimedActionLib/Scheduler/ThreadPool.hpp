@@ -105,7 +105,7 @@ private:
 
             auto [task, is_long_running] = state.queue.take(state.is_long_running_allowed());
             state.running_tasks.insert_or_assign(std::this_thread::get_id(),
-                                                 RunningTask {.start = std::chrono::steady_clock::now(), .is_long_running = is_long_running});
+                                                 RunningTask{.start = std::chrono::steady_clock::now(), .is_long_running = is_long_running});
             /// The end of a long running task can allow two tasks at once: a short one and the next long one
             const bool has_next = state.idle_threads > 0 && state.has_next();
             lock.unlock();

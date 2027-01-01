@@ -108,9 +108,9 @@ public:
         if(!std::holds_alternative<Object<Value>>(entry->second)) {
             throw std::invalid_argument("'" + std::string(key) + "' is not an object.");
         }
-        insert_or_assign(std::get<Object<Value>>(entry->second), sub_key, Value {.text = std::string(value)});
+        insert_or_assign(std::get<Object<Value>>(entry->second), sub_key, Value{.text = std::string(value)});
 
-        if (!path.empty()) {
+        if(!path.empty()) {
             write();
         }
     }
