@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/CodebyCR/TimedAction/main/Scheduler.schema.json",
+  "title": "Scheduler.json",
+  "description": "Settings of TimedAction. Missing settings have their default value. See https://github.com/CodebyCR/TimedAction/wiki/Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "The schema for the editor, the scheduler ignores it.",
+      "type": "string"
+    },
+    "Scheduler": {
+      "description": "Settings of the scheduler and its output.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Date Format": {
+          "description": "Format of all times in the output and in the job logs, like std::put_time. Without %z, %Z, %n, %t and the modifiers E and O.",
+          "type": "string",
+          "pattern": "^([^%]|%[aAbBcCdDeFgGhHIjmMprRSTuUVwWxXyY%])+$",
+          "default": "%Y-%m-%d %H:%M:%S",
+          "examples": [
+            "%d.%m.%Y %H:%M:%S"
+          ]
+        },
+        "Max Threads": {
+          "description": "Count of threads which execute the jobs.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^[1-9][0-9]*$",
+          "minimum": 1,
+          "default": "4"
+        },
+        "Reserved Threads": {
+          "description": "Count of threads which only execute short jobs, so long running jobs can't block all others. At least one thread always executes long running jobs.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^[0-9]+$",
+          "minimum": 0,
+          "default": "1"
+        },
+        "Output to std::cout": {
+          "description": "Print the job logs? Messages of the scheduler itself are printed in both cases.",
+          "enum": [
+            "true",
+            "false",
+            true,
+            false
+          ],
+          "default": "true"
+        },
+        "Enable Deny List": {
+          "description": "Skip the executions which are denied by a rule of the deny list?",
+          "enum": [
+            "true",
+            "false",
+            true,
+            false
+          ],
+          "default": "true"
+        },
+        "Time Zone": {
+          "description": "Time zone of all crons and deny rules without an own one: 'local' is the one of the system, otherwise a name like 'Europe/Berlin'.",
+          "type": "string",
+          "minLength": 1,
+          "default": "local",
+          "examples": [
+            "local",
+            "UTC",
+            "Europe/Berlin",
+            "America/New_York"
+          ]
+        },
+        "Catch Up Missed Executions": {
+          "description": "Execute a job once after the start, if it has missed executions while the program wasn't running? The last starts are saved in the file Scheduler.state next to this file.",
+          "enum": [
+            "true",
+            "false",
+            true,
+            false
+          ],
+          "default": "false"
+        }
+      }
+    },
+    "Watcher": {
+      "description": "Settings of the thread which looks for due jobs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Watch Interval": {
+          "description": "Longest time in milliseconds between two checks.",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^[1-9][0-9]*$",
+          "minimum": 1,
+          "default": "1000"
+        }
+      }
+    },
+    "Notification": {
+      "description": "Settings of the notifications.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Notify": {
+          "description": "Which executions are reported to the listeners and the console? 'failure' are the ones with a FAILURE or an exception.",
+          "enum": [
+            "always",
+            "failure",
+            "never"
+          ],
+          "default": "always"
+        }
+      }
+    },
+    "TimedAction": {
+      "description": "Settings of the jobs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Allow Parallel Executions": {
+          "description": "Start a job again while its last execution is still running? Its action has to be thread safe then.",
+          "enum": [
+            "true",
+            "false",
+            true,
+            false
+          ],
+          "default": "false"
+        }
+      }
+    },
+    "Log": {
+      "description": "Settings of the Logger, which writes to a log file.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Log folder": {
+          "description": "Folder of the log files.",
+          "type": "string",
+          "minLength": 1,
+          "default": "../../logs"
+        },
+        "Log to cout": {
+          "description": "Write everything to the console as well?",
+          "enum": [
+            "true",
+            "false",
+            true,
+            false
+          ],
+          "default": "true"
+        }
+      }
+    }
+  }
+}

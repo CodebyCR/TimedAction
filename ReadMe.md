@@ -156,6 +156,21 @@ Up to version 0.5.0, they began with the minutes and ended with the year.
 
 Shortcuts like `@daily` and names of months like `JAN` aren't supported.
 
+## Configuration
+
+The settings are in a Scheduler.json, its path is in the environment variable `Scheduler_json`. With the line `$schema`, editors like VS Code and CLion complete the settings and mark wrong ones:
+
+```JSON
+{
+  "$schema": "https://raw.githubusercontent.com/CodebyCR/TimedAction/main/Scheduler.schema.json",
+  "Scheduler": {
+    "Time Zone": "Europe/Berlin"
+  }
+}
+```
+
+All settings with their default values are in [examples/Scheduler.json](examples/Scheduler.json) and described in the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Configuration).
+
 ## Contributing
 
 The rules for the code are described in [Code Style](docs/Code_Style.md).
