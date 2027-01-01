@@ -249,3 +249,13 @@ TEST(DenyListTest, USED_BY_THE_SCHEDULER) {
     EXPECT_TRUE(scheduler->allow(id));
     EXPECT_FALSE(scheduler->allow(id));
 }
+
+TEST(DenyRuleTest, LAST_DAY_AND_OCCURRENCE_OF_A_WEEKDAY) {
+    const auto last_day = DenyRule({.dayOfMonth = "L"});
+    EXPECT_TRUE(last_day.is_denied(std::chrono::local_days(std::chrono::year(2027) / 2 / 28)));
+    EXPECT_FALSE(last_day.is_denied(std::chrono::local_days(std::chrono::year(2028) / 2 / 28)));
+
+    const auto second_friday = DenyRule({.weekday = "FRI#2"});
+    EXPECT_TRUE(second_friday.is_denied(std::chrono::local_days(std::chrono::year(2027) / 1 / 8)));
+    EXPECT_FALSE(second_friday.is_denied(std::chrono::local_days(std::chrono::year(2027) / 1 / 1)));
+}
