@@ -49,7 +49,7 @@ static auto every(milliseconds const& interval) -> std::shared_ptr<Timeable> {
     return std::make_shared<IntervalExecution>(interval);
 }
 
-/// Waits until the condition is true, returns <code>false</code> after 10 seconds.
+/// Waits until the condition is true, returns `false` after 10 seconds.
 [[nodiscard]]
 static auto wait_for(std::function<bool()> const& condition) -> bool {
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -390,7 +390,7 @@ TEST(ScheduledActionTest, LEARNS_ITS_DURATION) {
     EXPECT_EQ(action.get_expected_duration(), second);
 }
 
-/// A pool with a single thread, which is blocked until <code>release</code> is called.
+/// A pool with a single thread, which is blocked until `release` is called.
 class BusyPoolTest : public ::testing::Test {
 protected:
     std::atomic<bool> is_released = false;

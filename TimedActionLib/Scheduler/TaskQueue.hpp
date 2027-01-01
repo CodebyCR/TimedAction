@@ -14,16 +14,16 @@
 #include <utility>
 
 
-/// <h3>TaskQueue</h3>
+/// ### TaskQueue
 /// Decides which waiting task is executed next, each task has a deadline:
-/// <br/>
-/// <code>time of the submit + delay of its priority + expected duration</code>
-/// <br/>
+///
+/// `time of the submit + delay of its priority + expected duration`
+///
 /// The task with the earliest deadline is the next one. So important and short tasks overtake the others,
 /// but the longer a task waits, the fewer new ones can overtake it: no task waits forever.
-/// <br/>
+///
 /// Long running tasks have their own queue, so they can be held back without blocking the short ones.
-/// <br/>
+///
 /// It isn't synchronized, the thread pool protects it.
 class TaskQueue {
 public:
@@ -71,7 +71,7 @@ public:
         return !short_tasks.empty() || (is_long_running_allowed && !long_tasks.empty());
     }
 
-    /// Removes and returns the next task, <code>has_next</code> has to be true.
+    /// Removes and returns the next task, `has_next` has to be true.
     [[nodiscard]]
     auto take(bool const is_long_running_allowed) -> WaitingTask {
         const bool is_long_running = is_long_running_allowed && !long_tasks.empty() &&

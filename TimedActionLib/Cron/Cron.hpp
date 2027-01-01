@@ -27,26 +27,25 @@
 #include "YearPart.hpp"
 
 
-/**
- * A class to create a cron format in a more readable way.
- * Using a builder pattern.
- *
- * Example:
- * auto cron =  Cron({.second = "0",
- *                    .minute = "30",
- *                    .hour = "*\/2",
- *                    .dayOfMonth = "15",
- *                    .month = "*\/2",
- *                    .weekday = "*",
- *                    .year = "2023-2024"});
- *
- * The format is described on the wiki page 'Cron'.
- * <br/>
- * It describes the time of the scheduler (by default the local time), or the time of an own time zone:
- * <code>Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"))</code>
- * <br/>
- * A time matches if <b>all</b> parts match, this includes the day of the month <b>and</b> the weekday.
- */
+/// A class to create a cron format in a more readable way.
+/// Using a builder pattern.
+///
+/// ```C++
+/// auto cron =  Cron({.second = "0",
+///                    .minute = "30",
+///                    .hour = "*/2",
+///                    .dayOfMonth = "15",
+///                    .month = "*/2",
+///                    .weekday = "*",
+///                    .year = "2023-2024"});
+/// ```
+///
+/// The format is described on the wiki page 'Cron'.
+///
+/// It describes the time of the scheduler (by default the local time), or the time of an own time zone:
+/// `Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"))`
+///
+/// A time matches if **all** parts match, this includes the day of the month **and** the weekday.
 class Cron : public Timeable {
 public:
     /// The count of execution times which are generated at once.
@@ -65,7 +64,7 @@ private:
 
     std::vector<std::chrono::local_seconds> execution_times;
 
-    /// Constructor processing <br/>
+    /// Constructor processing
     /// For outsourcing the constructor logic of the different constructors
     auto constructor_processing(std::vector<std::string> cron_parts) -> void {
         if(cron_parts.size() == 6) {
@@ -89,7 +88,7 @@ private:
         this->execution_times = get_execution_times_after(get_time_zone_or_local().now());
     }
 
-    /// The date and time fields, which <code>next_execution_after</code> walks through.
+    /// The date and time fields, which `next_execution_after` walks through.
     struct SearchPosition {
         int year = 0;
         int month = 1;
@@ -255,7 +254,7 @@ public:
         constructor_processing(StringUtils::split_by(trimmed_cron_string, ' '));
     }
 
-    /// Writes the cron expression, like <code>0 30 *\/2 15 *\/2 * 2023-2024</code>.
+    /// Writes the cron expression, like `0 30 */2 15 */2 * 2023-2024`.
     friend auto operator<<(std::ostream& os, Cron const& cron) -> std::ostream& {
         os << cron.to_string();
         return os;
@@ -270,13 +269,13 @@ public:
         return is;
     }
 
-    /// Two crons are equal if their <b>next</b> execution times are equal.
+    /// Two crons are equal if their **next** execution times are equal.
     friend auto operator==(Cron const& lhs, Cron const& rhs) -> bool {
         return lhs.next_time_point() == rhs.next_time_point();
     }
 
     /// Smaller means the next execution time is sooner.
-    /// <br/>
+    ///
     /// A cron without upcoming execution times is greater than every other cron.
     friend auto operator<(Cron const& lhs, Cron const& rhs) -> bool {
         const auto lhs_next = lhs.next_time_point();
@@ -304,7 +303,7 @@ public:
                 years.get_raw_value();
     }
 
-    /// <code>std::nullopt</code> if the time zone of the scheduler is used.
+    /// `std::nullopt` if the time zone of the scheduler is used.
     [[nodiscard]]
     auto get_time_zone() const -> std::optional<TimeZone> const& {
         return time_zone;
@@ -345,8 +344,8 @@ public:
         return this->years.get_values();
     }
 
-    /// Returns the first time point <b>after</b> the given one, which matches this cron expression,
-    /// or <code>std::nullopt</code> if there is none (the expression is out of date).
+    /// Returns the first time point **after** the given one, which matches this cron expression,
+    /// or `std::nullopt` if there is none (the expression is out of date).
     [[nodiscard]]
     auto next_execution_after(std::chrono::local_seconds const& time_point) const
             -> std::optional<std::chrono::local_seconds> {
@@ -421,22 +420,21 @@ public:
         }
     }
 
-    /// Returns the first time point <b>after</b> the given one, which matches this cron expression.
-    /// <br/>
+    /// Returns the first time point **after** the given one, which matches this cron expression.
+    ///
     /// Considers the clock changes of the time zone:
-    /// <ul>
-    ///     <li>If the hour field is <code>*</code>, the cron is executed continuously,
-    ///         also in the hour which the clock shows twice.</li>
-    ///     <li>Otherwise each time is executed exactly once.
-    ///         If the clock skips it, it is executed later: 02:30 at 03:30.</li>
-    /// </ul>
+    ///
+    /// - If the hour field is `*`, the cron is executed continuously,
+    ///   also in the hour which the clock shows twice.
+    /// - Otherwise each time is executed exactly once.
+    ///   If the clock skips it, it is executed later: 02:30 at 03:30.
     [[nodiscard]]
     auto next_execution_after(std::chrono::system_clock::time_point const& time_point) const
             -> std::optional<std::chrono::system_clock::time_point> override {
         return next_execution_in_time_zone(time_point, TimeZone());
     }
 
-    /// Like <code>next_execution_after</code>, but uses the given time zone if the cron has no own one.
+    /// Like `next_execution_after`, but uses the given time zone if the cron has no own one.
     [[nodiscard]]
     auto next_execution_in_time_zone(std::chrono::system_clock::time_point const& time_point, TimeZone const& default_time_zone) const
             -> std::optional<std::chrono::system_clock::time_point> override {
@@ -447,7 +445,7 @@ public:
                 : next_execution_of_certain_hours(seconds_point, zone);
     }
 
-    /// Returns up to <code>count</code> execution times <b>after</b> the given time point.
+    /// Returns up to `count` execution times **after** the given time point.
     [[nodiscard]]
     auto get_execution_times_after(std::chrono::local_seconds time_point,
                                    std::size_t const count = EXECUTION_TIME_BATCH_SIZE) const
@@ -491,7 +489,7 @@ public:
 
     /// Replaces the current batch by the next (up to 10) execution times,
     /// which follow the last execution time of the current batch.
-    /// <br/>
+    ///
     /// If the current batch is empty, the next execution times after now are loaded.
     auto resume_execution_times() -> Cron& {
         const auto start = execution_times.empty()
@@ -504,8 +502,8 @@ public:
 
 
 /// Creates a cron out of a string literal.
-/// <br/>
-/// Example: <code>auto cron = "0 30 12 * * MON-FRI *"_cron;</code>
+///
+/// Example: `auto cron = "0 30 12 * * MON-FRI *"_cron;`
 [[nodiscard]]
 inline auto operator""_cron(const char* str, std::size_t size) -> Cron {
     return Cron(std::string_view(str, size));

@@ -11,11 +11,11 @@
 #include <vector>
 
 
-/// <h3>YearPart</h3>
+/// ### YearPart
 /// The year field of a cron expression.
-/// <br/>
-/// A year is a number between <code>1970</code> and <code>2099</code>,
-/// <code>*</code> means every year of this range.
+///
+/// A year is a number between `1970` and `2099`,
+/// `*` means every year of this range.
 class YearPart {
 public:
     static constexpr int MIN_YEAR = 1'970;

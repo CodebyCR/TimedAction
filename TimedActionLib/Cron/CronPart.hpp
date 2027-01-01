@@ -16,30 +16,31 @@
 #include <vector>
 
 
-/// <h3>CronPart</h3>
+/// ### CronPart
 /// One field of a cron expression, like the minute or the hour field.
-/// <br/>
+///
 /// Supported syntax (see the wiki page 'Cron'):
-/// <ul>
-///     <li><code>*</code> all possible values</li>
-///     <li><code>5</code> a single value</li>
-///     <li><code>2-5</code> a range of values (both included)</li>
-///     <li><code>*\/2</code>, <code>2-30/2</code>, <code>2/10</code> a step of values</li>
-///     <li><code>2,5,7</code> or <code>1-5,7,9</code> a list of all the above</li>
-/// </ul>
+///
+/// - `*` all possible values
+/// - `5` a single value
+/// - `2-5` a range of values (both included)
+/// - `*/2`, `2-30/2`, `2/10` a step of values
+/// - `2,5,7` or `1-5,7,9` a list of all the above
+///
 /// The contained values are stored sorted and without duplicates.
-/// <br/>
-/// Invalid values throw a <code>std::invalid_argument</code> which names the field.
+///
+/// Invalid values throw a `std::invalid_argument` which names the field.
 class CronPart {
 public:
-    /// Translates a non-numeric token (like <code>MON</code>) into a number.
-    /// Returns <code>std::nullopt</code> if the token is unknown.
+    /// Translates a non-numeric token (like `MON`) into a number.
+    /// Returns `std::nullopt` if the token is unknown.
     using NameResolver = std::function<std::optional<int>(std::string_view token)>;
 
     CronPart() = default;
 
-    /// Creates the part by its field name: <br/>
-    /// <code>second</code>, <code>minute</code>, <code>hour</code>, <code>day</code> or <code>month</code>.
+    /// Creates the part by its field name:
+    ///
+    /// `second`, `minute`, `hour`, `day` or `month`.
     CronPart(std::string_view const name, std::string_view const raw_value) : CronPart(name, raw_value, get_limits(name).first, get_limits(name).second) {}
 
     /// Creates the part with explicit limits (both included).
@@ -77,7 +78,7 @@ public:
     }
 
     /// Returns the smallest contained value that is greater than or equal to the given value,
-    /// or <code>std::nullopt</code> if there is none.
+    /// or `std::nullopt` if there is none.
     [[nodiscard]]
     auto next(int const value) const -> std::optional<int> {
         if(const auto position = std::ranges::lower_bound(values, value); position != values.end()) {
@@ -87,8 +88,8 @@ public:
     }
 
     /// Replaces each value by the result of the given function and sorts again.
-    /// <br/>
-    /// Used by the weekday part to fold <code>7</code> into <code>0</code> (both mean Sunday).
+    ///
+    /// Used by the weekday part to fold `7` into `0` (both mean Sunday).
     auto transform_values(std::function<int(int)> const& transformation) -> void {
         std::ranges::transform(values, values.begin(), transformation);
         normalize();
@@ -126,7 +127,7 @@ private:
         return std::invalid_argument("Invalid " + name + " '" + raw_value + "': " + reason);
     }
 
-    /// Returns <code>std::nullopt</code> if the token isn't a number with up to 4 digits.
+    /// Returns `std::nullopt` if the token isn't a number with up to 4 digits.
     [[nodiscard]]
     static auto to_number(std::string_view const token) -> std::optional<int> {
         if(!StringUtils::is_number(token) || token.size() > 4) {
@@ -158,7 +159,7 @@ private:
         return *value;
     }
 
-    /// Parses the step of an expression like <code>*\/2</code>.
+    /// Parses the step of an expression like `*/2`.
     [[nodiscard]]
     auto to_step(std::string_view const token) const -> int {
         const auto step = to_number(token);
@@ -168,7 +169,7 @@ private:
         return *step;
     }
 
-    /// Processes a single list element: <code>*</code>, <code>5</code>, <code>2-5</code> with an optional step.
+    /// Processes a single list element: `*`, `5`, `2-5` with an optional step.
     auto process_element(std::string_view const element) -> void {
         const auto step_position = element.find('/');
         const auto range_part = element.substr(0, step_position);
@@ -204,7 +205,7 @@ private:
         }
     }
 
-    /// Weekday ranges like <code>FRI-SUN</code> end on Sunday (0),
+    /// Weekday ranges like `FRI-SUN` end on Sunday (0),
     /// so the end is interpreted as 7 if the field allows it.
     [[nodiscard]]
     auto wrap_range_end(int const first, int const last) const -> int {

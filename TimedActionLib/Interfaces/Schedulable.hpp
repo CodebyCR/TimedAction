@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-/// <h3>Schedulable</h3>
+/// ### Schedulable
 /// A job for the scheduler: a name, an execution timer and something to execute.
 class Schedulable {
 private:
@@ -41,8 +41,8 @@ public:
     /// It has to return immediately, otherwise all other jobs are delayed.
     virtual auto start() -> void = 0;
 
-    /// Like <code>start()</code>, but also reports when the execution really begins, because it can wait for a thread before.
-    /// <br/>
+    /// Like `start()`, but also reports when the execution really begins, because it can wait for a thread before.
+    ///
     /// The scheduler uses it to remember the last start of the job.
     /// Without an own implementation, the execution counts as begun immediately.
     /// @param on_begin Has to be called before the execution begins, and if it is skipped because the last one is still running.
@@ -52,22 +52,22 @@ public:
         start();
     }
 
-    /// Waits until the current execution is finished, call <code>cancel()</code> before to end it early.
+    /// Waits until the current execution is finished, call `cancel()` before to end it early.
     virtual auto stop() -> void = 0;
 
     /// Discards executions which are already started, but still waiting for a thread.
-    /// <br/>
+    ///
     /// Called when the job is dropped or the scheduler is stopped, it must not wait.
     virtual auto discard_waiting() -> void {}
 
     /// Discards the waiting executions and asks the running ones to end early, it must not wait.
-    /// <br/>
+    ///
     /// Only actions which check their cancel token end early. The next executions aren't affected.
     virtual auto cancel() -> void {}
 
     /// Called repeatedly when the job has no further execution times and isn't running,
-    /// until it returns <code>true</code>. Then the job is dropped.
-    /// <br/>
+    /// until it returns `true`. Then the job is dropped.
+    ///
     /// It has to return immediately and must not access the scheduler.
     virtual auto end() -> bool {
         return true;
@@ -84,7 +84,7 @@ public:
     virtual auto is_running() const -> bool = 0;
 
     /// The log of the execution which was finished last,
-    /// or <code>nullptr</code> if there is none.
+    /// or `nullptr` if there is none.
     [[nodiscard]]
     virtual auto get_last_log() const -> std::shared_ptr<JobLog const> {
         return nullptr;
@@ -95,8 +95,8 @@ public:
         return this->name;
     }
 
-    /// Returns the first execution time <b>after</b> the given one,
-    /// or <code>std::nullopt</code> if there is none.
+    /// Returns the first execution time **after** the given one,
+    /// or `std::nullopt` if there is none.
     /// @param time_zone Is used if the execution timer has no own time zone.
     [[nodiscard]]
     auto next_execution_after(std::chrono::system_clock::time_point const& time_point,

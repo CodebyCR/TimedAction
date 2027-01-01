@@ -23,11 +23,11 @@
 #include <utility>
 
 
-/// <h3>ExecutionHistory</h3>
+/// ### ExecutionHistory
 /// Remembers when each job was started last, also after a restart of the program.
-/// <br/>
+///
 /// Each line of its file contains the milliseconds since 1970 and the name of a job.
-/// <br/>
+///
 /// All methods are thread safe.
 class ExecutionHistory {
 public:
@@ -152,7 +152,7 @@ public:
         has_changed = true;
     }
 
-    /// Like <code>record</code>, but ignores unknown jobs: the last execution of a job can begin after it was dropped.
+    /// Like `record`, but ignores unknown jobs: the last execution of a job can begin after it was dropped.
     auto update(std::string_view const name, TimePoint const& time_point) -> void {
         const std::lock_guard<std::mutex> lock(mutex);
         if(const auto entry = executions.find(name); entry != executions.end()) {
@@ -169,7 +169,7 @@ public:
         }
     }
 
-    /// When the file has to be saved, <code>std::nullopt</code> without a change.
+    /// When the file has to be saved, `std::nullopt` without a change.
     [[nodiscard]]
     auto next_save() const -> std::optional<TimePoint> {
         const std::lock_guard<std::mutex> lock(mutex);

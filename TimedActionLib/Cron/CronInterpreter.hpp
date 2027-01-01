@@ -17,7 +17,7 @@
 
 namespace CronInterpreter {
 
-    /// @param index The value of <code>tm_mon</code>: 0 is January. Throws a <code>std::out_of_range</code> if it is invalid.
+    /// @param index The value of `tm_mon`: 0 is January. Throws a `std::out_of_range` if it is invalid.
     [[nodiscard]]
     static auto get_month_from_index(const int index) -> std::string_view {
         constexpr auto MONTHS = std::array<std::string_view, 12>{
@@ -57,8 +57,8 @@ namespace CronInterpreter {
     }
 
 
-    /// <h3>This function is for debugging purposes.</h3>
-    /// <br/>
+    /// ### This function is for debugging purposes.
+    ///
     /// It shows all the extracted values from the cron string,
     /// which are used to calculate the time points
     static auto each_print(Cron const& cron) -> void {

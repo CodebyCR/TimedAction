@@ -15,7 +15,7 @@
 #include <string_view>
 
 
-/// <h3>DateFormat</h3>
+/// ### DateFormat
 /// Formats the times in the output and in the job logs, as defined by the Scheduler.json.
 namespace DateFormat {
 
@@ -25,7 +25,7 @@ namespace DateFormat {
     /// Configuration attributes
     constexpr std::string_view DATE_FORMAT = "Date Format";
 
-    /// The specifiers of <code>std::put_time</code> which are supported on all platforms.
+    /// The specifiers of `std::put_time` which are supported on all platforms.
     /// Time zones are missing, because the times don't contain them.
     constexpr std::string_view SPECIFIERS = "aAbBcCdDeFgGhHIjmMprRSTuUVwWxXyY%";
 

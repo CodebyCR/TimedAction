@@ -28,9 +28,9 @@
 #include <vector>
 
 
-/// <h3>TimeTable</h3>
+/// ### TimeTable
 /// Contains the jobs with their next execution time and starts them when they are due.
-/// <br/>
+///
 /// All methods are thread safe. The listeners are called without a lock, so they can access the time table.
 class TimeTable : public Watchable {
 public:
@@ -41,7 +41,7 @@ public:
 
     /// If the time table is late (for example because the computer was sleeping),
     /// a job is executed once and older execution times than this are skipped.
-    /// <br/>
+    ///
     /// If the system clock is set back by more than this, the jobs follow the new time and can repeat executions.
     /// After smaller corrections they wait, so nothing is executed twice.
     static constexpr std::chrono::seconds CATCH_UP_LIMIT = std::chrono::seconds(10);
@@ -89,14 +89,14 @@ private:
     DenyList deny_list;
     TimeZone time_zone;
     bool is_deny_list_enabled;
-    /// <code>nullptr</code> if missed executions aren't caught up
+    /// `nullptr` if missed executions aren't caught up
     std::shared_ptr<ExecutionHistory> history;
 
     /// To notice that the system clock was set back
     std::optional<TimePoint> last_watch;
     LocalTimeZoneObserver local_time_zone{std::chrono::system_clock::now()};
 
-    /// The job which is started at the moment, <code>drop</code> has to wait for it
+    /// The job which is started at the moment, `drop` has to wait for it
     Schedulable const* starting_action = nullptr;
     std::thread::id starting_thread;
     std::condition_variable start_finished;
@@ -163,7 +163,7 @@ private:
     }
 
     /// Searches the next execution times again, because the clock or the time zone has changed. The mutex has to be locked.
-    /// <br/>
+    ///
     /// Jobs which don't depend on the wall clock time keep their rhythm, like intervals.
     /// @param set_back How far the clock was set back
     auto update_next_executions(TimePoint const& now, TimePoint::duration const& set_back = TimePoint::duration(0)) -> void {
@@ -421,8 +421,8 @@ public:
     auto operator=(TimeTable const&) -> TimeTable& = delete;
     ~TimeTable() override = default;
 
-    /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
-    /// <br/>
+    /// Adds the job, returns `false` if it has no upcoming execution time or is already contained.
+    ///
     /// A job is also added if all its execution times are denied, because the deny list can change.
     auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         if(!action) {
@@ -459,10 +459,10 @@ public:
         return true;
     }
 
-    /// Removes the job, returns <code>false</code> if it isn't contained.
-    /// <br/>
+    /// Removes the job, returns `false` if it isn't contained.
+    ///
     /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
-    /// Call <code>stop()</code> of the job to wait for it.
+    /// Call `stop()` of the job to wait for it.
     auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
         auto listener = Listener();
         {
@@ -485,8 +485,8 @@ public:
     }
 
     /// Keeps the job, but doesn't start it until it is resumed.
-    /// Returns <code>false</code> if it isn't contained or already paused.
-    /// <br/>
+    /// Returns `false` if it isn't contained or already paused.
+    ///
     /// A running execution isn't interrupted, waiting ones are discarded.
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         {
@@ -508,8 +508,8 @@ public:
     }
 
     /// Continues with the next execution time from now on, missed ones aren't caught up.
-    /// Returns <code>false</code> if the job isn't contained or not paused.
-    /// <br/>
+    /// Returns `false` if the job isn't contained or not paused.
+    ///
     /// If there are no further execution times, the job is dropped.
     auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
         const std::lock_guard<std::mutex> lock(mutex);
@@ -535,7 +535,7 @@ public:
         return id;
     }
 
-    /// Removes the deny rule, returns <code>false</code> if it isn't contained.
+    /// Removes the deny rule, returns `false` if it isn't contained.
     auto allow(std::size_t const id) -> bool {
         const std::lock_guard<std::mutex> lock(mutex);
         if(!deny_list.remove(id)) {

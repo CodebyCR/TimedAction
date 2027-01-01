@@ -21,11 +21,9 @@ namespace ENV {
         return env_value ? env_value : "";
     }
 
-    /**
-     * This class is a singleton.
-     * It contains all the information about the environment.
-     * It is used to configure the scheduler and the notification system.
-     */
+    /// This class is a singleton.
+    /// It contains all the information about the environment.
+    /// It is used to configure the scheduler and the notification system.
     class Environment {
     public:
         explicit Environment(std::string_view input) : json(input) {}

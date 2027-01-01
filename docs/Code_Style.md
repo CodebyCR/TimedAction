@@ -51,3 +51,4 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 - They explain why, not what.
 - In English.
+- Documentation comments start with `///` and use Markdown instead of HTML: backticks for code, `**bold**`, `- ` for lists and an empty `///` line between paragraphs.

@@ -48,9 +48,9 @@ namespace Log {
     }
 }    // namespace Log
 
-/// <h3>JobLog</h3>
+/// ### JobLog
 /// The log of a single execution of a job.
-/// <br/>
+///
 /// It isn't synchronized: if an action uses multiple threads, only one of them can write at the same time.
 /// The reference which is passed to the action is only valid until the action is finished.
 class JobLog : public Message {
@@ -102,7 +102,7 @@ public:
         return std::ranges::any_of(log, [](Log::Entry const& entry) { return entry.level == Log::Level::FAILURE; });
     }
 
-    /// One line per entry: <code>[2026-12-27 18:30:00::INFO] 'name' -> message</code>
+    /// One line per entry: `[2026-12-27 18:30:00::INFO] 'name' -> message`
     [[nodiscard]]
     auto to_string() const -> std::string {
         std::string result;
@@ -129,7 +129,7 @@ public:
     }
 };
 
-/// Example: <code>std::format("{}", log)</code>, with the same options as a string
+/// Example: `std::format("{}", log)`, with the same options as a string
 template<>
 struct std::formatter<JobLog> : std::formatter<std::string_view> {
     auto format(JobLog const& log, std::format_context& context) const -> std::format_context::iterator {

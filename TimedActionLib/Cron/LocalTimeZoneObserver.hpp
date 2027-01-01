@@ -13,11 +13,11 @@
 #include <utility>
 
 
-/// <h3>LocalTimeZoneObserver</h3>
+/// ### LocalTimeZoneObserver
 /// Notices when the system gets another time zone while the program is running.
-/// <br/>
+///
 /// It compares the UTC offsets of a whole year, so the start and the end of the daylight saving time aren't a change.
-/// <br/>
+///
 /// On Windows a program only reads the time zone at its start, so there is never a change.
 class LocalTimeZoneObserver {
 public:

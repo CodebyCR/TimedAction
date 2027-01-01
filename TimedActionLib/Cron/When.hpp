@@ -26,7 +26,7 @@
 /// The units of the fields: their limits and the types which can describe their values.
 namespace WhenUnit {
 
-    /// <code>true</code> and <code>'a'</code> aren't numbers, and <code>2.5</code> must not be cut off.
+    /// `true` and `'a'` aren't numbers, and `2.5` must not be cut off.
     template<typename T>
     concept Number = std::integral<T> && !std::same_as<T, bool> && !std::same_as<T, char>;
 
@@ -43,7 +43,7 @@ namespace WhenUnit {
         static constexpr int MAX = 59;
         /// Can a range start again at the minimum, like 22 to 2 o'clock?
         static constexpr bool IS_CIRCLE = true;
-        /// Does <code>every</code> make sense?
+        /// Does `every` make sense?
         static constexpr bool HAS_STEPS = true;
     };
 
@@ -116,7 +116,7 @@ namespace WhenUnit {
 }    // namespace WhenUnit
 
 
-/// Created by <code>When::from(...).to(...)</code>, both ends are included.
+/// Created by `When::from(...).to(...)`, both ends are included.
 template<typename T>
 struct WhenRange {
     T first;
@@ -148,23 +148,23 @@ struct WhenRangeStart {
     }
 };
 
-/// Created by <code>When::every(...)</code>
+/// Created by `When::every(...)`
 struct WhenStep {
     int distance;
 };
 
-/// Created by <code>When::runtime(...)</code>
+/// Created by `When::runtime(...)`
 template<typename T>
 struct WhenRuntime {
     std::vector<T> values;
 };
 
 
-/// <h3>WhenField</h3>
-/// The values of one field of <code>When</code>.
-/// <br/>
-/// Constant values are checked by the compiler, <code>When::runtime</code> takes all others and
-/// throws a <code>std::invalid_argument</code> if they are invalid.
+/// ### WhenField
+/// The values of one field of `When`.
+///
+/// Constant values are checked by the compiler, `When::runtime` takes all others and
+/// throws a `std::invalid_argument` if they are invalid.
 template<typename Unit>
 class WhenField {
 private:
@@ -226,13 +226,13 @@ public:
     /// The field isn't given.
     constexpr WhenField() = default;
 
-    /// Not explicit, so a value can be assigned directly: <code>.hour = 8</code>, <code>.weekday = When::from(Monday).to(Friday)</code>
+    /// Not explicit, so a value can be assigned directly: `.hour = 8`, `.weekday = When::from(Monday).to(Friday)`
     template<WhenItem<Unit> T>
     consteval WhenField(T const& value) {
         add(Item(value));
     }
 
-    /// Example: <code>.minute = {0, 15, 30}</code>
+    /// Example: `.minute = {0, 15, 30}`
     consteval WhenField(std::initializer_list<Item> const items) {
         for(auto const& item: items) {
             add(item);
@@ -265,7 +265,7 @@ public:
         return values.any();
     }
 
-    /// As field of a cron expression, like <code>1-5</code> or <code>0,15,30</code>.
+    /// As field of a cron expression, like `1-5` or `0,15,30`.
     [[nodiscard]]
     auto to_string() const -> std::string {
         if(values.all()) {
@@ -291,21 +291,21 @@ public:
 };
 
 
-/// <h3>When</h3>
+/// ### When
 /// Describes the execution times of a job by named fields, the values are checked by the compiler.
-/// <br/>
+///
 /// Only the needed fields are given, in this order. The others follow from the smallest given one:
 /// all smaller fields are at their minimum, all bigger ones have any value. All given fields have to match.
-/// <ul>
-///     <li><code>When{.hour = 8, .minute = 30}</code>: every day at 08:30:00</li>
-///     <li><code>When{.weekday = Monday}</code>: every Monday at 00:00:00</li>
-///     <li><code>When{.weekday = When::from(Monday).to(Friday), .hour = {8, 12}}</code>: from Monday to Friday at 08:00 and 12:00</li>
-///     <li><code>When{.minute = When::every(15)}</code>: every quarter of an hour</li>
-///     <li><code>When{.month = December, .day = 24, .hour = 18}</code>: every year at Christmas Eve</li>
-/// </ul>
-/// The names of the weekdays and months are those of <code>std::chrono</code>.
-/// <br/>
-/// It can be used directly as execution timer: <code>.execution_timer = When{.hour = 8}</code>
+///
+/// - `When{.hour = 8, .minute = 30}`: every day at 08:30:00
+/// - `When{.weekday = Monday}`: every Monday at 00:00:00
+/// - `When{.weekday = When::from(Monday).to(Friday), .hour = {8, 12}}`: from Monday to Friday at 08:00 and 12:00
+/// - `When{.minute = When::every(15)}`: every quarter of an hour
+/// - `When{.month = December, .day = 24, .hour = 18}`: every year at Christmas Eve
+///
+/// The names of the weekdays and months are those of `std::chrono`.
+///
+/// It can be used directly as execution timer: `.execution_timer = When{.hour = 8}`
 struct When {
     WhenField<WhenUnit::Year> year = {};
     WhenField<WhenUnit::Month> month = {};
@@ -318,26 +318,26 @@ struct When {
     /// Without it, the time zone of the scheduler is used.
     std::optional<TimeZone> time_zone = std::nullopt;
 
-    /// Example: <code>.weekday = When::from(Monday).to(Friday)</code>
-    /// <br/>
-    /// Both ends are included: with <code>.minute = {0, 30}</code>, <code>.hour = When::from(8).to(17)</code> ends at 17:30.
-    /// A range can pass the end: <code>When::from(22).to(2)</code> are the hours 22, 23, 0, 1 and 2.
+    /// Example: `.weekday = When::from(Monday).to(Friday)`
+    ///
+    /// Both ends are included: with `.minute = {0, 30}`, `.hour = When::from(8).to(17)` ends at 17:30.
+    /// A range can pass the end: `When::from(22).to(2)` are the hours 22, 23, 0, 1 and 2.
     template<typename T>
     [[nodiscard]]
     static constexpr auto from(T const& first) -> WhenRangeStart<T> {
         return {.first = first};
     }
 
-    /// Example: <code>.minute = When::every(15)</code> means 0, 15, 30 and 45.
-    /// <br/>
-    /// The distance is always the same, so <code>every(7)</code> minutes isn't possible. Use an <code>IntervalExecution</code> for it.
+    /// Example: `.minute = When::every(15)` means 0, 15, 30 and 45.
+    ///
+    /// The distance is always the same, so `every(7)` minutes isn't possible. Use an `IntervalExecution` for it.
     [[nodiscard]]
     static constexpr auto every(int const distance) -> WhenStep {
         return {.distance = distance};
     }
 
     /// For a value which isn't known to the compiler, for example from a configuration:
-    /// <code>.hour = When::runtime(hour)</code>
+    /// `.hour = When::runtime(hour)`
     template<typename T>
     [[nodiscard]]
     static auto runtime(T const& value) -> WhenRuntime<T> {

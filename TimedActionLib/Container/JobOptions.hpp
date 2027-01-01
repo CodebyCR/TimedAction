@@ -10,7 +10,7 @@
 #include <optional>
 
 
-/// The optional settings of a job, see <code>ActionCapsule</code>.
+/// The optional settings of a job, see `ActionCapsule`.
 struct JobOptions {
     /// Only used until the first execution is finished, then the job knows its duration
     std::optional<std::chrono::nanoseconds> expected_duration = std::nullopt;
@@ -29,14 +29,14 @@ struct JobOptions {
     /// and the execution counts as failed. An action which doesn't check its token can't be interrupted.
     std::optional<std::chrono::nanoseconds> timeout = std::nullopt;
 
-    /// How often a failed execution is tried again, <code>on_failure</code> is only called after the last attempt.
+    /// How often a failed execution is tried again, `on_failure` is only called after the last attempt.
     /// The retries end when the next execution begins, or when the job is cancelled, paused or dropped.
     int retries = 0;
     /// The time between a failed attempt and the next one
     std::chrono::nanoseconds retry_delay = std::chrono::seconds(10);
 
     /// Called if an execution is skipped, because the last one is still running or waiting for a thread.
-    /// <br/>
+    ///
     /// Runs in the thread which starts the job, usually the one of the scheduler, so it has to return quickly.
     std::function<void()> on_skipped = nullptr;
 };

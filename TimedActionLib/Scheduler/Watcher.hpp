@@ -21,12 +21,12 @@
 #include <utility>
 #include <vector>
 
-/// <h3>Watcher</h3>
+/// ### Watcher
 /// Owns the thread which watches the watchables.
-/// <br/>
+///
 /// The thread sleeps until the next watchable wants to be woken up, but at most for the watch interval,
 /// so it also notices changes of the system clock.
-/// <br/>
+///
 /// All methods are thread safe and can also be called from a watchable.
 class Watcher {
 public:
@@ -57,7 +57,7 @@ private:
     std::thread::id watcher_id;
     bool running = false;
     bool has_changed = false;
-    /// Are the watchables called at the moment? <code>drop</code> has to wait for it
+    /// Are the watchables called at the moment? `drop` has to wait for it
     bool is_watching = false;
     /// Count of the threads which start or stop the watcher from outside. A watchable can't restart it meanwhile,
     /// otherwise they would wait forever for the end of the thread
@@ -160,8 +160,8 @@ public:
         wake_up.notify_all();
     }
 
-    /// Removes the watchable, returns <code>false</code> if it isn't contained.
-    /// <br/>
+    /// Removes the watchable, returns `false` if it isn't contained.
+    ///
     /// It isn't watched anymore afterwards and its waiting executions are discarded.
     auto drop(std::shared_ptr<Watchable> const& watchable) -> bool {
         {
@@ -198,9 +198,9 @@ public:
         wake_up.notify_all();
     }
 
-    /// Starts the thread, returns <code>false</code> if it is already running.
-    /// <br/>
-    /// Also returns <code>false</code> if a watchable calls it while another thread starts or stops the watcher,
+    /// Starts the thread, returns `false` if it is already running.
+    ///
+    /// Also returns `false` if a watchable calls it while another thread starts or stops the watcher,
     /// then the other thread decides.
     auto start() -> bool {
         {
@@ -235,7 +235,7 @@ public:
         return true;
     }
 
-    /// Stops the thread and waits until it is finished, returns <code>false</code> if it isn't running.
+    /// Stops the thread and waits until it is finished, returns `false` if it isn't running.
     auto stop() -> bool {
         bool was_running = false;
         {
