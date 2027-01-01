@@ -53,6 +53,7 @@
 - An own output can use `DateFormat::to_string`, also for the first messages of the program.
 - New public constructor of the `Scheduler` with `SchedulerOptions`: settings in code, and several schedulers with their own threads in one program. `Scheduler::get_instance()` works as before.
 - `ActionCapsule` is named `Job`, and `DenyCapsule` is named `DenyText`. The old names still work with a warning of the compiler, they are removed before 1.0.
+- New recipes for Conan (`conanfile.py`) and vcpkg (`packaging/vcpkg`).
 
 ### Version 0.5.0 (2026-12-31)
 

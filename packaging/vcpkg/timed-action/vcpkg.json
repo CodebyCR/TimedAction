@@ -1,0 +1,17 @@
+{
+  "name": "timed-action",
+  "version-date": "2027-01-01",
+  "description": "A header-only C++23 job scheduler with cron, time zones and no dependencies.",
+  "homepage": "https://github.com/CodebyCR/TimedAction",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
