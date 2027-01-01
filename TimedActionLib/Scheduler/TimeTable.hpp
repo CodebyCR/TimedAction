@@ -36,6 +36,8 @@ class TimeTable : public Watchable {
 public:
     using TimePoint = std::chrono::system_clock::time_point;
     using Listener = std::function<void(std::shared_ptr<Schedulable> const&)>;
+    /// Gets the job and its planned execution time, returns whether it may be started.
+    using StartCondition = std::function<bool(Schedulable const&, TimePoint const&)>;
 
     /// If the time table is late (for example because the computer was sleeping),
     /// a job is executed once and older execution times than this are skipped.
@@ -59,12 +61,14 @@ private:
         bool is_recorded = false;
         /// The last start before the program was restarted, until it is checked whether executions were missed since then
         std::optional<TimePoint> missed_since = std::nullopt;
-        /// Has to be executed once as soon as it isn't denied
-        bool is_missed = false;
+        /// The missed execution, it is caught up once as soon as it isn't denied
+        std::optional<TimePoint> missed_execution = std::nullopt;
     };
 
     struct DueAction {
         std::shared_ptr<Schedulable> action;
+        /// When it should be executed, the real start is a bit later
+        TimePoint planned_time;
         bool is_recorded = false;
         /// Was the execution missed while the program wasn't running?
         bool is_caught_up = false;
@@ -97,6 +101,7 @@ private:
     std::thread::id starting_thread;
     std::condition_variable start_finished;
 
+    StartCondition start_condition;
     Listener subscribe_listener;
     Listener drop_listener;
 
@@ -232,8 +237,8 @@ private:
             return;
         }
         const auto allowed = skip_denied(*entry.action, *missed).time_point;
-        entry.is_missed = allowed && *allowed <= now;
-        if(entry.is_missed) {
+        if(allowed && *allowed <= now) {
+            entry.missed_execution = allowed;
             Console::print_line("[ TimeTable | MISSED ] -> '" + entry.action->getName() + "' at " +
                                 DateFormat::to_string(*allowed) + ", it is caught up.");
         }
@@ -273,11 +278,14 @@ private:
             check_missed_execution(entry, now);
 
             const bool is_due = entry.next_execution && *entry.next_execution <= now;
-            if(!is_due && (!entry.is_missed || is_denied_at(*entry.action, now))) {
+            if(!is_due && (!entry.missed_execution || is_denied_at(*entry.action, now))) {
                 continue;
             }
-            result.push_back({.action = entry.action, .is_recorded = entry.is_recorded, .is_caught_up = entry.is_missed});
-            entry.is_missed = false;
+            result.push_back({.action = entry.action,
+                              .planned_time = is_due ? *entry.next_execution : entry.missed_execution.value_or(now),
+                              .is_recorded = entry.is_recorded,
+                              .is_caught_up = entry.missed_execution.has_value()});
+            entry.missed_execution = std::nullopt;
             if(is_due) {
                 set_next_execution(entry, std::max(*entry.next_execution, now - CATCH_UP_LIMIT));
             }
@@ -314,6 +322,7 @@ private:
     /// Starts the action, if it wasn't dropped or paused in the meantime.
     auto start_action(DueAction const& due_action) -> void {
         auto const& action = due_action.action;
+        auto may_start = StartCondition();
         {
             const std::lock_guard<std::mutex> lock(mutex);
             const auto entry = find_entry(action);
@@ -322,13 +331,21 @@ private:
             }
             starting_action = action.get();
             starting_thread = std::this_thread::get_id();
+            may_start = start_condition;
         }
 
         /// One faulty job must not affect the others
         try {
             Console::print_line("[ TimeTable | FOUND ] -> '" + action->getName() + "' for execution at " +
                                 DateFormat::to_string(std::chrono::system_clock::now()));
-            if(due_action.is_recorded) {
+            if(may_start && !may_start(*action, due_action.planned_time)) {
+                Console::print_line("[ TimeTable | SKIPPED ] -> '" + action->getName() + "', the start condition has refused it.");
+                if(due_action.is_recorded) {
+                    /// Executed by somebody else, so it wasn't missed
+                    history->update(action->getName(), std::chrono::system_clock::now());
+                }
+            }
+            else if(due_action.is_recorded) {
                 start_recorded(*action, due_action.is_caught_up);
             }
             else {
@@ -380,7 +397,7 @@ private:
             listener = drop_listener;
             std::erase_if(entries, [this, &finished](Entry const& entry) {
                 const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied &&
-                        !entry.is_missed && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
+                        !entry.missed_execution && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
                 if(is_finished) {
                     forget(entry);
                     finished.push_back(entry.action);
@@ -482,7 +499,7 @@ public:
             entry->next_execution = std::nullopt;
             entry->is_denied = false;
             entry->missed_since = std::nullopt;
-            entry->is_missed = false;
+            entry->missed_execution = std::nullopt;
             /// The entry is possibly invalid afterwards
             wait_for_start(lock, action);
         }
@@ -594,6 +611,12 @@ public:
 
     /// Listener
 
+    /// Is asked before each start of a job, an empty one allows all starts.
+    auto set_start_condition(StartCondition condition) -> void {
+        const std::lock_guard<std::mutex> lock(mutex);
+        this->start_condition = std::move(condition);
+    }
+
     /// Called when a job was dropped or its last execution is finished.
     auto on_listen(Listener listen) -> void {
         const std::lock_guard<std::mutex> lock(mutex);
@@ -643,7 +666,7 @@ public:
             if(entry.missed_since) {
                 set_earlier(now);
             }
-            if(entry.is_missed) {
+            if(entry.missed_execution) {
                 set_earlier(is_denied_at(*entry.action, now) ? deny_list.find_end(now) : now);
             }
         }

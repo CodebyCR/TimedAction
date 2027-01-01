@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -24,6 +25,7 @@
 #include "../../TimedActionLib/Scheduler/ThreadPool.hpp"
 #include "../../TimedActionLib/Scheduler/TimeTable.hpp"
 #include "../../TimedActionLib/TimedAction_Types/ScheduledAction.hpp"
+#include "../../TimedActionLib/Utilities/FileLock.hpp"
 #include <gtest/gtest.h>
 
 using std::chrono::hours;
@@ -363,4 +365,76 @@ TEST_F(CatchUpTest, BROKEN_FILE) {
     auto unwritable = ExecutionHistory(folder / "missing" / "Scheduler.state");
     unwritable.record("job", system_clock::now());
     EXPECT_NO_THROW(unwritable.save());
+}
+
+TEST_F(CatchUpTest, FILE_LOCK) {
+    auto first = std::make_unique<FileLock>(path);
+    auto second = FileLock(path);
+    EXPECT_EQ(first->try_lock(), FileLock::Result::LOCKED);
+    EXPECT_EQ(first->try_lock(), FileLock::Result::LOCKED);
+    EXPECT_EQ(second.try_lock(), FileLock::Result::IN_USE);
+    first.reset();
+    EXPECT_EQ(second.try_lock(), FileLock::Result::LOCKED) << "Released, although the file still exists.";
+    EXPECT_EQ(FileLock(folder / "missing" / "file").try_lock(), FileLock::Result::UNAVAILABLE);
+}
+
+TEST_F(CatchUpTest, SECOND_INSTANCE_IS_REPORTED_ONCE) {
+    const auto has_warning = [](std::string const& output) { return output.contains("already used by another instance"); };
+    testing::internal::CaptureStdout();
+    const auto first = std::make_unique<ExecutionHistory>(path);
+    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStdout()));
+
+    testing::internal::CaptureStdout();
+    auto second = ExecutionHistory(path);
+    EXPECT_TRUE(has_warning(testing::internal::GetCapturedStdout()));
+
+    testing::internal::CaptureStdout();
+    second.record("job", system_clock::now());
+    second.save();
+    EXPECT_FALSE(has_warning(testing::internal::GetCapturedStdout()));
+}
+
+TEST_F(CatchUpTest, START_CONDITION) {
+    const auto job = create_job();
+    const auto time_table = create_time_table();
+    ASSERT_TRUE(time_table->add(job));
+    bool may_start = false;
+    auto asked_for = std::vector<system_clock::time_point>();
+    time_table->set_start_condition([&](Schedulable const& asked_job, system_clock::time_point const& planned_time) {
+        EXPECT_EQ(asked_job.getName(), "daily backup");
+        asked_for.push_back(planned_time);
+        return may_start;
+    });
+
+    const auto planned = time_table->next_execution_of(job).value();
+    watch(*time_table, *job, planned + std::chrono::milliseconds(5));
+    EXPECT_EQ(executions, 0);
+    EXPECT_EQ(asked_for, std::vector({planned})) << "The planned time, not the real one.";
+
+    may_start = true;
+    watch(*time_table, *job, time_table->next_execution_of(job).value());
+    EXPECT_EQ(executions, 1);
+
+    time_table->set_start_condition([](Schedulable const&, system_clock::time_point const&) -> bool { throw std::runtime_error("no database"); });
+    watch(*time_table, *job, time_table->next_execution_of(job).value());
+    EXPECT_EQ(executions, 1);
+
+    time_table->set_start_condition(nullptr);
+    watch(*time_table, *job, time_table->next_execution_of(job).value());
+    EXPECT_EQ(executions, 2);
+}
+
+TEST_F(CatchUpTest, REFUSED_EXECUTION_IS_NOT_MISSED) {
+    set_last_start("daily backup", hours(24));
+    const auto job = create_job();
+    const auto time_table = create_time_table();
+    time_table->set_start_condition([](Schedulable const&, system_clock::time_point const& planned_time) {
+        EXPECT_LT(planned_time, system_clock::now() - hours(21)) << "The time of the missed execution.";
+        return false;
+    });
+    ASSERT_TRUE(time_table->add(job));
+    watch(*time_table, *job);
+    time_table->discard_waiting();
+    EXPECT_EQ(executions, 0);
+    EXPECT_GT(get_last_start("daily backup").value(), system_clock::now() - hours(1));
 }
