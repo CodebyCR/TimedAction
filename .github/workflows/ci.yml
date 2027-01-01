@@ -196,6 +196,7 @@ jobs:
           path-prefix-map: D:\a\TimedAction\TimedAction=.
           arguments: --markdown=coverage/report.md
           badge: true
+          badge-style: flat
 
       # The token of a pull request from a fork can't write comments
       - name: Comment
