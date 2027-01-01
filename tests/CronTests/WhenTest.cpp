@@ -119,6 +119,34 @@ TEST(WhenTest, VALUES_AT_RUNTIME) {
     EXPECT_EQ(get_error([] { (void)When{.hour = When::runtime(std::vector<int>())}; }), "Invalid hour: there is no value.");
 }
 
+TEST(WhenTest, TYPES_OF_STD_CHRONO_AT_RUNTIME) {
+    const int number = std::stoi("3");
+    const auto day = std::chrono::day(static_cast<unsigned>(number));
+    const auto month = std::chrono::month(static_cast<unsigned>(number));
+    const auto year = std::chrono::year(2'027 + number);
+    EXPECT_EQ(to_text({.year = When::runtime(year), .month = When::runtime(month), .day = When::runtime(day)}), "0 0 0 3 3 * 2030");
+    EXPECT_EQ(to_text({.month = When::runtime(When::from(month).to(August))}), "0 0 0 1 3-8 * *");
+
+    EXPECT_EQ(get_error([] { (void)When{.day = When::runtime(std::chrono::day(32))}; }), "Invalid day: 32 is out of range (1-31).");
+    EXPECT_EQ(get_error([] { (void)When{.month = When::runtime(std::chrono::month(13))}; }), "Invalid month: 13 is out of range (1-12).");
+    EXPECT_EQ(get_error([] { (void)When{.year = When::runtime(std::chrono::year(1'969))}; }), "Invalid year: 1969 is out of range (1970-2099).");
+}
+
+TEST(WhenTest, STEPS_AT_RUNTIME) {
+    const int minutes = std::stoi("20");
+    EXPECT_EQ(to_text({.minute = When::runtime(When::every(minutes))}), "0 0,20,40 * * * * *");
+    EXPECT_EQ(to_text({.month = When::runtime(When::every(6))}), "0 0 0 1 1,7 * *");
+
+    for(const int distance: {7, 0, -15, 120}) {
+        EXPECT_EQ(get_error([distance] { (void)When{.minute = When::runtime(When::every(distance))}; }),
+                  "Invalid minute: every " + std::to_string(distance) +
+                          " isn't possible, because 60 can't be divided by it. Use an IntervalExecution for a constant distance.");
+    }
+    EXPECT_EQ(get_error([] { (void)When{.minute = When::runtime(std::vector<WhenStep>())}; }), "Invalid minute: there is no value.");
+    static_assert(!std::is_convertible_v<WhenRuntime<WhenStep>, WhenField<WhenUnit::Day>>, "The months have different lengths.");
+    static_assert(!std::is_convertible_v<WhenRuntime<WhenStep>, WhenField<WhenUnit::Weekday>>);
+}
+
 TEST(WhenTest, WITHOUT_ANY_FIELD) {
     EXPECT_EQ(get_error([] { (void)When{}.to_cron(); }), "When needs at least one field.");
     EXPECT_EQ(get_error([] { (void)When{.time_zone = TimeZone("UTC")}.to_cron(); }), "When needs at least one field.");
