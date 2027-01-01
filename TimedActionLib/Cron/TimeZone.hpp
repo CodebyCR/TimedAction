@@ -29,7 +29,6 @@
 
 namespace TimedAction {
 
-/// ### TimeZone
 /// Conversions between the wall clock time of a time zone and the system time.
 ///
 /// The default one is the local time zone.

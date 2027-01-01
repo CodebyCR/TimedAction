@@ -10,7 +10,6 @@
 
 namespace TimedAction {
 
-/// ### IntervalExecution
 /// Executes a job again and again with the same distance, the first time after one interval.
 ///
 /// Example: `IntervalExecution(std::chrono::milliseconds(500))`

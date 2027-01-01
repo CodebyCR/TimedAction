@@ -58,7 +58,7 @@ namespace CronInterpreter {
     }
 
 
-    /// ### This function is for debugging purposes.
+    /// This function is for debugging purposes.
     ///
     /// It shows all the extracted values from the cron string,
     /// which are used to calculate the time points

@@ -29,7 +29,6 @@
 
 namespace TimedAction {
 
-/// ### TimeTable
 /// Contains the jobs with their next execution time and starts them when they are due.
 ///
 /// All methods are thread safe. The listeners are called without a lock, so they can access the time table.

@@ -19,7 +19,6 @@
 
 namespace TimedAction {
 
-/// ### DelayedTasks
 /// Executes short tasks after a delay, for example to cancel an execution after its timeout.
 ///
 /// All tasks share one thread, so they have to return immediately. It is created with the first task.

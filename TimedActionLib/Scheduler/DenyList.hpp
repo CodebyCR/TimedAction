@@ -39,7 +39,6 @@ struct DenyText {
 /// Deprecated name, it is removed before version 1.0
 using DenyCapsule [[deprecated("Use DenyText.")]] = DenyText;
 
-/// ### DenyRule
 /// A period in which no job is started, for example the weekend. A time is denied if **all** fields match.
 ///
 /// Invalid fields and a rule without any restriction throw a `std::invalid_argument`.
@@ -143,7 +142,6 @@ public:
     /// NOLINTEND(readability-identifier-naming)
 };
 
-/// ### DenyList
 /// Contains the rules when no job is started.
 ///
 /// It isn't synchronized, the time table protects it.

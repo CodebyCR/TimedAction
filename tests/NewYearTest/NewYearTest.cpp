@@ -265,7 +265,7 @@ auto main(int argc, char** argv) -> int {
             return 0;
         }
         if(arguments.size() != 3) {
-            std::cerr << "Start it with new_year_test.py, see the ReadMe.md next to it." << std::endl;
+            std::cerr << "Start it with new_year_test.py, see the README.md next to it." << std::endl;
             return 2;
         }
         NewYearTest(arguments[0],

@@ -12,7 +12,6 @@
 
 namespace TimedAction {
 
-/// ### DenyWhen
 /// Describes a denied period by named fields like `When`, the values are checked by the compiler.
 ///
 /// A time is denied if **all** given fields match. Fields which aren't given have any value, also the smaller ones:

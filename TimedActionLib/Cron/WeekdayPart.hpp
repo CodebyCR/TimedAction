@@ -17,7 +17,6 @@
 
 namespace TimedAction {
 
-/// ### WeekdayPart
 /// The day of the week field of a cron expression.
 ///
 /// - `0` (Sunday) to `6` (Saturday), `7` is also Sunday.

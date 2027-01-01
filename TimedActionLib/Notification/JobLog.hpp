@@ -44,7 +44,6 @@ namespace Log {
     }
 }    // namespace Log
 
-/// ### JobLog
 /// The log of a single execution of a job.
 ///
 /// It isn't synchronized: if an action uses multiple threads, only one of them can write at the same time.

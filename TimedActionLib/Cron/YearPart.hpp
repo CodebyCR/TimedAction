@@ -12,7 +12,6 @@
 
 namespace TimedAction {
 
-/// ### YearPart
 /// The year field of a cron expression.
 ///
 /// A year is a number between `1970` and `2099`,

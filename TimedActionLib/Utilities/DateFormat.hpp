@@ -16,7 +16,6 @@
 
 namespace TimedAction {
 
-/// ### DateFormat
 /// Formats the times in the output and in the job logs, as defined by the Scheduler.json.
 namespace DateFormat {
 

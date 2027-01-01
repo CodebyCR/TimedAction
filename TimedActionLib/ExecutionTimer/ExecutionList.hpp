@@ -14,7 +14,6 @@
 
 namespace TimedAction {
 
-/// ### ExecutionList
 /// A fixed list of execution times (wall clock times), the order doesn't matter.
 class ExecutionList : public std::vector<std::tm>, public Timeable {
 public:

@@ -13,7 +13,6 @@
 
 namespace TimedAction {
 
-/// ### LocalTime
 /// Conversions between the wall clock time of the local time zone,
 /// `std::chrono::local_seconds` and `std::tm`.
 ///
