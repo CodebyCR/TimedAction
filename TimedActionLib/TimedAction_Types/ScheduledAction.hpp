@@ -457,13 +457,13 @@ public:
 
     auto start_and_report(std::function<void()> const& on_begin) -> void override {
         if(!state->action) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> '" + getName() + "' has no action.");
+            Console::print_line("[ ScheduledAction | ERROR ] -> '" + get_name() + "' has no action.");
             return;
         }
 
         const auto reservation = reserve_execution();
         if(!reservation.generation) {
-            Console::print_line("[ ScheduledAction | WARNING ] -> '" + getName() +
+            Console::print_line("[ ScheduledAction | WARNING ] -> '" + get_name() +
                                 "' is still running or waiting for a thread, this execution is skipped.");
             /// Otherwise the waiting execution reports its begin
             if(!reservation.is_other_waiting) {

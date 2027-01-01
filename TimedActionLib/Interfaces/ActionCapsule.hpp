@@ -57,7 +57,7 @@ struct ActionCapsule {
 /// Example:
 /// auto action = ActionCapsule{
 ///     .name = "action",
-///     .execution_timer = CronExpression::everyMinute(),
+///     .execution_timer = CronExpression::every_minute(),
 ///     .action = [](JobLog& log) -> void {
 ///   log.INFO("action");
 ///     },

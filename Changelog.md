@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- All functions are named in `snake_case`: `get_name()` instead of `getName()`, `CronExpression::every_minute()` instead of `everyMinute()`. The old names still work with a warning of the compiler, they are removed before 1.0.
+- Breaking: the field `dayOfMonth` of a deny rule is named `day_of_month`.
+- Breaking: `get_name()` and `get_contained_weekdays()` of the parts of a cron, `get_name()` of a `Message` if you override it, and `ENV::Environment::get_instance()` have no old name anymore.
 - Deprecated: `Cron({.second = "0", ...})` with a `CronCapsule`. Use `When` or the text of the expression, it is removed before 1.0.
 - Breaking: all names are in the namespace `TimedAction`, so they can't clash with your own ones like `Message` or `Logger`. Add `using namespace TimedAction;` below the includes, or write `TimedAction::Scheduler`. The literals for time zones need `using namespace TimedAction::TimeZoneLiterals;`.
 - Breaking: cron expressions with six fields are read as in Spring: `second minute hour day month weekday`. Before, the seconds were missing and the last field was the year. **Most old expressions are still valid, but mean another time**: `0 3 * * * *` was every day at 03:00 and is now every hour at 3 minutes past. Put a `0` in front of them.

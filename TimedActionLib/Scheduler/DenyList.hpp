@@ -28,7 +28,7 @@ struct DenyCapsule {
     std::string name = {};
     std::string minute = "*";
     std::string hour = "*";
-    std::string dayOfMonth = "*";
+    std::string day_of_month = "*";
     std::string month = "*";
     std::string weekday = "*";
     std::string year = "*";
@@ -80,13 +80,13 @@ public:
         : name(capsule.name),
           minutes("minute", capsule.minute),
           hours("hour", capsule.hour),
-          days_of_month(capsule.dayOfMonth),
+          days_of_month(capsule.day_of_month),
           months("month", capsule.month),
           days_of_week(capsule.weekday),
           years(capsule.year),
           time_zone(capsule.time_zone),
           unit(get_unit(minutes, hours)) {
-        const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
+        const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.day_of_month + ' ' +
                 capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
         if(fields == "* * * * * *") {
             throw std::invalid_argument("A deny rule needs at least one field, otherwise no job would be executed.");
@@ -97,7 +97,7 @@ public:
     }
 
     [[nodiscard]]
-    auto getName() const -> std::string const& {
+    auto get_name() const -> std::string const& {
         return name;
     }
 
@@ -130,6 +130,14 @@ public:
         const auto since_epoch = time_point.time_since_epoch();
         return std::chrono::local_seconds{since_epoch - since_epoch % unit + unit};
     }
+
+    /// Deprecated names, they are removed before version 1.0
+    /// NOLINTBEGIN(readability-identifier-naming)
+    [[deprecated("Use get_name().")]] [[nodiscard]]
+    auto getName() const -> std::string const& {
+        return get_name();
+    }
+    /// NOLINTEND(readability-identifier-naming)
 };
 
 /// ### DenyList

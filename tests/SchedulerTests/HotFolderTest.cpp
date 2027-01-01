@@ -159,7 +159,7 @@ TEST_F(HotFolderTest, FAILURE_IS_REPORTED_ONCE) {
     std::atomic<int> failures = 0;
     std::string name;
     center->subscribe([&](JobLog const& log) {
-        name = log.getName();
+        name = log.get_name();
         failures += log.has_failed() ? 1 : 0;
     });
     const auto hot_folder = create([](std::filesystem::path const&, JobLog&) { throw std::runtime_error("broken"); });

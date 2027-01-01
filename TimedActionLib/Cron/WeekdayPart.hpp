@@ -88,7 +88,7 @@ public:
     }
 
     [[nodiscard]]
-    auto getName() const -> std::string {
+    auto get_name() const -> std::string {
         return name;
     }
 
@@ -99,7 +99,7 @@ public:
 
     /// The weekdays from `0` (Sunday) to `6` (Saturday) which are contained in each week, without those like `FRI#2`.
     [[nodiscard]]
-    auto getContainedWeekdays() const -> std::vector<int> const& {
+    auto get_contained_weekdays() const -> std::vector<int> const& {
         return part.get_values();
     }
 

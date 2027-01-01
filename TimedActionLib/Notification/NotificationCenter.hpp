@@ -76,10 +76,10 @@ private:
             subscription.listener(log);
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.getName() + "': " + exception.what());
+            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.get_name() + "': " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.getName() + "': unknown exception.");
+            Console::print_line("[ NotificationCenter | ERROR ] -> listener failed for '" + log.get_name() + "': unknown exception.");
         }
     }
 

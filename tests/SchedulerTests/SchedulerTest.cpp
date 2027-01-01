@@ -125,7 +125,7 @@ TEST_F(TimeTableTest, DROP) {
     const auto job = create_job(every(milliseconds(1)));
     std::vector<std::string> dropped;
     time_table.on_listen([&](std::shared_ptr<Schedulable> const& action) {
-        dropped.push_back(action->getName() + std::to_string(time_table.size()));
+        dropped.push_back(action->get_name() + std::to_string(time_table.size()));
     });
 
     EXPECT_TRUE(time_table.add(job));

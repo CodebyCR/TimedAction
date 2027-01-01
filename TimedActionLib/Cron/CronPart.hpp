@@ -63,7 +63,7 @@ public:
     }
 
     [[nodiscard]]
-    auto getName() const -> std::string {
+    auto get_name() const -> std::string {
         return name;
     }
 

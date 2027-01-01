@@ -16,7 +16,7 @@ auto main() -> int {
 
     const auto weekend = scheduler->deny(DenyWhen{.name = "Weekend", .weekday = {std::chrono::Saturday, std::chrono::Sunday}});
     /// The fields can also be text, like those of a cron expression
-    scheduler->deny({.name = "Christmas", .dayOfMonth = "24-26", .month = "12"});
+    scheduler->deny({.name = "Christmas", .day_of_month = "24-26", .month = "12"});
 
     /// Only at the weekend, so it has to wait until the rule is removed
     const auto job = scheduler->add(ActionCapsule{

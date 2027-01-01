@@ -31,7 +31,7 @@ auto main() -> int {
 
     /// Is called for each processed file
     const auto id = NotificationCenter::get_instance()->subscribe([](JobLog const& log) {
-        Console::print_line(log.getName() + (log.has_failed() ? " has failed." : " is finished."));
+        Console::print_line(log.get_name() + (log.has_failed() ? " has failed." : " is finished."));
     });
 
     const auto scheduler = Scheduler::get_instance();

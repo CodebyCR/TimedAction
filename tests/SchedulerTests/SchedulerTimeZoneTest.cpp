@@ -90,7 +90,7 @@ TEST(SchedulerTimeZoneTest, SCHEDULER) {
     const auto original = scheduler->get_time_zone();
     EXPECT_EQ(original, TimeZone()) << "By default the time zone of the system";
     scheduler->set_time_zone(TimeZone("Asia/Tokyo"));
-    EXPECT_EQ(scheduler->get_time_zone().getName(), "Asia/Tokyo");
+    EXPECT_EQ(scheduler->get_time_zone().get_name(), "Asia/Tokyo");
     EXPECT_NE(scheduler->get_runtime_info().find("Asia/Tokyo"), std::string::npos);
     scheduler->set_time_zone(original);
 }

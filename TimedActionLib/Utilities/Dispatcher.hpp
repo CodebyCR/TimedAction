@@ -19,7 +19,7 @@ class Dispatcher {
 public:
     Dispatcher() {
         const std::string scheduler_json = ENV::get_env_variable("Scheduler_json");
-        env = ENV::Environment::getInstance(scheduler_json);
+        env = ENV::Environment::get_instance(scheduler_json);
     }
 
     [[nodiscard]]

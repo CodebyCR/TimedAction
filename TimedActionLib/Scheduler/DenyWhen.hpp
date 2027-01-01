@@ -43,7 +43,7 @@ struct DenyWhen {
         return {.name = name,
                 .minute = get_text(minute),
                 .hour = get_text(hour),
-                .dayOfMonth = get_text(day),
+                .day_of_month = get_text(day),
                 .month = get_text(month),
                 .weekday = get_text(weekday),
                 .year = get_text(year),
