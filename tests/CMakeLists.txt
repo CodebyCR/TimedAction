@@ -17,6 +17,7 @@ add_subdirectory("CronTests")
 add_subdirectory("SchedulerTests")
 add_subdirectory("UtilitiesTests")
 add_subdirectory("EnduranceTest")
+add_subdirectory("NewYearTest")
 
 # Builds and runs all tests: cmake --build <build folder> --target run_tests
 add_custom_target(run_tests

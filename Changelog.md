@@ -13,6 +13,7 @@
 - Fixed: after the system clock was set back, no job was started until it reached the old time again. Now the jobs follow the new time, intervals keep their rhythm. Corrections of up to 10 seconds still don't repeat an execution.
 - Fixed: a new time zone of the system (macOS, Linux) was only used after the next execution of a job, or on Linux after a restart of the program. On Windows the program still has to be restarted.
 - Without a Scheduler.json there is only one message that the default values are used. If the file can't be opened, the message contains its path.
+- New test that runs over New Year, with a crash at midnight: [tests/NewYearTest](./tests/NewYearTest/ReadMe.md). The results of the first run are in [docs/New_Year_Test_2027.md](./docs/New_Year_Test_2027.md).
 
 ### Version 0.5.0 (2026-12-31)
 

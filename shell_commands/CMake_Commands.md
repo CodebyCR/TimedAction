@@ -68,6 +68,8 @@ A Release build shows the memory usage without the overhead of a Debug build.
 
 `Scheduler_json` can point to a Scheduler.json to test other settings, for example `Catch Up Missed Executions`.
 
+The [New Year test](../tests/NewYearTest/ReadMe.md) is a longer run with fixed dates and a crash.
+
 ### Code Style (clang-tidy)
 
 clang-tidy runs automatically during the build and fails it on code style violations (see `.clang-tidy`).
