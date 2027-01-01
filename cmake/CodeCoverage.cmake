@@ -56,7 +56,7 @@ function(timed_action_add_coverage_target)
     # if they are unused in one of them ("functions have mismatched data").
     file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/*.cpp")
     # A program of its own with a main function, see tests/NewYearTest/ReadMe.md
-    list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/NewYearTest/")
+    list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/(NewYearTest|InstallTest)/")
     add_executable(CoverageTests EXCLUDE_FROM_ALL ${TEST_SOURCES} "${BASELINE_SOURCE}")
     target_link_libraries(CoverageTests PRIVATE TimedActionLib gtest gtest_main)
     target_compile_options(CoverageTests PRIVATE -O0 -g -fprofile-instr-generate -fcoverage-mapping)

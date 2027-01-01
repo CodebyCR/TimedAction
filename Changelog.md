@@ -13,6 +13,9 @@
 - Breaking: the header `Utilities/Dispacher.hpp` is renamed to `Utilities/Dispatcher.hpp`. The class has the same name as before.
 - Breaking: the constants `CronExpression::every_minute` and `Watcher::watch_sleep` are renamed to `EVERY_MINUTE` and `WATCH_SLEEP`.
 - `ENV::get_env_variable` takes a `std::string const&` instead of a `std::string_view`, which doesn't have to end with a zero.
+- `cmake --install` installs the headers and a package for `find_package(TimedAction)`. It doesn't install the demo anymore.
+- The targets `TimedAction_Cron`, `TimedAction_Scheduler` and so on are merged into `TimedAction::TimedActionLib`. Includes need the full path, like `TimedActionLib/Cron/Cron.hpp`.
+- GCC 13 and newer are tested.
 - Fixed: a `Cron` and its parts were copied instead of moved.
 - Fixed: an exception while the `Logger` was destroyed ended the program.
 - New `When` to describe execution times by named fields: `.execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8}`. Fields can be left out, and the compiler finds invalid values.
