@@ -132,6 +132,15 @@ public:
         has_changed = true;
     }
 
+    /// Like <code>record</code>, but ignores unknown jobs: the last execution of a job can begin after it was dropped.
+    auto update(std::string_view const name, TimePoint const& time_point) -> void {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        if(const auto entry = executions.find(name); entry != executions.end()) {
+            entry->second = time_point;
+            has_changed = true;
+        }
+    }
+
     auto forget(std::string_view const name) -> void {
         const std::lock_guard<std::mutex> lock(mutex_);
         if(const auto entry = executions.find(name); entry != executions.end()) {
