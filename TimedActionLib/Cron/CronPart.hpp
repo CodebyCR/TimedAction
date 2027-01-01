@@ -36,6 +36,10 @@ public:
     /// Returns `std::nullopt` if the token is unknown.
     using NameResolver = std::function<std::optional<int>(std::string_view token)>;
 
+    /// Takes a whole element of the list which isn't a fixed value, like `L`.
+    /// Returns `false` if it is an ordinary one. Only used while the part is created.
+    using SpecialElement = std::function<bool(std::string_view element)>;
+
     CronPart() = default;
 
     /// Creates the part by its field name:
@@ -48,12 +52,13 @@ public:
              std::string_view const raw_value,
              int const min,
              int const max,
-             NameResolver resolve_name = {}) : name(name),
-                                               raw_value(raw_value),
-                                               min(min),
-                                               max(max),
-                                               resolve_name(std::move(resolve_name)) {
-        process();
+             NameResolver resolve_name = {},
+             SpecialElement const& take_special = {}) : name(name),
+                                                        raw_value(raw_value),
+                                                        min(min),
+                                                        max(max),
+                                                        resolve_name(std::move(resolve_name)) {
+        process(take_special);
     }
 
     [[nodiscard]]
@@ -215,7 +220,7 @@ private:
         return last;
     }
 
-    auto process() -> void {
+    auto process(SpecialElement const& take_special) -> void {
         if(raw_value.empty()) {
             throw error("the value is empty.");
         }
@@ -228,7 +233,9 @@ private:
         StringUtils::to_upper(upper_value);
 
         for(auto const& element: StringUtils::split_by(upper_value, ',')) {
-            process_element(element);
+            if(!take_special || !take_special(element)) {
+                process_element(element);
+            }
         }
 
         normalize();

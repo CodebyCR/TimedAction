@@ -119,6 +119,8 @@ The type name `ActionCapsule` is optional here: `scheduler->add({.name = "report
 | `{.minute = When::every(15)}` | every quarter of an hour |
 | `{.hour = {8, 12}, .minute = 30}` | every day at 08:30 and 12:30 |
 | `{.month = December, .day = 24, .hour = 18}` | every Christmas Eve at 18:00 |
+| `{.day = last, .hour = 18}` | on the last day of each month at 18:00 |
+| `{.weekday = Friday[2], .hour = 9}` | on the second Friday of each month at 09:00 |
 | `{.hour = 9, .time_zone = TimeZone("America/New_York")}` | every day at 9 o'clock in New York |
 
 Fields that are smaller than the smallest given one are at their minimum, all others have any value.

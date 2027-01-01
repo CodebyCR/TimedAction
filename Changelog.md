@@ -37,6 +37,8 @@
 - New test that runs over New Year, with a crash at midnight: [tests/NewYearTest](./tests/NewYearTest/ReadMe.md). The results of the first run are in [docs/New_Year_Test_2027.md](./docs/New_Year_Test_2027.md).
 - Fixed: after `stop()` of a job, its thread could still use the file of `Catch Up Missed Executions` for a moment.
 - `When::runtime` also takes a step: `.minute = When::runtime(When::every(minutes))`.
+- Cron expressions and deny rules know the last day of a month (`L`), the second Friday of a month (`FRI#2`) and the last one (`FRIL`). In `When`: `.day = last`, `.weekday = Friday[2]` and `.weekday = Friday[last]`.
+- Breaking: `WeekdayPart::contains` takes a date instead of the number of the weekday.
 
 ### Version 0.5.0 (2026-12-31)
 

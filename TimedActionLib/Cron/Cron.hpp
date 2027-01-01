@@ -21,6 +21,7 @@
 #include "../Utilities/StringUtils.hpp"
 #include "CronCapsule.hpp"
 #include "CronPart.hpp"
+#include "DayPart.hpp"
 #include "LocalTime.hpp"
 #include "TimeZone.hpp"
 #include "WeekdayPart.hpp"
@@ -58,7 +59,7 @@ private:
     CronPart seconds;
     CronPart minutes;
     CronPart hours;
-    CronPart days_of_month;
+    DayPart days_of_month;
     CronPart months;
     WeekdayPart days_of_week;
     YearPart years;
@@ -87,7 +88,7 @@ private:
         this->seconds = CronPart("second", cron_parts[0]);
         this->minutes = CronPart("minute", cron_parts[1]);
         this->hours = CronPart("hour", cron_parts[2]);
-        this->days_of_month = CronPart("day", cron_parts[3]);
+        this->days_of_month = DayPart(cron_parts[3]);
         this->months = CronPart("month", cron_parts[4]);
         this->days_of_week = WeekdayPart(cron_parts[5]);
         this->years = YearPart(cron_parts[6]);
@@ -163,10 +164,8 @@ private:
         const auto last_day = static_cast<int>(static_cast<unsigned>((year_month / std::chrono::last).day()));
 
         for(auto day = from_day; day <= last_day; ++day) {
-            const auto date = std::chrono::local_days{year_month / std::chrono::day{static_cast<unsigned>(day)}};
-            const auto weekday = static_cast<int>(std::chrono::weekday{date}.c_encoding());
-
-            if(days_of_month.contains(day) && days_of_week.contains(weekday)) {
+            const auto date = year_month / std::chrono::day{static_cast<unsigned>(day)};
+            if(days_of_month.contains(date) && days_of_week.contains(date)) {
                 return day;
             }
         }
@@ -331,6 +330,7 @@ public:
         return this->hours.get_values();
     }
 
+    /// Without the last day of the month (`L`), because its number differs.
     [[nodiscard]]
     auto getDayOfMonthTimes() const -> std::vector<int> const& {
         return this->days_of_month.get_values();
@@ -341,6 +341,7 @@ public:
         return this->months.get_values();
     }
 
+    /// Without weekdays like `FRI#2`, which aren't contained in each week.
     [[nodiscard]]
     auto getWeekDayTimes() const -> std::vector<int> const& {
         return this->days_of_week.getContainedWeekdays();

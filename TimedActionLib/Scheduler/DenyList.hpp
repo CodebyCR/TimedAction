@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Cron/CronPart.hpp"
+#include "../Cron/DayPart.hpp"
 #include "../Cron/TimeZone.hpp"
 #include "../Cron/WeekdayPart.hpp"
 #include "../Cron/YearPart.hpp"
@@ -43,7 +44,7 @@ private:
     std::string name;
     CronPart minutes;
     CronPart hours;
-    CronPart days_of_month;
+    DayPart days_of_month;
     CronPart months;
     WeekdayPart days_of_week;
     YearPart years;
@@ -78,7 +79,7 @@ public:
         : name(capsule.name),
           minutes("minute", capsule.minute),
           hours("hour", capsule.hour),
-          days_of_month("day", capsule.dayOfMonth),
+          days_of_month(capsule.dayOfMonth),
           months("month", capsule.month),
           days_of_week(capsule.weekday),
           years(capsule.year),
@@ -114,8 +115,8 @@ public:
         const auto time_of_day = std::chrono::hh_mm_ss{time_point - day_point};
         const auto year = static_cast<int>(date.year());
 
-        return days_of_week.contains(static_cast<int>(std::chrono::weekday{day_point}.c_encoding())) &&
-                days_of_month.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
+        return days_of_week.contains(date) &&
+                days_of_month.contains(date) &&
                 months.contains(static_cast<int>(static_cast<unsigned>(date.month()))) &&
                 years.next(year) == year &&
                 hours.contains(static_cast<int>(time_of_day.hours().count())) &&

@@ -29,6 +29,18 @@ static auto to_text(When const& when) -> std::string {
     return when.to_cron().to_string();
 }
 
+/// Returns the message of the exception
+template<typename Function>
+static auto get_error(Function const& function) -> std::string {
+    try {
+        function();
+    }
+    catch(std::invalid_argument const& exception) {
+        return exception.what();
+    }
+    return "";
+}
+
 TEST(WhenTest, SMALLER_FIELDS_ARE_AT_THEIR_MINIMUM) {
     EXPECT_EQ(to_text({.second = 5}), "5 * * * * * *");
     EXPECT_EQ(to_text({.minute = 5}), "0 5 * * * * *");
@@ -77,6 +89,21 @@ TEST(WhenTest, TYPES_OF_STD_CHRONO) {
     EXPECT_EQ(to_text({.month = 3, .day = 4U}), "0 0 0 4 3 * *");
 }
 
+TEST(WhenTest, LAST_DAY_AND_OCCURRENCES_OF_A_WEEKDAY) {
+    using std::chrono::last;
+    EXPECT_EQ(to_text({.day = last}), "0 0 0 L * * *");
+    EXPECT_EQ(to_text({.day = {15, last}, .hour = 18}), "0 0 18 15,L * * *");
+    EXPECT_EQ(to_text({.weekday = Friday[2]}), "0 0 0 * * 5#2 *");
+    EXPECT_EQ(to_text({.weekday = Sunday[last]}), "0 0 0 * * 0L *");
+    EXPECT_EQ(to_text({.weekday = {Monday, Friday[1], Friday[5], Friday[last]}}), "0 0 0 * * 1,5#1,5#5,5L *");
+    EXPECT_EQ(to_text({.day = {When::from(1).to(31), last}}), "0 0 0 * * * *");
+
+    EXPECT_EQ(to_text({.day = When::runtime(last)}), "0 0 0 L * * *");
+    EXPECT_EQ(to_text({.weekday = When::runtime(Friday[3])}), "0 0 0 * * 5#3 *");
+    EXPECT_EQ(get_error([] { (void)When{.weekday = When::runtime(Friday[6])}; }), "Invalid weekday: a month only has the occurrences 1 to 5 of it.");
+    static_assert(!std::is_convertible_v<WhenRuntime<std::chrono::last_spec>, WhenField<WhenUnit::Hour>>);
+}
+
 /// Invalid constant values can't be tested, because they aren't compiled.
 TEST(WhenTest, TYPES_WHICH_ARE_NOT_ACCEPTED) {
     using Hours = WhenField<WhenUnit::Hour>;
@@ -90,18 +117,6 @@ TEST(WhenTest, TYPES_WHICH_ARE_NOT_ACCEPTED) {
     static_assert(!std::is_convertible_v<WhenStep, Weekdays>);
     static_assert(!std::is_convertible_v<WhenStep, WhenField<WhenUnit::Day>>);
     static_assert(!std::is_convertible_v<WhenStep, WhenField<WhenUnit::Year>>);
-}
-
-/// Returns the message of the exception
-template<typename Function>
-static auto get_error(Function const& function) -> std::string {
-    try {
-        function();
-    }
-    catch(std::invalid_argument const& exception) {
-        return exception.what();
-    }
-    return "";
 }
 
 TEST(WhenTest, VALUES_AT_RUNTIME) {

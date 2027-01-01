@@ -31,6 +31,9 @@ namespace WhenUnit {
     concept Number = std::integral<T> && !std::same_as<T, bool> && !std::same_as<T, char>;
 
     struct NumberUnit {
+        /// The count of values which aren't a fixed number, like the last day of a month
+        static constexpr int SPECIALS = 0;
+
         [[nodiscard]]
         static constexpr auto to_number(Number auto const value) -> long long {
             return static_cast<long long>(value);
@@ -69,6 +72,17 @@ namespace WhenUnit {
         static constexpr auto to_number(std::chrono::day const& day) -> long long {
             return static_cast<unsigned>(day);
         }
+
+        /// Only `std::chrono::last`
+        static constexpr int SPECIALS = 1;
+        [[nodiscard]]
+        static constexpr auto to_special(std::chrono::last_spec const& /*last*/) -> int {
+            return 0;
+        }
+        [[nodiscard]]
+        static auto special_to_string(int const /*special*/) -> std::string {
+            return "L";
+        }
     };
 
     /// Only takes names, because it isn't clear whether 1 is a Sunday or a Monday.
@@ -82,6 +96,29 @@ namespace WhenUnit {
         [[nodiscard]]
         static constexpr auto to_number(std::chrono::weekday const& weekday) -> long long {
             return weekday.c_encoding();
+        }
+
+        /// For each weekday its five possible occurrences in a month, and the last one
+        static constexpr int OCCURRENCES = 6;
+        static constexpr int SPECIALS = 7 * OCCURRENCES;
+
+        /// Returns -1 if it is invalid, like `Friday[6]`.
+        [[nodiscard]]
+        static constexpr auto to_special(std::chrono::weekday_indexed const& weekday) -> int {
+            return weekday.ok()
+                    ? static_cast<int>(weekday.weekday().c_encoding()) * OCCURRENCES + static_cast<int>(weekday.index()) - 1
+                    : -1;
+        }
+        [[nodiscard]]
+        static constexpr auto to_special(std::chrono::weekday_last const& weekday) -> int {
+            return weekday.ok()
+                    ? static_cast<int>(weekday.weekday().c_encoding()) * OCCURRENCES + OCCURRENCES - 1
+                    : -1;
+        }
+        [[nodiscard]]
+        static auto special_to_string(int const special) -> std::string {
+            const auto occurrence = special % OCCURRENCES + 1;
+            return std::to_string(special / OCCURRENCES) + (occurrence == OCCURRENCES ? "L" : "#" + std::to_string(occurrence));
         }
     };
 
@@ -127,6 +164,10 @@ struct WhenRange {
 template<typename T, typename Unit>
 concept WhenValue = requires(T const& value) { Unit::to_number(value); };
 
+/// Can the type describe a value which isn't a fixed number, like `last` or `Friday[2]`?
+template<typename T, typename Unit>
+concept WhenSpecial = requires(T const& value) { Unit::to_special(value); };
+
 template<typename T, typename Unit>
 constexpr bool IS_WHEN_RANGE = false;
 
@@ -135,7 +176,7 @@ constexpr bool IS_WHEN_RANGE<WhenRange<T>, Unit> = WhenValue<T, Unit>;
 
 /// Can the type describe a single value or a range of the unit?
 template<typename T, typename Unit>
-concept WhenItem = WhenValue<T, Unit> || IS_WHEN_RANGE<T, Unit>;
+concept WhenItem = WhenValue<T, Unit> || WhenSpecial<T, Unit> || IS_WHEN_RANGE<T, Unit>;
 
 /// The start of a range, which still needs its end.
 template<typename T>
@@ -170,13 +211,17 @@ class WhenField {
 private:
     static constexpr int SIZE = Unit::MAX - Unit::MIN + 1;
 
-    /// Empty if the field isn't given
-    std::bitset<static_cast<std::size_t>(SIZE)> values;
+    /// Empty if the field isn't given. The special values follow the numbers.
+    std::bitset<static_cast<std::size_t>(SIZE + Unit::SPECIALS)> values;
 
     /// A single value or a range
     struct Item {
         long long first;
         long long last;
+        bool is_special = false;
+
+        template<WhenSpecial<Unit> T>
+        constexpr Item(T const& value) : first(Unit::to_special(value)), last(first), is_special(true) {}
 
         template<WhenValue<Unit> T>
         constexpr Item(T const& value) : first(Unit::to_number(value)), last(first) {}
@@ -207,7 +252,18 @@ private:
         throw std::invalid_argument("Invalid " + std::string(Unit::NAME) + ": there is no value.");
     }
 
+    static auto occurrence_is_out_of_range() -> void {
+        throw std::invalid_argument("Invalid " + std::string(Unit::NAME) + ": a month only has the occurrences 1 to 5 of it.");
+    }
+
     constexpr auto add(Item const& item) -> void {
+        if(item.is_special) {
+            if(item.first < 0) {
+                occurrence_is_out_of_range();
+            }
+            values.set(static_cast<std::size_t>(SIZE + item.first));
+            return;
+        }
         for(const auto value: {item.first, item.last}) {
             if(value < Unit::MIN || value > Unit::MAX) {
                 value_is_out_of_range(value);
@@ -283,23 +339,31 @@ public:
     /// As field of a cron expression, like `1-5` or `0,15,30`.
     [[nodiscard]]
     auto to_string() const -> std::string {
-        if(values.all()) {
-            return "*";
-        }
+        const auto count = static_cast<std::size_t>(SIZE);
         auto result = std::string();
-        for(std::size_t first = 0; first < values.size(); ++first) {
+        for(std::size_t first = 0; first < count; ++first) {
             if(!values.test(first)) {
                 continue;
             }
             auto last = first;
-            while(last + 1 < values.size() && values.test(last + 1)) {
+            while(last + 1 < count && values.test(last + 1)) {
                 ++last;
+            }
+            if(first == 0 && last + 1 == count) {
+                return "*";
             }
             result += (result.empty() ? "" : ",") + std::to_string(static_cast<int>(first) + Unit::MIN);
             if(last > first) {
                 result += "-" + std::to_string(static_cast<int>(last) + Unit::MIN);
             }
             first = last;
+        }
+        if constexpr(Unit::SPECIALS > 0) {
+            for(int special = 0; special < Unit::SPECIALS; ++special) {
+                if(values.test(count + static_cast<std::size_t>(special))) {
+                    result += (result.empty() ? "" : ",") + Unit::special_to_string(special);
+                }
+            }
         }
         return result;
     }
@@ -317,6 +381,8 @@ public:
 /// - `When{.weekday = When::from(Monday).to(Friday), .hour = {8, 12}}`: from Monday to Friday at 08:00 and 12:00
 /// - `When{.minute = When::every(15)}`: every quarter of an hour
 /// - `When{.month = December, .day = 24, .hour = 18}`: every year at Christmas Eve
+/// - `When{.day = last, .hour = 18}`: on the last day of each month at 18:00
+/// - `When{.weekday = Friday[2]}`: on the second Friday of each month, `Friday[last]` is the last one
 ///
 /// The names of the weekdays and months are those of `std::chrono`.
 ///

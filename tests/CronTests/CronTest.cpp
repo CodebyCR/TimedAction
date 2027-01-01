@@ -368,3 +368,39 @@ TEST_F(CronTest, FIVE_PARTS_ALL_HAVE_TO_MATCH) {
     const auto first = friday_13th.next_execution_after(std::chrono::system_clock::time_point(new_year));
     EXPECT_EQ(first, std::chrono::sys_days(std::chrono::year(2027) / 8 / 13) + std::chrono::hours(8));
 }
+
+/// The dates of the next executions after the beginning of the year, like `01-31`
+static auto get_dates(std::string const& expression, int const year, std::size_t const count) -> std::vector<std::string> {
+    auto result = std::vector<std::string>();
+    const auto before = std::chrono::local_days(std::chrono::year(year) / 1 / 1) - std::chrono::seconds(1);
+    for(auto const& time_point: Cron(expression).get_execution_times_after(before, count)) {
+        result.push_back(LocalTime::to_string(time_point, "%m-%d"));
+    }
+    return result;
+}
+
+TEST_F(CronTest, LAST_DAY_OF_THE_MONTH) {
+    EXPECT_EQ(get_dates("0 0 L * *", 2'027, 4), std::vector<std::string>({"01-31", "02-28", "03-31", "04-30"}));
+    EXPECT_EQ(get_dates("0 0 L 2 *", 2'028, 1), std::vector<std::string>({"02-29"})) << "A leap year.";
+    EXPECT_EQ(get_dates("0 0 15,l * *", 2'027, 4), std::vector<std::string>({"01-15", "01-31", "02-15", "02-28"}));
+    EXPECT_EQ(get_dates("0 0 28,L 2 *", 2'027, 1), std::vector<std::string>({"02-28"}));
+    EXPECT_EQ(get_dates("0 0 L * FRI", 2'027, 2), std::vector<std::string>({"04-30", "12-31"})) << "Both have to match.";
+}
+
+TEST_F(CronTest, OCCURRENCE_OF_A_WEEKDAY) {
+    /// 1 January 2027 is a Friday
+    EXPECT_EQ(get_dates("0 0 * * FRI#1", 2'027, 3), std::vector<std::string>({"01-01", "02-05", "03-05"}));
+    EXPECT_EQ(get_dates("0 0 * * 5#2", 2'027, 3), std::vector<std::string>({"01-08", "02-12", "03-12"}));
+    EXPECT_EQ(get_dates("0 0 * * fri#5", 2'027, 3), std::vector<std::string>({"01-29", "04-30", "07-30"})) << "Not every month has five.";
+    EXPECT_EQ(get_dates("0 0 * * FRIL", 2'027, 3), std::vector<std::string>({"01-29", "02-26", "03-26"}));
+    EXPECT_EQ(get_dates("0 0 * 1 7#1,0L", 2'027, 2), std::vector<std::string>({"01-03", "01-31"})) << "7 and 0 are Sunday.";
+    EXPECT_EQ(get_dates("0 0 * 1 MON#1,MON#3,SAT", 2'027, 4), std::vector<std::string>({"01-02", "01-04", "01-09", "01-16"}));
+}
+
+TEST_F(CronTest, INVALID_SPECIAL_DAYS) {
+    for(auto const* const expression: {"0 0 L-3 * *", "0 0 L/2 * *", "0 0 LL * *", "L 0 * * *", "0 L * * *", "0 0 * L *",
+                                       "0 0 * * L", "0 0 * * FRI#0", "0 0 * * FRI#6", "0 0 * * FRI#", "0 0 * * FRI#22",
+                                       "0 0 * * #2", "0 0 * * 8#1", "0 0 * * MON-FRI#2", "0 0 * * FRI#2L", "0 0 15W * *"}) {
+        EXPECT_THROW(static_cast<void>(Cron(expression)), std::invalid_argument) << expression;
+    }
+}
