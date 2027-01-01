@@ -51,11 +51,11 @@
         "total" : 147
       },
       "uncoveredLines" : [
-        178,
         179,
-        192,
+        180,
         193,
-        194
+        194,
+        195
       ]
     },
     {
@@ -91,12 +91,12 @@
         "total" : 101
       },
       "uncoveredLines" : [
+        59,
         60,
         61,
-        62,
-        122,
-        220,
-        221
+        121,
+        219,
+        220
       ]
     },
     {
@@ -233,9 +233,9 @@
         "total" : 15
       },
       "uncoveredLines" : [
-        48,
         49,
-        50
+        50,
+        51
       ]
     },
     {
@@ -536,17 +536,15 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 136,
+        "covered" : 138,
         "total" : 150
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 93,
+        "covered" : 94,
         "total" : 101
       },
       "uncoveredLines" : [
-        107,
-        108,
         162,
         163,
         164,
@@ -817,9 +815,9 @@
         "total" : 17
       },
       "uncoveredLines" : [
-        40,
-        41,
-        42
+        42,
+        43,
+        44
       ]
     },
     {
@@ -891,18 +889,18 @@
         "total" : 89
       },
       "uncoveredLines" : [
-        145,
         146,
         147,
         148,
         149,
         150,
-        156,
+        151,
         157,
         158,
         159,
         160,
-        161
+        161,
+        162
       ]
     }
   ],
@@ -912,12 +910,12 @@
     "total" : 772
   },
   "lines" : {
-    "covered" : 4167,
+    "covered" : 4169,
     "total" : 4377
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2237,
+    "covered" : 2238,
     "total" : 2341
   },
   "unmeasuredFiles" : [
