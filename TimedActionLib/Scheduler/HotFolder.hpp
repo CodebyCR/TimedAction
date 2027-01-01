@@ -27,7 +27,6 @@
 
 namespace TimedAction {
 
-/// ### HotFolder
 /// Executes an action for each file in a folder, also for those which already exist at the start.
 ///
 /// - A file is executed when its size and its modification time are the same in two checks in a row,

@@ -90,7 +90,7 @@ TEST_F(CronTest, DESIGNATED_INITIALIZER_EQUALS_STRING) {
 }
 
 TEST_F(CronTest, SPECIAL_CHARACTERS) {
-    /// Examples of the wiki page 'Cron'
+    /// Examples of the article 'Cron expressions'
     EXPECT_EQ(Cron("0 2,5,7 * * * * *").get_minute_times(), (std::vector<int>{2, 5, 7}));
     EXPECT_EQ(Cron("0 2-5 * * * * *").get_minute_times(), (std::vector<int>{2, 3, 4, 5}));
     EXPECT_EQ(Cron("0 0 */6 * * * *").get_hour_times(), (std::vector<int>{0, 6, 12, 18}));

@@ -15,7 +15,6 @@
 
 namespace TimedAction {
 
-/// ### TaskQueue
 /// Decides which waiting task is executed next, each task has a deadline:
 ///
 /// `time of the submit + delay of its priority + expected duration`

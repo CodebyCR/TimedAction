@@ -32,7 +32,6 @@ namespace Log {
     };
 }    // namespace Log
 
-/// ### Console
 /// The output of the scheduler and the job logs.
 ///
 /// By default, warnings and failures are written to `std::cerr`, everything else to `std::cout`.
@@ -137,7 +136,6 @@ namespace Console {
         }
     }
 
-    /// ### Collector
     /// Keeps the messages of this thread and writes them when it is destroyed.
     ///
     /// Needed before a static variable is initialized: if a message was written meanwhile,

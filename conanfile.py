@@ -24,7 +24,7 @@ class TimedActionRecipe(ConanFile):
 
     package_type = "header-library"
     settings = "os", "arch", "compiler", "build_type"
-    exports_sources = "TimedActionLib/*.hpp", "License"
+    exports_sources = "TimedActionLib/*.hpp", "LICENSE.md"
     no_copy_source = True
 
     def set_version(self):
@@ -44,7 +44,7 @@ class TimedActionRecipe(ConanFile):
         self.info.clear()
 
     def package(self):
-        copy(self, "License", self.source_folder, str(Path(self.package_folder) / "licenses"))
+        copy(self, "LICENSE.md", self.source_folder, str(Path(self.package_folder) / "licenses"))
         copy(self, "TimedActionLib/*.hpp", self.source_folder, str(Path(self.package_folder) / "include"))
 
     def package_info(self):

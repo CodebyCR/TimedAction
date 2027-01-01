@@ -68,7 +68,7 @@ A Release build shows the memory usage without the overhead of a Debug build.
 
 `Scheduler_json` can point to a Scheduler.json to test other settings, for example `Catch Up Missed Executions`.
 
-The [New Year test](../tests/NewYearTest/ReadMe.md) is a longer run with fixed dates and a crash.
+The [New Year test](../tests/NewYearTest/README.md) is a longer run with fixed dates and a crash.
 
 ### Code Style (clang-tidy)
 
@@ -115,7 +115,7 @@ Headers without any test are included in the report with 0 %.
     open build-coverage/coverage/html/index.html
 ```
 
-The CI measures it on Windows with the Swift toolchain. [swift-llvm-cov](https://github.com/CodebyCR/swift-llvm-cov) creates the badge of the ReadMe and the comment of the pull requests from `coverage.json`.
+The CI measures it on Windows with the Swift toolchain. [swift-llvm-cov](https://github.com/CodebyCR/swift-llvm-cov) creates the badge of the README and the comment of the pull requests from `coverage.json`.
 It runs on macOS and Linux:
 
 ```bash
@@ -146,3 +146,14 @@ The folder `build-coverage/coverage` contains the results:
 - `coverage.json`: all files and the totals, created with `llvm-cov export -format=text`
 - `coverage.lcov`: covered lines for other tools like Codecov, created with `llvm-cov export -format=lcov`
 - `html/index.html`: HTML report
+
+## Documentation
+
+The articles are in `docs/TimedAction.docc`, the rest comes from the comments in the headers. On macOS with Xcode:
+
+```bash
+python3 docs/build_documentation.py build/site/TimedAction
+python3 -m http.server --directory build/site
+```
+
+Then open <http://localhost:8000/TimedAction/>. A broken link in an article is an error. The workflow `documentation.yml` publishes each push to `main`.

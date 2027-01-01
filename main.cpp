@@ -43,7 +43,7 @@ auto main() -> int {
     constexpr auto BRAND = "\x1B[31m"
                            "===========================================================================\n"
                            "Timed Action •\x1B[3m since 2022\x1B[0m\x1B[31m •\n"
-                           "Version: 0.5.0\n"
+                           "Version: 0.6.0\n"
                            "All rights reserved.\n"
                            "Copyright © 2023. Christoph Rohde\n"
                            "Licence: MIT\n"

@@ -23,7 +23,6 @@
 
 namespace TimedAction {
 
-/// ### Watcher
 /// Owns the thread which watches the watchables.
 ///
 /// The thread sleeps until the next watchable wants to be woken up, but at most for the watch interval,

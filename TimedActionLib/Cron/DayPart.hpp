@@ -12,7 +12,6 @@
 
 namespace TimedAction {
 
-/// ### DayPart
 /// The day of the month field of a cron expression.
 ///
 /// - `1` to `31`, months without this day are left out.

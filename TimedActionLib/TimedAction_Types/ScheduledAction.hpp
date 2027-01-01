@@ -35,7 +35,6 @@
 
 namespace TimedAction {
 
-/// ### ScheduledAction
 /// Executes its action in the thread pool.
 ///
 /// By default an action never runs twice at the same time: if it is still running or waiting for a thread,

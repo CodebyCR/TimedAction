@@ -8,7 +8,7 @@
 cmake_minimum_required(VERSION 3.21...4.5)
 project(InstallTest LANGUAGES CXX)
 
-find_package(TimedAction 0.5 REQUIRED)
+find_package(TimedAction REQUIRED)
 
 add_executable(InstallTest "InstallTest.cpp")
 target_link_libraries(InstallTest PRIVATE TimedAction::TimedActionLib)

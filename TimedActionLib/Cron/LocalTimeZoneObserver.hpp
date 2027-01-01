@@ -14,7 +14,6 @@
 
 namespace TimedAction {
 
-/// ### LocalTimeZoneObserver
 /// Notices when the system gets another time zone while the program is running.
 ///
 /// It compares the UTC offsets of a whole year, so the start and the end of the daylight saving time aren't a change.

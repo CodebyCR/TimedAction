@@ -21,7 +21,6 @@
 
 namespace TimedAction {
 
-/// ### FileLock
 /// Notices whether another process on the same computer uses the same files.
 ///
 /// The system releases the lock when the process ends, also after a crash.

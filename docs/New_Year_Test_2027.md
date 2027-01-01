@@ -2,7 +2,7 @@
 
 On New Year's Eve 2026 TimedAction ran for more than 12 hours to see how it gets through the change of the year.
 This page notes what was tested, what came out and what is worth knowing when you use the library. To run it again, see
-[tests/NewYearTest](../tests/NewYearTest/ReadMe.md).
+[tests/NewYearTest](../tests/NewYearTest/README.md).
 
 **Result: 184,930 expected executions, none missing, none extra, none later than 15 ms.**
 
@@ -86,6 +86,6 @@ A second program with `Catch Up Missed Executions` was killed with `kill -9` 20 
 - Compute the expected times with another implementation. A test that uses `Cron` for both sides can't find its errors.
 - Write each execution with a time stamp into a file and compare it afterwards, so a crash doesn't lose the results.
 - Try everything for a minute with a shifted "midnight" first. That showed two mistakes, both in the test itself.
-- [tests/NewYearTest](../tests/NewYearTest/ReadMe.md) does all of this. It is a tidied version of the programs of this
+- [tests/NewYearTest](../tests/NewYearTest/README.md) does all of this. It is a tidied version of the programs of this
   run. Its check finds no missing or extra execution in the events recorded here either.
 - For longer runs without a date there is the [endurance test](../shell_commands/CMake_Commands.md#endurance-test).

@@ -12,7 +12,6 @@
 
 namespace TimedAction {
 
-/// ### Loggable
 /// A logger with the usual functions, for example the ones of Environment Log and spdlog.
 ///
 /// It doesn't have to know TimedAction or to inherit from anything, the compiler only checks its functions.

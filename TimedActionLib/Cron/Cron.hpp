@@ -29,12 +29,11 @@
 
 namespace TimedAction {
 
-/// ### Cron
 /// Execution times as a cron expression: `Cron("0 30 8 * * MON-FRI *")`
 ///
 /// `When` describes the same by named fields, which are checked by the compiler.
 ///
-/// The format is described on the wiki page 'Cron'.
+/// The format is described in the article 'Cron expressions' of the documentation.
 ///
 /// It describes the time of the scheduler (by default the local time), or the time of an own time zone:
 /// `Cron("0 0 9 * * MON-FRI *", TimeZone("America/New_York"))`
