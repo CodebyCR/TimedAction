@@ -811,3 +811,26 @@ TEST_F(SchedulerTest, USED_BY_MULTIPLE_THREADS) {
     EXPECT_GT(count, 0);
     EXPECT_EQ(late_executions, 0) << "Started after drop.";
 }
+
+/// A new overload of add() must not make the short form ambiguous
+TEST(AddJobTest, TYPE_NAME_IS_OPTIONAL) {
+    const auto scheduler = Scheduler::get_instance();
+
+    const auto with_name = scheduler->add(ActionCapsule {
+            .name = "with_name",
+            .execution_timer = every(std::chrono::hours(1)),
+            .action = [] {}});
+    const auto without_name = scheduler->add({
+            .name = "without_name",
+            .execution_timer = every(std::chrono::hours(1)),
+            .action = [] {}});
+    const auto with_when = scheduler->add({
+            .name = "with_when",
+            .execution_timer = When {.hour = 8},
+            .action = [] {}});
+
+    for(auto const& job: {with_name, without_name, with_when}) {
+        ASSERT_NE(job, nullptr);
+        EXPECT_TRUE(scheduler->drop(job));
+    }
+}

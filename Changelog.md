@@ -10,6 +10,7 @@
 
 ### Unreleased
 
+- New `When` to describe execution times by named fields: `.execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8}`. Fields can be left out, and the compiler finds invalid values.
 - Fixed: with `Catch Up Missed Executions`, an execution was lost if the program ended while it was still waiting for a thread. Now a start is only saved when the execution really begins, and before its action is called: a job that crashes the program isn't repeated after each restart.
 - Fixed: an execution timer that throws something else than a `std::exception` prevented the start of other jobs which were due at the same time.
 - `Schedulable` has the new method `start_and_report`. Own jobs only need it if their executions wait before they begin.
