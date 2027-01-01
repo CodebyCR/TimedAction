@@ -4,8 +4,8 @@
 
 #include <iostream>
 
-#include <gtest/gtest.h>
 #include "../../TimedActionLib/Utilities/StringUtils.hpp"
+#include <gtest/gtest.h>
 
 class StringUtilsTest : public ::testing::Test {
 protected:
@@ -19,7 +19,6 @@ protected:
 
 
 public:
-
 };
 
 TEST(StringUtilsTest, split_by) {
@@ -95,7 +94,7 @@ TEST(StringUtilsTest, erase) {
     EXPECT_EQ(result4, "This is a 'T' es.");
 }
 
-TEST(StringUtils, is_number){
+TEST(StringUtils, is_number) {
     const std::string demoString = "123";
     EXPECT_TRUE(StringUtils::is_number(demoString));
 
@@ -119,20 +118,20 @@ TEST(StringUtilsTest, get_substring) {
 
 TEST(StringUtilsTest, split_by_edge_cases) {
     EXPECT_TRUE(StringUtils::split_by("", ' ').empty());
-    EXPECT_EQ(StringUtils::split_by("abc", ' '), (std::vector<std::string> {"abc"}));
-    EXPECT_EQ(StringUtils::split_by("  a  b ", ' '), (std::vector<std::string> {"a", "b"}));
+    EXPECT_EQ(StringUtils::split_by("abc", ' '), (std::vector<std::string>{"abc"}));
+    EXPECT_EQ(StringUtils::split_by("  a  b ", ' '), (std::vector<std::string>{"a", "b"}));
 }
 
 TEST(StringUtilsTest, split_by_any_of) {
-    EXPECT_EQ(StringUtils::split_by_any_of("1-5/2", "-/"), (std::vector<std::string> {"1", "-", "5", "/", "2"}));
-    EXPECT_EQ(StringUtils::split_by_any_of("a-b-c", "-"), (std::vector<std::string> {"a", "-", "b-c"}));
-    EXPECT_EQ(StringUtils::split_by_any_of("abc", "-/"), (std::vector<std::string> {"abc"}));
+    EXPECT_EQ(StringUtils::split_by_any_of("1-5/2", "-/"), (std::vector<std::string>{"1", "-", "5", "/", "2"}));
+    EXPECT_EQ(StringUtils::split_by_any_of("a-b-c", "-"), (std::vector<std::string>{"a", "-", "b-c"}));
+    EXPECT_EQ(StringUtils::split_by_any_of("abc", "-/"), (std::vector<std::string>{"abc"}));
     EXPECT_TRUE(StringUtils::split_by_any_of("", "-").empty());
 }
 
 TEST(StringUtilsTest, ignore_mask_split) {
-    EXPECT_EQ(StringUtils::ignore_mask_split("a 'b c'", ' ', '\'', '\''), (std::vector<std::string> {"a", "'b c'"}));
-    EXPECT_EQ(StringUtils::ignore_mask_split("a,{b,c}", ',', '{', '}'), (std::vector<std::string> {"a", "{b,c}"}));
+    EXPECT_EQ(StringUtils::ignore_mask_split("a 'b c'", ' ', '\'', '\''), (std::vector<std::string>{"a", "'b c'"}));
+    EXPECT_EQ(StringUtils::ignore_mask_split("a,{b,c}", ',', '{', '}'), (std::vector<std::string>{"a", "{b,c}"}));
 }
 
 TEST(StringUtilsTest, replace_sequence) {
@@ -159,11 +158,13 @@ TEST(StringUtilsTest, count_occurrences) {
 
 TEST(StringUtilsTest, non_ascii_characters) {
     /// 'ü' as UTF-8, the bytes are negative if char is signed
-    std::string text = "\xC3\xBC" "a";
+    std::string text = "\xC3\xBC"
+                       "a";
     EXPECT_FALSE(StringUtils::is_number(text));
     EXPECT_EQ(StringUtils::erase(text, 'A'), "\xC3\xBC");
     StringUtils::to_upper(text);
-    EXPECT_EQ(text, "\xC3\xBC" "A");
+    EXPECT_EQ(text, "\xC3\xBC"
+                    "A");
 }
 
 TEST(StringUtilsTest, is_number_edge_cases) {

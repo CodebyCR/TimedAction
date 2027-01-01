@@ -10,9 +10,9 @@
 #include <vector>
 
 #include "../../TimedActionLib/Cron/Cron.hpp"
-#include "../../TimedActionLib/Scheduler/DenyList.hpp"
 #include "../../TimedActionLib/ExecutionTimer/ExecutionList.hpp"
 #include "../../TimedActionLib/ExecutionTimer/IntervalExecution.hpp"
+#include "../../TimedActionLib/Scheduler/DenyList.hpp"
 #include <gtest/gtest.h>
 
 using TimePoint = std::chrono::system_clock::time_point;
@@ -29,7 +29,7 @@ TEST(ExecutionTimerTest, LIST) {
     const auto in = [&now](int const seconds) {
         return LocalTime::to_tm(LocalTime::from_system_time(now + std::chrono::seconds(seconds)));
     };
-    const auto list = ExecutionList {in(30), in(-10), in(20)};
+    const auto list = ExecutionList{in(30), in(-10), in(20)};
 
     EXPECT_EQ(list.next_execution_after(now), now + std::chrono::seconds(20));
     EXPECT_EQ(list.next_execution_after(now + std::chrono::seconds(20)), now + std::chrono::seconds(30));
@@ -81,8 +81,8 @@ public:
         return result;
     }
 
-    static constexpr auto SPRING = std::chrono::sys_days {std::chrono::year {2027} / 3 / 28};
-    static constexpr auto AUTUMN = std::chrono::sys_days {std::chrono::year {2027} / 10 / 31};
+    static constexpr auto SPRING = std::chrono::sys_days{std::chrono::year{2027} / 3 / 28};
+    static constexpr auto AUTUMN = std::chrono::sys_days{std::chrono::year{2027} / 10 / 31};
 };
 
 TEST_F(ClockChangeTest, DENY_LIST) {
@@ -103,24 +103,24 @@ TEST_F(ClockChangeTest, DENY_LIST) {
 TEST_F(ClockChangeTest, SPRING) {
     using List = std::vector<std::string>;
 
-    EXPECT_EQ(executions(Cron("0 */30 * * * * *"), SPRING, 0, 3), (List {"0:0", "0:30", "1:0", "1:30", "2:0", "2:30"}));
-    EXPECT_EQ(executions(Cron("0 30 2 * * * *"), SPRING, 0, 23), (List {"1:30"})) << "02:30 doesn't exist, executed at 03:30.";
-    EXPECT_EQ(executions(Cron("0 30 2,3 * * * *"), SPRING, 0, 23), (List {"1:30"})) << "Not twice at 03:30.";
-    EXPECT_EQ(executions(Cron("0 10,45 2-3 * * * *"), SPRING, 0, 23), (List {"1:10", "1:45"}));
+    EXPECT_EQ(executions(Cron("0 */30 * * * * *"), SPRING, 0, 3), (List{"0:0", "0:30", "1:0", "1:30", "2:0", "2:30"}));
+    EXPECT_EQ(executions(Cron("0 30 2 * * * *"), SPRING, 0, 23), (List{"1:30"})) << "02:30 doesn't exist, executed at 03:30.";
+    EXPECT_EQ(executions(Cron("0 30 2,3 * * * *"), SPRING, 0, 23), (List{"1:30"})) << "Not twice at 03:30.";
+    EXPECT_EQ(executions(Cron("0 10,45 2-3 * * * *"), SPRING, 0, 23), (List{"1:10", "1:45"}));
 }
 
 /// 03:00 becomes 02:00 (01:00 UTC)
 TEST_F(ClockChangeTest, AUTUMN) {
     using List = std::vector<std::string>;
 
-    EXPECT_EQ(executions(Cron("0 */30 * * * * *"), AUTUMN, 0, 3), (List {"0:0", "0:30", "1:0", "1:30", "2:0", "2:30"}));
-    EXPECT_EQ(executions(Cron("0 50 * * * * *"), AUTUMN, 0, 3), (List {"0:50", "1:50", "2:50"}));
-    EXPECT_EQ(executions(Cron("0 30 2 * * * *"), AUTUMN, 0, 23), (List {"0:30"})) << "Only the first 02:30.";
+    EXPECT_EQ(executions(Cron("0 */30 * * * * *"), AUTUMN, 0, 3), (List{"0:0", "0:30", "1:0", "1:30", "2:0", "2:30"}));
+    EXPECT_EQ(executions(Cron("0 50 * * * * *"), AUTUMN, 0, 3), (List{"0:50", "1:50", "2:50"}));
+    EXPECT_EQ(executions(Cron("0 30 2 * * * *"), AUTUMN, 0, 23), (List{"0:30"})) << "Only the first 02:30.";
 }
 
 TEST_F(ClockChangeTest, FAR_EXECUTION) {
-    const auto summer = std::chrono::sys_days {std::chrono::year {2027} / 7 / 1};
-    const auto new_year = std::chrono::sys_days {std::chrono::year {2028} / 1 / 1} - std::chrono::hours(1);
+    const auto summer = std::chrono::sys_days{std::chrono::year{2027} / 7 / 1};
+    const auto new_year = std::chrono::sys_days{std::chrono::year{2028} / 1 / 1} - std::chrono::hours(1);
     EXPECT_EQ(Cron("0 0 0 1 1 * *").next_execution_after(TimePoint(summer)), TimePoint(new_year));
     EXPECT_EQ(Cron("0 0 * 1 1 * *").next_execution_after(TimePoint(summer)), TimePoint(new_year));
 }

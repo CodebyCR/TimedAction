@@ -115,13 +115,13 @@ private:
         [[nodiscard]]
         auto to_local_seconds() const -> std::chrono::local_seconds {
             const auto date = std::chrono::year{year} /
-                              std::chrono::month{static_cast<unsigned>(month)} /
-                              std::chrono::day{static_cast<unsigned>(day)};
+                    std::chrono::month{static_cast<unsigned>(month)} /
+                    std::chrono::day{static_cast<unsigned>(day)};
 
             return std::chrono::local_days{date} +
-                   std::chrono::hours{hour} +
-                   std::chrono::minutes{minute} +
-                   std::chrono::seconds{second};
+                    std::chrono::hours{hour} +
+                    std::chrono::minutes{minute} +
+                    std::chrono::seconds{second};
         }
 
         auto restart_month() -> void {
@@ -297,12 +297,12 @@ public:
     [[nodiscard]]
     auto to_string() const -> std::string {
         return seconds.get_raw_value() + ' ' +
-               minutes.get_raw_value() + ' ' +
-               hours.get_raw_value() + ' ' +
-               daysOfMonth.get_raw_value() + ' ' +
-               months.get_raw_value() + ' ' +
-               daysOfWeek.get_raw_value() + ' ' +
-               years.get_raw_value();
+                minutes.get_raw_value() + ' ' +
+                hours.get_raw_value() + ' ' +
+                daysOfMonth.get_raw_value() + ' ' +
+                months.get_raw_value() + ' ' +
+                daysOfWeek.get_raw_value() + ' ' +
+                years.get_raw_value();
     }
 
     /// <code>std::nullopt</code> if the time zone of the scheduler is used.
@@ -496,8 +496,8 @@ public:
     /// If the current batch is empty, the next execution times after now are loaded.
     auto resume_execution_times() -> Cron& {
         const auto start = execution_times.empty()
-                                   ? get_time_zone_or_local().now()
-                                   : execution_times.back();
+                ? get_time_zone_or_local().now()
+                : execution_times.back();
         execution_times = get_execution_times_after(start);
         return *this;
     }

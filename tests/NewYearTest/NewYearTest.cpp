@@ -110,7 +110,7 @@ private:
             std::this_thread::sleep_for(*duration);
             events.add("stop", name);
         };
-        jobs[name] = scheduler->add(ActionCapsule {
+        jobs[name] = scheduler->add(ActionCapsule{
                 .name = name,
                 .execution_timer = std::make_shared<Cron>(parts.at(1), zone),
                 .action = std::move(action),
@@ -156,7 +156,7 @@ private:
         for(auto const& line: read_lines(folder / "deny.txt")) {
             add_deny_rule(line);
         }
-        jobs["interval"] = scheduler->add(ActionCapsule {
+        jobs["interval"] = scheduler->add(ActionCapsule{
                 .name = "interval",
                 .execution_timer = std::make_shared<IntervalExecution>(seconds(2)),
                 .action = [this] { events.add("run", "interval"); },
@@ -170,7 +170,7 @@ private:
 
     /// Steps which are already over are left out, after a crash the program is started again in the middle
     auto change_around_midnight() -> void {
-        const auto steps = std::vector<std::pair<milliseconds, std::function<void()>>> {
+        const auto steps = std::vector<std::pair<milliseconds, std::function<void()>>>{
                 {seconds(-50), [this] { write_file("from-the-future.txt", std::chrono::hours(24)); }},
                 {milliseconds(-10500), [this] {
                      events.add("ctl", "pause");

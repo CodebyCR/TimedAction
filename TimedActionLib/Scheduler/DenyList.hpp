@@ -85,7 +85,7 @@ public:
           time_zone(capsule.time_zone),
           unit(get_unit(minutes, hours)) {
         const auto fields = capsule.minute + ' ' + capsule.hour + ' ' + capsule.dayOfMonth + ' ' +
-                            capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
+                capsule.month + ' ' + capsule.weekday + ' ' + capsule.year;
         if(fields == "* * * * * *") {
             throw std::invalid_argument("A deny rule needs at least one field, otherwise no job would be executed.");
         }
@@ -112,11 +112,11 @@ public:
         const auto year = static_cast<int>(date.year());
 
         return daysOfWeek.contains(static_cast<int>(std::chrono::weekday{day_point}.c_encoding())) &&
-               daysOfMonth.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
-               months.contains(static_cast<int>(static_cast<unsigned>(date.month()))) &&
-               years.next(year) == year &&
-               hours.contains(static_cast<int>(time_of_day.hours().count())) &&
-               minutes.contains(static_cast<int>(time_of_day.minutes().count()));
+                daysOfMonth.contains(static_cast<int>(static_cast<unsigned>(date.day()))) &&
+                months.contains(static_cast<int>(static_cast<unsigned>(date.month()))) &&
+                years.next(year) == year &&
+                hours.contains(static_cast<int>(time_of_day.hours().count())) &&
+                minutes.contains(static_cast<int>(time_of_day.minutes().count()));
     }
 
     /// The start of the next day, hour or minute, depending on the fields of the rule.
@@ -207,7 +207,7 @@ public:
         for(std::size_t step = 0; step < MAX_STEPS && time_point - denied_time < MAX_PERIOD; ++step) {
             const auto* const rule = find_rule(time_point);
             if(rule == nullptr) {
-                last_period = Period {.start = denied_time, .searched_until = time_point, .end = time_point};
+                last_period = Period{.start = denied_time, .searched_until = time_point, .end = time_point};
                 return time_point;
             }
             if(last_period && last_period->contains(time_point)) {
@@ -223,7 +223,7 @@ public:
                     ? next
                     : TimePoint(std::chrono::floor<std::chrono::minutes>(time_point) + std::chrono::minutes(1));
         }
-        last_period = Period {.start = denied_time, .searched_until = time_point, .end = std::nullopt};
+        last_period = Period{.start = denied_time, .searched_until = time_point, .end = std::nullopt};
         return std::nullopt;
     }
 

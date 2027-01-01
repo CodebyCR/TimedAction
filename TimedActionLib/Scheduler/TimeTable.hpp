@@ -50,7 +50,7 @@ private:
         /// Empty after the last execution and while the job is paused
         std::optional<TimePoint> next_execution;
         /// The next execution is the first allowed one after this time point
-        TimePoint searched_from {};
+        TimePoint searched_from{};
         bool is_paused = false;
         /// Does the deny list skip executions before the next one? Without a next one, all are denied.
         bool is_denied = false;
@@ -90,7 +90,7 @@ private:
 
     /// To notice that the system clock was set back
     std::optional<TimePoint> last_watch;
-    LocalTimeZoneObserver local_time_zone {std::chrono::system_clock::now()};
+    LocalTimeZoneObserver local_time_zone{std::chrono::system_clock::now()};
 
     /// The job which is started at the moment, <code>drop</code> has to wait for it
     Schedulable const* starting_action = nullptr;
@@ -380,7 +380,7 @@ private:
             listener = _listen;
             std::erase_if(entries, [this, &finished](Entry const& entry) {
                 const bool is_finished = !entry.next_execution && !entry.is_paused && !entry.is_denied &&
-                                         !entry.is_missed && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
+                        !entry.is_missed && !entry.missed_since && !entry.action->is_running() && end_action(*entry.action);
                 if(is_finished) {
                     forget(entry);
                     finished.push_back(entry.action);
@@ -419,7 +419,7 @@ public:
             if(find_entry(action) != entries.end()) {
                 return false;
             }
-            auto entry = Entry {.action = action, .next_execution = std::nullopt};
+            auto entry = Entry{.action = action, .next_execution = std::nullopt};
             const auto now = std::chrono::system_clock::now();
             set_next_execution(entry, now);
             entry.is_recorded = can_be_recorded(*action);

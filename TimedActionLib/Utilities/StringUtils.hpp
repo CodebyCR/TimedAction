@@ -30,7 +30,7 @@ namespace StringUtils {
     /// Remove all chars out of the given string where equals the given char.<br/>
     /// Optional with case sensitive comparison, default is case insensitive.
     [[nodiscard]]
-    static auto erase(std::string_view str, char character, bool case_sensitive=false) -> std::string {
+    static auto erase(std::string_view str, char character, bool case_sensitive = false) -> std::string {
         std::string result;
         std::ranges::copy_if(str, std::back_inserter(result), [&](char c) {
             return case_sensitive
@@ -75,7 +75,7 @@ namespace StringUtils {
 
     static auto split_by(std::string_view str, const char delimiter) -> std::vector<std::string> {
         auto result = std::vector<std::string>();
-        auto start = std::size_t {0};
+        auto start = std::size_t{0};
         auto end = str.find_first_of(delimiter);
 
         while(end <= std::string::npos) {
@@ -97,9 +97,9 @@ namespace StringUtils {
     /// Erase leading and trailing whitespaces & line breaks from the given string.
     [[nodiscard]]
     static auto trim(std::string_view input) -> std::string_view {
-//        auto trimChar = [](char c) { return std::isspace(c); };
-//        auto start = std::ranges::find_if_not(input, trimChar);
-//        auto end = std::ranges::find_if_not(input | std::views::reverse, trimChar).base();
+        //        auto trimChar = [](char c) { return std::isspace(c); };
+        //        auto start = std::ranges::find_if_not(input, trimChar);
+        //        auto end = std::ranges::find_if_not(input | std::views::reverse, trimChar).base();
         auto start = input.find_first_not_of(" \t\n\r\f\v");
         auto end = input.find_last_not_of(" \t\n\r\f\v");
 
@@ -183,7 +183,7 @@ namespace StringUtils {
 
     static auto is_number(std::string_view str) -> bool {
         return !str.empty() &&
-               std::ranges::find_if_not(str, [](char c) { return c >= '0' && c <= '9'; }) == str.end();
+                std::ranges::find_if_not(str, [](char c) { return c >= '0' && c <= '9'; }) == str.end();
     }
 
     static auto to_upper(std::string& str) -> void {
@@ -200,7 +200,7 @@ namespace StringUtils {
             }
         }
         return count;
-//        return std::ranges::count(str, character);
+        //        return std::ranges::count(str, character);
         // ? compiler support for std::ranges::count
         // apple clang | yes
     }
@@ -212,20 +212,21 @@ namespace StringUtils {
         std::string currentString;
         std::size_t count = 0;
 
-        for (char c : str) {
-            if (c == mask) {
+        for(char c: str) {
+            if(c == mask) {
                 count++;
             }
 
-            if (c == delimiter && count % 2 == 0) {
+            if(c == delimiter && count % 2 == 0) {
                 result.push_back(currentString);
                 currentString.clear();
-            } else {
+            }
+            else {
                 currentString += c;
             }
         }
 
-        if (!currentString.empty()) {
+        if(!currentString.empty()) {
             result.push_back(currentString);
         }
 
@@ -245,10 +246,14 @@ namespace StringUtils {
         std::string currentString;
         bool closed_mask = true;
 
-//        std::ranges::for_each(input, [&](char c) {
+        //        std::ranges::for_each(input, [&](char c) {
         std::ranges::for_each(input, [&](char c) {
-            if(c == start_mask) { closed_mask = false; }
-            else if(c == end_mask) { closed_mask = true; }
+            if(c == start_mask) {
+                closed_mask = false;
+            }
+            else if(c == end_mask) {
+                closed_mask = true;
+            }
 
             if(c == delimiter && closed_mask) {
                 result.push_back(currentString);
@@ -272,7 +277,7 @@ namespace StringUtils {
     static auto ignore_mask_split(std::string_view str,
                                   const char delimiter,
                                   const char start_mask,
-                                  const char end_mask ) -> std::vector<std::string> {
+                                  const char end_mask) -> std::vector<std::string> {
         return start_mask == end_mask
                 ? save_split(str, delimiter, start_mask)
                 : solid_split(str, delimiter, start_mask, end_mask);

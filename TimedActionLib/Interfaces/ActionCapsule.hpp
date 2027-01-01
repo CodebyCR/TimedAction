@@ -6,8 +6,8 @@
 
 #include "../Container/Action.hpp"
 #include "../Notification/JobLog.hpp"
-#include "Timeable.hpp"
 #include "Priority.hpp"
+#include "Timeable.hpp"
 #include <chrono>
 #include <functional>
 #include <memory>

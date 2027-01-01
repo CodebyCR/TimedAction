@@ -48,9 +48,9 @@ TEST_F(ConfigJSONTest, SUB_MAPS) {
         "Scheduler": { "Date Format": "dd MMM YYYY - HH:MM:SS", "Max Threads": "4" }
     })");
 
-    EXPECT_EQ(config.get_optional_map("Watcher"), (StringMap {{"Watch Interval", "1000"}}));
+    EXPECT_EQ(config.get_optional_map("Watcher"), (StringMap{{"Watch Interval", "1000"}}));
     EXPECT_EQ(config.get_optional_map("Scheduler"),
-              (StringMap {{"Date Format", "dd MMM YYYY - HH:MM:SS"}, {"Max Threads", "4"}}));
+              (StringMap{{"Date Format", "dd MMM YYYY - HH:MM:SS"}, {"Max Threads", "4"}}));
     EXPECT_EQ(config.get_optional_map("Missing"), std::nullopt);
 }
 
@@ -93,24 +93,24 @@ TEST_F(ConfigJSONTest, ORDER_AND_OTHER_VALUES_REMAIN) {
 }
 
 TEST_F(ConfigJSONTest, LAST_VALUE_OF_A_DUPLICATE_KEY_COUNTS) {
-    EXPECT_EQ(parse(R"({"a": {"k": "1", "k": "2"}})").get_optional_map("a"), (StringMap {{"k", "2"}}));
+    EXPECT_EQ(parse(R"({"a": {"k": "1", "k": "2"}})").get_optional_map("a"), (StringMap{{"k", "2"}}));
 }
 
 TEST_F(ConfigJSONTest, EMPTY_OBJECTS) {
     EXPECT_EQ(parse("{}").to_string(), "{\n}");
-    EXPECT_EQ(parse(R"({"a": {}})").get_optional_map("a"), StringMap {});
+    EXPECT_EQ(parse(R"({"a": {}})").get_optional_map("a"), StringMap{});
     EXPECT_EQ(parse(R"({"a": { }})").to_string(), "{\n    \"a\": {\n    }\n}");
 }
 
 TEST_F(ConfigJSONTest, SPECIAL_CHARACTERS_IN_STRINGS) {
-    EXPECT_EQ(parse(R"({"a": {"k": "x, y: {z}"}, "b": {"k": "}"}})").get_optional_map("a"), (StringMap {{"k", "x, y: {z}"}}));
+    EXPECT_EQ(parse(R"({"a": {"k": "x, y: {z}"}, "b": {"k": "}"}})").get_optional_map("a"), (StringMap{{"k", "x, y: {z}"}}));
     EXPECT_EQ(parse(R"({"a": "x, y: z"})").to_string(), "{\n    \"a\": \"x, y: z\"\n}");
-    EXPECT_EQ(parse(R"({"a": {"k": "say \"hi\", ok"}})").get_optional_map("a"), (StringMap {{"k", "say \"hi\", ok"}}));
+    EXPECT_EQ(parse(R"({"a": {"k": "say \"hi\", ok"}})").get_optional_map("a"), (StringMap{{"k", "say \"hi\", ok"}}));
 }
 
 TEST_F(ConfigJSONTest, WINDOWS_PATH_ROUND_TRIP) {
     auto config = parse(R"({"Log": {"Log folder": "C:\\Users\\Test\\"}})");
-    const auto expected = StringMap {{"Log folder", R"(C:\Users\Test\)"}};
+    const auto expected = StringMap{{"Log folder", R"(C:\Users\Test\)"}};
 
     EXPECT_EQ(config.get_optional_map("Log"), expected);
     EXPECT_EQ(parse(config.to_string()).get_optional_map("Log"), expected);
@@ -118,7 +118,7 @@ TEST_F(ConfigJSONTest, WINDOWS_PATH_ROUND_TRIP) {
 
 TEST_F(ConfigJSONTest, OTHER_VALUES_ARE_KEPT_AS_TEXT) {
     EXPECT_EQ(parse(R"({"a": {"number": 42, "bool": true, "array": [1, 2]}})").get_optional_map("a"),
-              (StringMap {{"number", "42"}, {"bool", "true"}, {"array", "[1, 2]"}}));
+              (StringMap{{"number", "42"}, {"bool", "true"}, {"array", "[1, 2]"}}));
 }
 
 TEST_F(ConfigJSONTest, INPUT_STRING_IS_UNCHANGED) {
@@ -128,7 +128,7 @@ TEST_F(ConfigJSONTest, INPUT_STRING_IS_UNCHANGED) {
 }
 
 TEST_F(ConfigJSONTest, MALFORMED_INPUT) {
-    const auto malformed_inputs = std::vector<std::string> {
+    const auto malformed_inputs = std::vector<std::string>{
             "text",
             "{",
             R"({"a"})",
@@ -152,7 +152,7 @@ TEST_F(ConfigJSONTest, MALFORMED_INPUT) {
 
 TEST_F(ConfigJSONTest, ESCAPE_SEQUENCES) {
     auto config = parse(R"({"a": {"k": "x\ny\t\/\u00fc\u20ac\ud83d\ude00"}})");
-    const auto expected = StringMap {{"k", "x\ny\t/\xC3\xBC\xE2\x82\xAC\xF0\x9F\x98\x80"}};
+    const auto expected = StringMap{{"k", "x\ny\t/\xC3\xBC\xE2\x82\xAC\xF0\x9F\x98\x80"}};
 
     EXPECT_EQ(config.get_optional_map("a"), expected);
     EXPECT_EQ(parse(config.to_string()).get_optional_map("a"), expected);
@@ -172,7 +172,7 @@ TEST_F(ConfigJSONTest, EMPTY_INPUT) {
 TEST_F(ConfigJSONTest, READ_WINDOWS_FILE) {
     /// Byte order mark and Windows line endings
     write_file("\xEF\xBB\xBF{\r\n  \"a\": {\r\n    \"k\": \"v\"\r\n  }\r\n}\r\n");
-    EXPECT_EQ(ConfigJSON(file_path).get_optional_map("a"), (StringMap {{"k", "v"}}));
+    EXPECT_EQ(ConfigJSON(file_path).get_optional_map("a"), (StringMap{{"k", "v"}}));
 }
 
 TEST_F(ConfigJSONTest, INSERT_WRITES_THE_FILE) {
@@ -183,6 +183,6 @@ TEST_F(ConfigJSONTest, INSERT_WRITES_THE_FILE) {
     config.insert_into_sub_map("b", "path", R"(C:\logs)");
 
     auto reloaded = ConfigJSON(file_path);
-    EXPECT_EQ(reloaded.get_optional_map("a"), (StringMap {{"k", "new"}}));
-    EXPECT_EQ(reloaded.get_optional_map("b"), (StringMap {{"path", R"(C:\logs)"}}));
+    EXPECT_EQ(reloaded.get_optional_map("a"), (StringMap{{"k", "new"}}));
+    EXPECT_EQ(reloaded.get_optional_map("b"), (StringMap{{"path", R"(C:\logs)"}}));
 }

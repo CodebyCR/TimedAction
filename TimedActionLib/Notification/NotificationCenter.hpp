@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../Utilities/Console.hpp"
-#include "../Utilities/Dispacher.hpp"
+#include "../Utilities/Dispatcher.hpp"
 #include "JobLog.hpp"
 #include <cstddef>
 #include <exception>

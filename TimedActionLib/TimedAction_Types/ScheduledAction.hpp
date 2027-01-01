@@ -7,8 +7,8 @@
 #include "../Container/CancelToken.hpp"
 #include "../Container/JobOptions.hpp"
 #include "../Interfaces/ActionCapsule.hpp"
-#include "../Interfaces/Schedulable.hpp"
 #include "../Interfaces/Priority.hpp"
+#include "../Interfaces/Schedulable.hpp"
 #include "../Notification/JobLog.hpp"
 #include "../Notification/NotificationCenter.hpp"
 #include "../Scheduler/ThreadPool.hpp"
@@ -187,8 +187,8 @@ private:
     auto reserve_execution() -> Reservation {
         const std::lock_guard<std::mutex> lock(state->mutex);
         const bool is_allowed = allow_parallel_executions
-                                        ? state->waiting < thread_pool->get_max_threads()
-                                        : state->waiting == 0 && state->running.empty();
+                ? state->waiting < thread_pool->get_max_threads()
+                : state->waiting == 0 && state->running.empty();
         const bool is_other_waiting = state->waiting > 0;
         if(!is_allowed) {
             return {.generation = std::nullopt, .is_other_waiting = is_other_waiting};

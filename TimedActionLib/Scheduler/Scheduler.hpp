@@ -12,7 +12,7 @@
 #include "../TimedAction_Types/ScheduledAction.hpp"
 #include "../Utilities/Console.hpp"
 #include "../Utilities/DateFormat.hpp"
-#include "../Utilities/Dispacher.hpp"
+#include "../Utilities/Dispatcher.hpp"
 #include "DenyList.hpp"
 #include "ExecutionHistory.hpp"
 #include "ThreadPool.hpp"

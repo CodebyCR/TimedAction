@@ -72,7 +72,7 @@ The [New Year test](../tests/NewYearTest/ReadMe.md) is a longer run with fixed d
 
 ### Code Style (clang-tidy)
 
-clang-tidy runs automatically during the build and fails it on code style violations (see `.clang-tidy`).
+clang-tidy runs automatically during the build and fails it on code style violations (see `.clang-tidy`). All rules are described in [Code Style](../docs/Code_Style.md).
 
 ```bash
     # macOS: install clang-tidy & clang-format

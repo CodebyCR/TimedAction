@@ -63,11 +63,12 @@ protected:
     [[nodiscard]]
     auto create_job(std::shared_ptr<Timeable> timer = std::make_shared<IntervalExecution>(hours(2)), bool const ignore_deny_list = false,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance()) -> std::shared_ptr<ScheduledAction> {
-        return std::make_shared<ScheduledAction>(ActionCapsule {
+        auto capsule = ActionCapsule{
                 .name = "daily backup",
                 .execution_timer = std::move(timer),
                 .action = [this] { ++executions; },
-                .ignore_deny_list = ignore_deny_list}, false, std::move(thread_pool));
+                .ignore_deny_list = ignore_deny_list};
+        return std::make_shared<ScheduledAction>(std::move(capsule), false, std::move(thread_pool));
     }
 
     static auto watch(TimeTable& time_table, ScheduledAction& job, system_clock::time_point const& now = system_clock::now()) -> void {
@@ -133,7 +134,7 @@ TEST_F(CatchUpTest, WITHOUT_HISTORY) {
 TEST_F(CatchUpTest, SINGLE_EXECUTION_IN_THE_PAST) {
     set_last_start("daily backup", hours(24));
     const auto missed_time = LocalTime::to_tm(LocalTime::from_system_time(system_clock::now() - hours(5)));
-    const auto job = create_job(std::make_shared<ExecutionList>(std::vector<std::tm> {missed_time}));
+    const auto job = create_job(std::make_shared<ExecutionList>(std::vector<std::tm>{missed_time}));
     {
         const auto time_table = create_time_table();
         ASSERT_TRUE(time_table->add(job)) << "It has no upcoming, but a missed execution.";
@@ -249,7 +250,7 @@ TEST_F(CatchUpTest, EXECUTION_WHICH_NEVER_BEGAN_IS_STILL_MISSED) {
 
 TEST_F(CatchUpTest, START_IS_SAVED_BEFORE_THE_ACTION) {
     /// If the action crashes the program, it must not be repeated after each restart
-    const auto names = std::vector<std::string> {"first", "second", "third"};
+    const auto names = std::vector<std::string>{"first", "second", "third"};
     for(auto const& name: names) {
         set_last_start(name, hours(24));
     }
@@ -260,10 +261,11 @@ TEST_F(CatchUpTest, START_IS_SAVED_BEFORE_THE_ACTION) {
     auto saved = std::vector<system_clock::time_point>();
     auto jobs = std::vector<std::shared_ptr<ScheduledAction>>();
     for(auto const& name: names) {
-        jobs.push_back(std::make_shared<ScheduledAction>(ActionCapsule {
+        auto capsule = ActionCapsule{
                 .name = name,
                 .execution_timer = std::make_shared<IntervalExecution>(hours(2)),
-                .action = [this, name, &saved] { saved.push_back(get_last_start(name).value()); }}, false, pool));
+                .action = [this, name, &saved] { saved.push_back(get_last_start(name).value()); }};
+        jobs.push_back(std::make_shared<ScheduledAction>(std::move(capsule), false, pool));
         ASSERT_TRUE(time_table->add(jobs.back()));
     }
 

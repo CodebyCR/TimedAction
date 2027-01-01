@@ -43,7 +43,7 @@ TEST(TimeZoneLiteralsTest, INVALID) {
 
 /// Each time zone has to be known on all platforms, otherwise the literal throws an exception.
 TEST(TimeZoneLiteralsTest, ALL) {
-    const auto crons = std::vector<Cron> {
+    const auto crons = std::vector<Cron>{
             "0 0 12 * * * *"_UTC, "0 0 12 * * * *"_AD, "0 0 12 * * * *"_AE, "0 0 12 * * * *"_AF, "0 0 12 * * * *"_AG, "0 0 12 * * * *"_AI,
             "0 0 12 * * * *"_AL, "0 0 12 * * * *"_AM, "0 0 12 * * * *"_AO, "0 0 12 * * * *"_AR, "0 0 12 * * * *"_AS, "0 0 12 * * * *"_AT,
             "0 0 12 * * * *"_AW, "0 0 12 * * * *"_AX, "0 0 12 * * * *"_AZ, "0 0 12 * * * *"_BA, "0 0 12 * * * *"_BB, "0 0 12 * * * *"_BD,

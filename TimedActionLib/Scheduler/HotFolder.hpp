@@ -107,7 +107,7 @@ private:
         if(error) {
             return std::nullopt;
         }
-        return FileState {.size = size, .modified = modified};
+        return FileState{.size = size, .modified = modified};
     }
 
     /// Returns the current files or <code>std::nullopt</code> if the folder can't be read.
@@ -168,7 +168,7 @@ private:
         file.is_locked = false;
 
         const auto result = std::make_shared<Result>();
-        const auto execution = std::make_shared<ScheduledAction>(name, nullptr, [action = this->action, path = std::filesystem::path(path), result](JobLog& log) {
+        const auto process_file = [action = this->action, path = std::filesystem::path(path), result](JobLog& log) {
             const auto finish = [&path, &result] {
                 result->state = get_state(path);
                 result->is_executed = true;
@@ -187,8 +187,9 @@ private:
                 throw;
             }
             finish();
-        }, false, priority, thread_pool, notification_center,
-           JobOptions {.expected_duration = expected_duration});
+        };
+        const auto execution = std::make_shared<ScheduledAction>(name, nullptr, process_file, false, priority, thread_pool, notification_center,
+                                                                 JobOptions{.expected_duration = expected_duration});
 
         Console::print_line("[ HotFolder | FOUND ] -> '" + name + "'");
         try {
@@ -242,7 +243,7 @@ public:
         });
 
         for(auto const& [path, state]: *current_files) {
-            const auto [entry, is_new] = files.try_emplace(path, File {.state = state});
+            const auto [entry, is_new] = files.try_emplace(path, File{.state = state});
             auto& file = entry->second;
             if(is_new || file.execution) {
                 continue;

@@ -62,7 +62,7 @@ protected:
 
     [[nodiscard]]
     auto create(HotFolder::FileAction const& action = nullptr) -> std::shared_ptr<HotFolder> {
-        return std::make_shared<HotFolder>(folder, [this, action](std::filesystem::path const& file, JobLog& log) {
+        const auto record = [this, action](std::filesystem::path const& file, JobLog& log) {
             {
                 const std::lock_guard<std::mutex> lock(mutex);
                 executed.push_back(file.filename().string());
@@ -70,7 +70,8 @@ protected:
             if(action) {
                 action(file, log);
             }
-        }, Priority::MEDIUM, std::chrono::seconds(1), pool, center);
+        };
+        return std::make_shared<HotFolder>(folder, record, Priority::MEDIUM, std::chrono::seconds(1), pool, center);
     }
 
     /// Checks the folder one interval later
@@ -100,11 +101,11 @@ TEST_F(HotFolderTest, EXECUTES_EACH_FILE_ONCE) {
     std::filesystem::create_directories(folder / "subfolder");
     const auto hot_folder = create();
     check_all(hot_folder);
-    EXPECT_EQ(get_executed(), (std::vector<std::string> {"a.txt"}));
+    EXPECT_EQ(get_executed(), (std::vector<std::string>{"a.txt"}));
 
     write("b.txt", "new");
     check_all(hot_folder);
-    EXPECT_EQ(get_executed(), (std::vector<std::string> {"a.txt", "b.txt"}));
+    EXPECT_EQ(get_executed(), (std::vector<std::string>{"a.txt", "b.txt"}));
 }
 
 TEST_F(HotFolderTest, GROWING_FILE_IS_NOT_TOUCHED) {
@@ -214,13 +215,14 @@ TEST_F(HotFolderTest, DISCARDED_FILES_ARE_EXECUTED_LATER) {
 TEST_F(HotFolderTest, USED_BY_THE_SCHEDULER) {
     const auto scheduler = Scheduler::get_instance();
     std::atomic<int> count = 0;
-    auto hot_folder = std::make_shared<HotFolder>(folder, [&](std::filesystem::path const& file, JobLog&) {
+    const auto process_file = [&](std::filesystem::path const& file, JobLog&) {
         /// A job can use the scheduler
         static_cast<void>(scheduler->get_runtime_info());
         scheduler->drop(std::shared_ptr<Schedulable>());
         std::filesystem::remove(file);
         ++count;
-    }, Priority::HIGH, milliseconds(5));
+    };
+    auto hot_folder = std::make_shared<HotFolder>(folder, process_file, Priority::HIGH, milliseconds(5));
 
     for(int file = 0; file < 20; ++file) {
         write(std::to_string(file) + ".txt", "content");

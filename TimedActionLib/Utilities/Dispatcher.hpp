@@ -13,10 +13,9 @@
 #include <string_view>
 #include <system_error>
 
-class Dispatcher{
+class Dispatcher {
 public:
-
-    Dispatcher(){
+    Dispatcher() {
         const std::string scheduler_json = ENV::get_env_variable("Scheduler_json");
         env = ENV::Environment::getInstance(scheduler_json);
     }
@@ -28,8 +27,8 @@ public:
 
     static auto to_bool_or_else(std::optional<std::string> const& value, bool default_value = false) -> bool {
         return value
-               ? value.value() == "true"
-               : default_value;
+                ? value.value() == "true"
+                : default_value;
     }
 
     static auto to_int_or_else(std::optional<std::string> const& value, int default_value = 0) -> int {
@@ -49,4 +48,3 @@ public:
 private:
     std::shared_ptr<ENV::Environment> env;
 };
-
