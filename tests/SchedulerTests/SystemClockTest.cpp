@@ -22,6 +22,8 @@
 #include "../../TimedActionLib/TimedAction_Types/ScheduledAction.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::hours;
 using std::chrono::minutes;
 using std::chrono::seconds;

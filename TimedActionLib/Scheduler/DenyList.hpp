@@ -18,6 +18,7 @@
 #include <string>
 #include <utility>
 
+namespace TimedAction {
 
 /// For designated initializer deny rules, the fields have the same format as those of a cron expression.
 ///
@@ -237,3 +238,5 @@ public:
         return !find_end(denied_time) && last_period && last_period->searched_until - last_period->start >= MAX_PERIOD;
     }
 };
+
+}    // namespace TimedAction

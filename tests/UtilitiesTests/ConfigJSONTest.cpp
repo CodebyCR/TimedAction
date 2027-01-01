@@ -12,6 +12,8 @@
 #include "../../TimedActionLib/Utilities/ConfigJSON.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 using StringMap = std::map<std::string, std::string>;
 

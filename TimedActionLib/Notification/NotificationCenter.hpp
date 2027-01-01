@@ -20,6 +20,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// Which executions are reported?
 enum class Notify {
@@ -176,3 +177,5 @@ public:
         }
     }
 };
+
+}    // namespace TimedAction

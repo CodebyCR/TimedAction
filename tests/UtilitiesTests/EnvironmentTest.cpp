@@ -12,6 +12,8 @@
 #include "../../TimedActionLib/Utilities/Environment.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 TEST(EnvironmentTest, LOOKUP) {
     const auto path = std::filesystem::path(::testing::TempDir()) / "TimedAction_EnvironmentTest.json";

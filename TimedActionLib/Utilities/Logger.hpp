@@ -9,6 +9,8 @@
 #include <sstream>
 #include <string_view>
 
+namespace TimedAction {
+
 class Logger : public std::streambuf {
 private:
     /// Map key
@@ -130,3 +132,5 @@ public:
 
 // a methode to toggle the output also to cout
 // a methode to set a logfile path
+
+}    // namespace TimedAction

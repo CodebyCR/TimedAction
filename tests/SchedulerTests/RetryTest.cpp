@@ -19,20 +19,22 @@
 #include "../../TimedActionLib/TimedAction_Types/ScheduledAction.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::milliseconds;
 using std::chrono::steady_clock;
 
 namespace {
-    auto wait_until(std::function<bool()> const& condition) -> bool {
-        const auto end = steady_clock::now() + std::chrono::seconds(10);
-        while(!condition()) {
-            if(steady_clock::now() > end) {
-                return false;
-            }
-            std::this_thread::sleep_for(milliseconds(1));
+auto wait_until(std::function<bool()> const& condition) -> bool {
+    const auto end = steady_clock::now() + std::chrono::seconds(10);
+    while(!condition()) {
+        if(steady_clock::now() > end) {
+            return false;
         }
-        return true;
+        std::this_thread::sleep_for(milliseconds(1));
     }
+    return true;
+}
 }    // namespace
 
 /// Timeouts, retries and skipped executions

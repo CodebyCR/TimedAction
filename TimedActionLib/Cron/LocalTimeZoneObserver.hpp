@@ -12,6 +12,7 @@
 #include <optional>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### LocalTimeZoneObserver
 /// Notices when the system gets another time zone while the program is running.
@@ -72,3 +73,5 @@ public:
         return is_changed;
     }
 };
+
+}    // namespace TimedAction

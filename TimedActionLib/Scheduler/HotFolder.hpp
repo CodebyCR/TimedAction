@@ -25,6 +25,7 @@
 #include <system_error>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### HotFolder
 /// Executes an action for each file in a folder, also for those which already exist at the start.
@@ -280,3 +281,5 @@ public:
         }
     }
 };
+
+}    // namespace TimedAction

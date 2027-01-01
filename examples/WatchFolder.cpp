@@ -12,6 +12,8 @@
 #include <memory>
 #include <thread>
 
+using namespace TimedAction;
+
 
 /// Processes each file which is put into a folder.
 auto main() -> int {

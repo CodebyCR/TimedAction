@@ -18,6 +18,8 @@
 #include "../../TimedActionLib/Scheduler/Scheduler.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::milliseconds;
 
 

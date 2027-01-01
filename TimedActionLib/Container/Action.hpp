@@ -13,6 +13,7 @@
 #include <utility>
 #include <variant>
 
+namespace TimedAction {
 
 /// ### Action
 /// The function of a job, it can take the log and the cancel token of its execution:
@@ -69,3 +70,5 @@ public:
         }
     }
 };
+
+}    // namespace TimedAction

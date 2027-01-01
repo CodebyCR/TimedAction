@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### WeekdayPart
 /// The day of the week field of a cron expression.
@@ -113,3 +114,5 @@ public:
                 (last_occurrences.test(weekday) && day + 7 > last_day);
     }
 };
+
+}    // namespace TimedAction

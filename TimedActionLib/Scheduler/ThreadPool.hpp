@@ -25,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### ThreadPool
 /// Executes tasks with a limited count of threads. All threads share the queue,
@@ -231,3 +232,5 @@ public:
         return state->queue.size();
     }
 };
+
+}    // namespace TimedAction

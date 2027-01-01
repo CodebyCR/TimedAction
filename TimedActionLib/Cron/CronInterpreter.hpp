@@ -14,6 +14,7 @@
 #include <string>
 #include <string_view>
 
+namespace TimedAction {
 
 namespace CronInterpreter {
 
@@ -81,3 +82,5 @@ namespace CronInterpreter {
     }
 
 }    // namespace CronInterpreter
+
+}    // namespace TimedAction

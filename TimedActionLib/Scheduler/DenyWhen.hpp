@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 
+namespace TimedAction {
 
 /// ### DenyWhen
 /// Describes a denied period by named fields like `When`, the values are checked by the compiler.
@@ -49,3 +50,5 @@ struct DenyWhen {
                 .time_zone = time_zone};
     }
 };
+
+}    // namespace TimedAction

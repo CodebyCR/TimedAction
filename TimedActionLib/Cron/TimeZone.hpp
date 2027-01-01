@@ -27,6 +27,7 @@
 #include <vector>
 #endif
 
+namespace TimedAction {
 
 /// ### TimeZone
 /// Conversions between the wall clock time of a time zone and the system time.
@@ -220,3 +221,5 @@ public:
         return {.time_point = std::chrono::sys_seconds{local_time.time_since_epoch() - offset_before}, .exists = false};
     }
 };
+
+}    // namespace TimedAction

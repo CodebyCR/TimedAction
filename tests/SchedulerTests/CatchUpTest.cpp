@@ -28,6 +28,8 @@
 #include "../../TimedActionLib/Utilities/FileLock.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::hours;
 using std::chrono::system_clock;
 

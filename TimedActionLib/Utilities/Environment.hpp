@@ -13,6 +13,8 @@
 #include <string>
 #include <string_view>
 
+namespace TimedAction {
+
 namespace ENV {
 
     /// return a environment variable or an empty string
@@ -65,3 +67,5 @@ namespace ENV {
     };
 
 }    // namespace ENV
+
+}    // namespace TimedAction

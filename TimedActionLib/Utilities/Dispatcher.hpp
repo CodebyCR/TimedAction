@@ -13,6 +13,8 @@
 #include <string_view>
 #include <system_error>
 
+namespace TimedAction {
+
 class Dispatcher {
 public:
     Dispatcher() {
@@ -48,3 +50,5 @@ public:
 private:
     std::shared_ptr<ENV::Environment> env;
 };
+
+}    // namespace TimedAction

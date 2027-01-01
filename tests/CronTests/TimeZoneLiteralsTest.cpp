@@ -10,7 +10,8 @@
 #include "../../TimedActionLib/Cron/TimeZoneLiterals.hpp"
 #include <gtest/gtest.h>
 
-using namespace TimeZoneLiterals;
+using namespace TimedAction;
+using namespace TimedAction::TimeZoneLiterals;
 using namespace std::chrono_literals;
 
 

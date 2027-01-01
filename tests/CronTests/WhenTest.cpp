@@ -13,6 +13,8 @@
 #include "../../TimedActionLib/Interfaces/ActionCapsule.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 using std::chrono::August;
 using std::chrono::December;
 using std::chrono::February;

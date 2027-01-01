@@ -7,6 +7,8 @@
 #include "../../TimedActionLib/Utilities/StringUtils.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 class StringUtilsTest : public ::testing::Test {
 protected:
     void SetUp() override {

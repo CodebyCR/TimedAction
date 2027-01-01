@@ -9,6 +9,7 @@
 #include <functional>
 #include <optional>
 
+namespace TimedAction {
 
 /// The optional settings of a job, see `ActionCapsule`.
 struct JobOptions {
@@ -40,3 +41,5 @@ struct JobOptions {
     /// Runs in the thread which starts the job, usually the one of the scheduler, so it has to return quickly.
     std::function<void()> on_skipped = nullptr;
 };
+
+}    // namespace TimedAction

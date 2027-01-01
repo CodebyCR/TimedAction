@@ -9,6 +9,8 @@
 #include <memory>
 #include <thread>
 
+using namespace TimedAction;
+
 
 /// Executes a job every second and writes to its log.
 auto main() -> int {

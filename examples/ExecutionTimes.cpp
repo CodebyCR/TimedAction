@@ -9,6 +9,8 @@
 #include <iostream>
 #include <string_view>
 
+using namespace TimedAction;
+
 
 /// Prints the next three execution times.
 static auto print(std::string_view const description, When const& when) -> void {

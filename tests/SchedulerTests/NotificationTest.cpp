@@ -24,6 +24,8 @@
 #include "../../TimedActionLib/Utilities/Logger.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 /// Longer than the small string optimization, so dangling texts are found by the AddressSanitizer
 static const std::string LONG_TEXT = "a message which is long enough for the heap";

@@ -14,6 +14,8 @@
 #include <optional>
 #include <string>
 
+namespace TimedAction {
+
 struct ActionCapsule {
     std::string name;
     std::shared_ptr<Timeable> execution_timer;
@@ -61,3 +63,5 @@ struct ActionCapsule {
 ///     },
 ///     .priority = Priority::HIGH
 /// };
+
+}    // namespace TimedAction

@@ -15,6 +15,8 @@
 #include "../../TimedActionLib/Scheduler/ThreadPool.hpp"
 #include <gtest/gtest.h>
 
+using namespace TimedAction;
+
 
 /// Submits a task which blocks a thread until the flag is set.
 static auto block_thread(ThreadPool& pool, std::atomic<bool> const& is_released) -> void {

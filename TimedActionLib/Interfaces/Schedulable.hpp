@@ -17,6 +17,8 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
+
 /// ### Schedulable
 /// A job for the scheduler: a name, an execution timer and something to execute.
 class Schedulable {
@@ -108,3 +110,5 @@ public:
         return execution_timer->next_execution_in_time_zone(time_point, time_zone);
     }
 };
+
+}    // namespace TimedAction

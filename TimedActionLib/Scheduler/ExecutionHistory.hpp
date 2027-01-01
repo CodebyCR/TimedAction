@@ -22,6 +22,7 @@
 #include <system_error>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### ExecutionHistory
 /// Remembers when each job was started last, also after a restart of the program.
@@ -202,3 +203,5 @@ public:
         is_error_reported = !is_written;
     }
 };
+
+}    // namespace TimedAction

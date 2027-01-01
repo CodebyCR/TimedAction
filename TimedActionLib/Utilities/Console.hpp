@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string_view>
 
+namespace TimedAction {
 
 /// ### Console
 /// The scheduler and the jobs write from different threads,
@@ -23,3 +24,5 @@ namespace Console {
     }
 
 }    // namespace Console
+
+}    // namespace TimedAction

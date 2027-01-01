@@ -27,6 +27,7 @@
 #include "WeekdayPart.hpp"
 #include "YearPart.hpp"
 
+namespace TimedAction {
 
 /// A class to create a cron format in a more readable way.
 /// Using a builder pattern.
@@ -567,3 +568,5 @@ namespace CronExpression {
     }
 
 }    // namespace CronExpression
+
+}    // namespace TimedAction

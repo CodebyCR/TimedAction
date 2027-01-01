@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### TimeTable
 /// Contains the jobs with their next execution time and starts them when they are due.
@@ -677,3 +678,5 @@ public:
         return result;
     }
 };
+
+}    // namespace TimedAction

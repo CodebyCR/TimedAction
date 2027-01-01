@@ -17,6 +17,7 @@
 #include <thread>
 #include <utility>
 
+namespace TimedAction {
 
 /// ### DelayedTasks
 /// Executes short tasks after a delay, for example to cancel an execution after its timeout.
@@ -156,3 +157,5 @@ public:
         return state->tasks.size();
     }
 };
+
+}    // namespace TimedAction

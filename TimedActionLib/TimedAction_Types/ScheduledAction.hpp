@@ -33,6 +33,7 @@
 #include <utility>
 #include <vector>
 
+namespace TimedAction {
 
 /// ### ScheduledAction
 /// Executes its action in the thread pool.
@@ -546,3 +547,5 @@ public:
         return state->last_log;
     }
 };
+
+}    // namespace TimedAction
