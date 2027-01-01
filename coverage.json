@@ -170,25 +170,23 @@
         "total" : 162
       },
       "uncoveredLines" : [
-        46,
-        141,
-        142,
-        258,
-        259,
-        278,
-        279,
-        308,
-        309,
-        321,
-        322,
+        48,
+        143,
+        144,
+        260,
+        261,
+        280,
+        281,
+        310,
+        311,
         323,
         324,
         325,
         326,
         327,
         328,
-        338,
-        339,
+        329,
+        330,
         340,
         341,
         342,
@@ -196,8 +194,10 @@
         344,
         345,
         346,
-        353,
-        354
+        347,
+        348,
+        355,
+        356
       ]
     },
     {
@@ -517,15 +517,17 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 137,
-        "total" : 151
+        "covered" : 136,
+        "total" : 152
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 94,
+        "covered" : 93,
         "total" : 102
       },
       "uncoveredLines" : [
+        104,
+        105,
         108,
         109,
         163,
@@ -537,9 +539,9 @@
         179,
         180,
         181,
-        198,
         199,
-        200
+        200,
+        201
       ]
     },
     {
@@ -619,17 +621,15 @@
         "total" : 44
       },
       "lines" : {
-        "covered" : 402,
+        "covered" : 404,
         "total" : 418
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 270,
+        "covered" : 271,
         "total" : 280
       },
       "uncoveredLines" : [
-        173,
-        174,
         192,
         193,
         339,
@@ -768,7 +768,7 @@
         "covered" : 24,
         "total" : 24
       },
-      "path" : "TimedActionLib/Utilities/Dispacher.hpp",
+      "path" : "TimedActionLib/Utilities/Dispatcher.hpp",
       "regions" : {
         "covered" : 15,
         "total" : 15
@@ -812,23 +812,23 @@
         "total" : 21
       },
       "uncoveredLines" : [
+        66,
         67,
-        68,
+        100,
         101,
         102,
         103,
         104,
-        105,
+        106,
         107,
         108,
         109,
         110,
         111,
-        112,
+        119,
         120,
         121,
-        122,
-        123
+        122
       ]
     },
     {
@@ -837,8 +837,8 @@
         "total" : 22
       },
       "lines" : {
-        "covered" : 147,
-        "total" : 159
+        "covered" : 152,
+        "total" : 164
       },
       "path" : "TimedActionLib/Utilities/StringUtils.hpp",
       "regions" : {
@@ -867,8 +867,8 @@
     "total" : 745
   },
   "lines" : {
-    "covered" : 3907,
-    "total" : 4107
+    "covered" : 3913,
+    "total" : 4113
   },
   "name" : "TimedAction",
   "regions" : {

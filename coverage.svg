@@ -12,7 +12,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 .comet{animation:comet 4.5s ease-in-out 1.4s infinite both}
 .tip{animation:pulse 1.8s ease-in-out 1.2s infinite alternate backwards}
 @keyframes fill{from{stroke-dasharray:0 100}}
-@keyframes comet{0%{stroke-dashoffset:0;opacity:0}15%,55%{opacity:.8}70%,to{stroke-dashoffset:-95.13;opacity:0}}
+@keyframes comet{0%{stroke-dashoffset:0;opacity:0}15%,55%{opacity:.8}70%,to{stroke-dashoffset:-95.14;opacity:0}}
 @keyframes pulse{from{opacity:.15}to{opacity:1}}
 .p{animation:drift 5s linear infinite}
 .s{animation:drift 5s linear infinite,twinkle 1.6s ease-in-out infinite alternate}
@@ -57,10 +57,10 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 <circle class="p" style="--o:0.93;animation-duration:4.05s;animation-delay:-0.37s" opacity="0.93" fill="#a5b9f3" cx="34.76" cy="14.35" r="0.93"/>
 <circle class="p" style="--o:0.28;animation-duration:7.07s;animation-delay:-2.94s" opacity="0.28" fill="#7493ec" cx="105.22" cy="3.22" r="1.09"/>
 <use href="#border" stroke="#7493ec" stroke-opacity=".26" stroke-width="2"/>
-<use href="#border" class="fill" stroke="#7493ec" stroke-width="2" stroke-dasharray="95.13 100"/>
+<use href="#border" class="fill" stroke="#7493ec" stroke-width="2" stroke-dasharray="95.14 100"/>
 <use href="#border" class="comet" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2.5 100" opacity="0"/>
-<use href="#border" stroke="#7493ec" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" stroke-dasharray=".01 100" stroke-dashoffset="-95.13"/>
-<use href="#border" class="tip" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray=".01 100" stroke-dashoffset="-95.13"/>
+<use href="#border" stroke="#7493ec" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" stroke-dasharray=".01 100" stroke-dashoffset="-95.14"/>
+<use href="#border" class="tip" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray=".01 100" stroke-dashoffset="-95.14"/>
 </g>
 <text x="11" y="16.3" textLength="50.3" fill="#e6edf3" font-weight="500">coverage</text>
 <text x="67.3" y="16.3" textLength="35.6" fill="#a5b9f3" font-weight="700">95.1%</text>
