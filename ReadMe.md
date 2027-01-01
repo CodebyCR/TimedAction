@@ -109,13 +109,13 @@ Name the fields you need, the compiler checks the values (new after version 0.5.
 ```C++
 using namespace std::chrono;
 
-scheduler->add(ActionCapsule{
+scheduler->add(Job{
         .name = "report",
         .execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
         .action = [] { create_report(); }});
 ```
 
-The type name `ActionCapsule` is optional here: `scheduler->add({.name = "report", ...})` does the same.
+Up to version 0.5.0, `Job` was named `ActionCapsule`. The type name is optional here: `scheduler->add({.name = "report", ...})` does the same.
 
 | `When` | Is executed |
 |---|---|

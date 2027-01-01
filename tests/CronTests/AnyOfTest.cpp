@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "../../TimedActionLib/Cron/AnyOf.hpp"
-#include "../../TimedActionLib/Interfaces/ActionCapsule.hpp"
+#include "../../TimedActionLib/Interfaces/Job.hpp"
 #include <gtest/gtest.h>
 
 using namespace TimedAction;
@@ -77,10 +77,10 @@ TEST(AnyOfTest, FROM_A_LIST) {
 }
 
 TEST(AnyOfTest, EXECUTION_TIMER_OF_A_JOB) {
-    const auto capsule = ActionCapsule{
+    const auto description = Job{
             .name = "job",
             .execution_timer = AnyOf("0 8 13 * *", "0 8 * * FRI"),
             .action = [] {}};
-    ASSERT_NE(capsule.execution_timer, nullptr);
-    EXPECT_EQ(get_times(*capsule.execution_timer, 1), std::vector<std::string>({"01-01 08:00"}));
+    ASSERT_NE(description.execution_timer, nullptr);
+    EXPECT_EQ(get_times(*description.execution_timer, 1), std::vector<std::string>({"01-01 08:00"}));
 }

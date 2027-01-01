@@ -19,7 +19,7 @@ auto main() -> int {
     scheduler->deny({.name = "Christmas", .day_of_month = "24-26", .month = "12"});
 
     /// Only at the weekend, so it has to wait until the rule is removed
-    const auto job = scheduler->add(ActionCapsule{
+    const auto job = scheduler->add(Job{
             .name = "Backup",
             .execution_timer = std::make_shared<Cron>("0 0 3 * * SAT,SUN *"),
             .action = [](JobLog& log) { log.SUCCESS("Backup finished."); }});

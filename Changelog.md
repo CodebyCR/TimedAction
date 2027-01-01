@@ -51,6 +51,7 @@
 - New `to_output` in `Interfaces/Loggable.hpp`: connects the output with Environment Log, spdlog and other loggers with the same functions, without a dependency on them.
 - An own output can use `DateFormat::to_string`, also for the first messages of the program.
 - New public constructor of the `Scheduler` with `SchedulerOptions`: settings in code, and several schedulers with their own threads in one program. `Scheduler::get_instance()` works as before.
+- `ActionCapsule` is named `Job`, and `DenyCapsule` is named `DenyText`. The old names still work with a warning of the compiler, they are removed before 1.0.
 
 ### Version 0.5.0 (2026-12-31)
 

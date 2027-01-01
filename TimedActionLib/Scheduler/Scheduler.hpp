@@ -7,7 +7,7 @@
 #include "../Cron/Cron.hpp"
 #include "../Cron/TimeZone.hpp"
 #include "../Cron/When.hpp"
-#include "../Interfaces/ActionCapsule.hpp"
+#include "../Interfaces/Job.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Notification/NotificationCenter.hpp"
 #include "../TimedAction_Types/ScheduledAction.hpp"
@@ -76,8 +76,8 @@ public:
     /// The settings define whether its executions can run in parallel.
     ///
     /// Returns `nullptr` if it has no upcoming execution time.
-    auto add(ActionCapsule const& action) -> std::shared_ptr<Schedulable> {
-        const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions, thread_pool, notification_center);
+    auto add(Job const& job) -> std::shared_ptr<Schedulable> {
+        const auto scheduled_action = std::make_shared<ScheduledAction>(job, allow_parallel_executions, thread_pool, notification_center);
         return this->add(std::shared_ptr<Schedulable>(scheduled_action))
                 ? scheduled_action
                 : nullptr;
@@ -147,8 +147,8 @@ public:
     /// Running executions, hot folders and jobs which are started by their `start()` aren't affected.
     /// @return The id to remove the rule with `allow`.
     /// @throws std::invalid_argument If a field is invalid or all fields are missing.
-    auto deny(DenyCapsule const& capsule) -> std::size_t {
-        const auto rule = DenyRule(capsule);
+    auto deny(DenyText const& text) -> std::size_t {
+        const auto rule = DenyRule(text);
         const auto id = time_table->deny(rule);
         Console::print(Log::Level::INFO, "DenyList", "ADDED", "'" + rule.get_name() + "'" + (enable_deny_list ? "" : " (the deny list is disabled)"));
         return id;
