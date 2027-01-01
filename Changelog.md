@@ -39,6 +39,7 @@
 - `When::runtime` also takes a step: `.minute = When::runtime(When::every(minutes))`.
 - Cron expressions and deny rules know the last day of a month (`L`), the second Friday of a month (`FRI#2`) and the last one (`FRIL`). In `When`: `.day = last`, `.weekday = Friday[2]` and `.weekday = Friday[last]`.
 - Breaking: `WeekdayPart::contains` takes a date instead of the number of the weekday.
+- New `DenyWhen` to describe denied periods by named fields: `scheduler->deny(DenyWhen{.weekday = {Saturday, Sunday}})`. The compiler finds invalid values, the form with text still works.
 
 ### Version 0.5.0 (2026-12-31)
 

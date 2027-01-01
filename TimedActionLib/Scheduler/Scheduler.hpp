@@ -14,6 +14,7 @@
 #include "../Utilities/DateFormat.hpp"
 #include "../Utilities/Dispatcher.hpp"
 #include "DenyList.hpp"
+#include "DenyWhen.hpp"
 #include "ExecutionHistory.hpp"
 #include "ThreadPool.hpp"
 #include "TimeTable.hpp"
@@ -127,6 +128,9 @@ public:
     }
 
     /// Skips all executions in the given period, for example at the weekend:
+    /// `scheduler->deny(DenyWhen{.name = "Weekend", .weekday = {Saturday, Sunday}})`
+    ///
+    /// The fields can also be text in the format of a cron expression, for example from a configuration:
     /// `scheduler->deny({.name = "Weekend", .weekday = "SAT,SUN"})`
     ///
     /// Running executions, hot folders and jobs which are started by their `start()` aren't affected.
