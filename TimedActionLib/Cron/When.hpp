@@ -222,6 +222,15 @@ private:
         }
     }
 
+    constexpr auto add(WhenStep const& step) -> void {
+        if(step.distance <= 0 || SIZE % step.distance != 0) {
+            steps_have_different_distances(step.distance);
+        }
+        for(int index = 0; index < SIZE; index += step.distance) {
+            values.set(static_cast<std::size_t>(index));
+        }
+    }
+
 public:
     /// The field isn't given.
     constexpr WhenField() = default;
@@ -242,12 +251,7 @@ public:
     consteval WhenField(WhenStep const& step)
         requires Unit::HAS_STEPS
     {
-        if(step.distance <= 0 || SIZE % step.distance != 0) {
-            steps_have_different_distances(step.distance);
-        }
-        for(int index = 0; index < SIZE; index += step.distance) {
-            values.set(static_cast<std::size_t>(index));
-        }
+        add(step);
     }
 
     template<WhenItem<Unit> T>
@@ -257,6 +261,17 @@ public:
         }
         for(auto const& value: runtime.values) {
             add(Item(value));
+        }
+    }
+
+    WhenField(WhenRuntime<WhenStep> const& runtime)
+        requires Unit::HAS_STEPS
+    {
+        if(runtime.values.empty()) {
+            list_is_empty();
+        }
+        for(auto const& step: runtime.values) {
+            add(step);
         }
     }
 
@@ -338,6 +353,8 @@ struct When {
 
     /// For a value which isn't known to the compiler, for example from a configuration:
     /// `.hour = When::runtime(hour)`
+    ///
+    /// Also takes ranges and steps: `.minute = When::runtime(When::every(minutes))`
     template<typename T>
     [[nodiscard]]
     static auto runtime(T const& value) -> WhenRuntime<T> {
