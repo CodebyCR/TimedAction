@@ -10,6 +10,9 @@
 
 ### Unreleased
 
+- New `timeout` for jobs: afterwards the `CancelToken` of the execution is cancelled and the execution counts as failed. An action which doesn't check its token can't be interrupted and keeps its thread.
+- New `retries` and `retry_delay` for jobs: a failed execution is tried again. `on_failure` is only called if the last attempt has failed too, each attempt has its own log. A cancelled execution isn't tried again, and the next regular execution replaces a waiting retry.
+- New callback `on_skipped`, called if an execution is skipped because the last one is still running.
 - Breaking: the header `Utilities/Dispacher.hpp` is renamed to `Utilities/Dispatcher.hpp`. The class has the same name as before.
 - Breaking: the constants `CronExpression::every_minute` and `Watcher::watch_sleep` are renamed to `EVERY_MINUTE` and `WATCH_SLEEP`.
 - `ENV::get_env_variable` takes a `std::string const&` instead of a `std::string_view`, which doesn't have to end with a zero.

@@ -9,6 +9,7 @@ add_executable(SchedulerTests
         "ExecutionTimerTest.cpp"
         "HotFolderTest.cpp"
         "NotificationTest.cpp"
+        "RetryTest.cpp"
         "SchedulerTest.cpp"
         "SystemClockTest.cpp"
         "ThreadPoolTest.cpp")
