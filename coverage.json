@@ -38,6 +38,26 @@
     },
     {
       "functions" : {
+        "covered" : 6,
+        "total" : 7
+      },
+      "lines" : {
+        "covered" : 32,
+        "total" : 35
+      },
+      "path" : "TimedActionLib/Cron/AnyOf.hpp",
+      "regions" : {
+        "covered" : 18,
+        "total" : 19
+      },
+      "uncoveredLines" : [
+        84,
+        85,
+        86
+      ]
+    },
+    {
+      "functions" : {
         "covered" : 48,
         "total" : 48
       },
@@ -908,17 +928,17 @@
   ],
   "formatVersion" : 1,
   "functions" : {
-    "covered" : 746,
-    "total" : 772
+    "covered" : 752,
+    "total" : 779
   },
   "lines" : {
-    "covered" : 4170,
-    "total" : 4380
+    "covered" : 4202,
+    "total" : 4415
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2239,
-    "total" : 2343
+    "covered" : 2257,
+    "total" : 2362
   },
   "unmeasuredFiles" : [
 
