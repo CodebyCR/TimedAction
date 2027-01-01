@@ -12,6 +12,7 @@
 #include "../../TimedActionLib/Cron/Cron.hpp"
 #include "../../TimedActionLib/ExecutionTimer/IntervalExecution.hpp"
 #include "../../TimedActionLib/Scheduler/DenyList.hpp"
+#include "../../TimedActionLib/Scheduler/DenyWhen.hpp"
 #include "../../TimedActionLib/Scheduler/Scheduler.hpp"
 #include <gtest/gtest.h>
 
@@ -258,4 +259,40 @@ TEST(DenyRuleTest, LAST_DAY_AND_OCCURRENCE_OF_A_WEEKDAY) {
     const auto second_friday = DenyRule({.weekday = "FRI#2"});
     EXPECT_TRUE(second_friday.is_denied(std::chrono::local_days(std::chrono::year(2027) / 1 / 8)));
     EXPECT_FALSE(second_friday.is_denied(std::chrono::local_days(std::chrono::year(2027) / 1 / 1)));
+}
+
+TEST(DenyWhenTest, SAME_AS_THE_TEXT) {
+    using std::chrono::December;
+    using std::chrono::Friday;
+    using std::chrono::last;
+    using std::chrono::Saturday;
+    using std::chrono::Sunday;
+    const auto get_name = [](DenyWhen const& when) { return DenyRule(when).getName(); };
+    EXPECT_EQ(get_name({.weekday = {Saturday, Sunday}}), "* * * * 0,6 *");
+    EXPECT_EQ(get_name({.year = 2'027, .month = December, .day = When::from(24).to(26)}), "* * 24-26 12 * 2027");
+    EXPECT_EQ(get_name({.hour = When::from(22).to(5), .minute = {0, 30}}), "0,30 0-5,22-23 * * * *");
+    EXPECT_EQ(get_name({.day = last}), "* * L * * *");
+    EXPECT_EQ(get_name({.weekday = Friday[2]}), "* * * * 5#2 *");
+    EXPECT_EQ(get_name({.hour = When::runtime(std::stoi("7"))}), "* 7 * * * *");
+    EXPECT_EQ(get_name({.name = "Weekend", .weekday = {Saturday, Sunday}}), "Weekend");
+    EXPECT_THROW(static_cast<void>(DenyRule(DenyWhen{.name = "no field"})), std::invalid_argument);
+}
+
+TEST(DenyWhenTest, SMALLER_FIELDS_HAVE_ANY_VALUE) {
+    const auto night = DenyRule(DenyWhen{.hour = 22});
+    EXPECT_TRUE(night.is_denied(at(2'027, 1, 1, 22, 0)));
+    EXPECT_TRUE(night.is_denied(at(2'027, 1, 1, 22, 59))) << "The whole hour, unlike in When.";
+    EXPECT_FALSE(night.is_denied(at(2'027, 1, 1, 23, 0)));
+}
+
+TEST(DenyWhenTest, SCHEDULER_TAKES_BOTH) {
+    const auto scheduler = Scheduler::get_instance();
+    const auto job = create_job("0 9 * * FRI,SAT");
+    ASSERT_TRUE(scheduler->add(std::shared_ptr<Schedulable>(job)));
+
+    const auto typed = scheduler->deny(DenyWhen{.weekday = std::chrono::Friday, .time_zone = TimeZone()});
+    const auto text = scheduler->deny({.name = "Christmas", .dayOfMonth = "24-26", .month = "12"});
+    EXPECT_TRUE(scheduler->allow(typed));
+    EXPECT_TRUE(scheduler->allow(text));
+    EXPECT_TRUE(scheduler->drop(std::shared_ptr<Schedulable>(job)));
 }
