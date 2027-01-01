@@ -6,7 +6,7 @@
 #include "../Container/Action.hpp"
 #include "../Container/CancelToken.hpp"
 #include "../Container/JobOptions.hpp"
-#include "../Interfaces/ActionCapsule.hpp"
+#include "../Interfaces/Job.hpp"
 #include "../Interfaces/Priority.hpp"
 #include "../Interfaces/Schedulable.hpp"
 #include "../Notification/JobLog.hpp"
@@ -419,22 +419,22 @@ public:
         state->options = std::move(options);
     }
 
-    explicit ScheduledAction(ActionCapsule const& action,
+    explicit ScheduledAction(Job const& job,
                              bool allow_parallel_executions = false,
                              std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance(),
                              std::shared_ptr<NotificationCenter> notification_center = NotificationCenter::get_instance())
-        : ScheduledAction(action.name, action.execution_timer, action.action,
-                          allow_parallel_executions, action.priority, std::move(thread_pool),
+        : ScheduledAction(job.name, job.execution_timer, job.action,
+                          allow_parallel_executions, job.priority, std::move(thread_pool),
                           std::move(notification_center),
-                          {.expected_duration = action.expected_duration,
-                           .on_success = action.on_success,
-                           .on_failure = action.on_failure,
-                           .on_end = action.on_end,
-                           .ignore_deny_list = action.ignore_deny_list,
-                           .timeout = action.timeout,
-                           .retries = action.retries,
-                           .retry_delay = action.retry_delay,
-                           .on_skipped = action.on_skipped}) {}
+                          {.expected_duration = job.expected_duration,
+                           .on_success = job.on_success,
+                           .on_failure = job.on_failure,
+                           .on_end = job.on_end,
+                           .ignore_deny_list = job.ignore_deny_list,
+                           .timeout = job.timeout,
+                           .retries = job.retries,
+                           .retry_delay = job.retry_delay,
+                           .on_skipped = job.on_skipped}) {}
 
     ScheduledAction(ScheduledAction const& other) = delete;
     auto operator=(ScheduledAction const& other) -> ScheduledAction& = delete;

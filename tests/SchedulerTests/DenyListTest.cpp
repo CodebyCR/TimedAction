@@ -65,7 +65,7 @@ TEST(DenyListTest, ALL_FIELDS_HAVE_TO_MATCH) {
 }
 
 TEST(DenyListTest, INVALID_RULES) {
-    EXPECT_THROW(DenyRule(DenyCapsule{}), std::invalid_argument) << "Would deny everything.";
+    EXPECT_THROW(DenyRule(DenyText{}), std::invalid_argument) << "Would deny everything.";
     EXPECT_THROW(DenyRule({.weekday = "FOO"}), std::invalid_argument);
     EXPECT_THROW(DenyRule({.hour = "24"}), std::invalid_argument);
 }
@@ -199,7 +199,7 @@ TEST(DenyListTest, PAUSED_JOB) {
 TEST(DenyListTest, JOB_IGNORES_THE_DENY_LIST) {
     auto time_table = TimeTable();
     const auto denied = create_job("0 0 12 * * * *");
-    const auto ignoring = std::make_shared<ScheduledAction>(ActionCapsule{
+    const auto ignoring = std::make_shared<ScheduledAction>(Job{
             .name = "ignoring", .execution_timer = std::make_shared<Cron>("0 0 12 * * * *"), .action = [] {}, .ignore_deny_list = true});
     ASSERT_TRUE(time_table.add(denied));
     ASSERT_TRUE(time_table.add(ignoring));
@@ -298,3 +298,17 @@ TEST(DenyWhenTest, SCHEDULER_TAKES_BOTH) {
     EXPECT_TRUE(scheduler->allow(text));
     EXPECT_TRUE(scheduler->drop(std::shared_ptr<Schedulable>(job)));
 }
+
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+TEST(DenyListTest, OLD_NAMES_STILL_WORK) {
+    auto scheduler = Scheduler();
+    const auto job = scheduler.add(ActionCapsule{.name = "old", .execution_timer = When{.hour = 8}, .action = [] {}});
+    ASSERT_NE(job, nullptr);
+    EXPECT_TRUE(scheduler.allow(scheduler.deny(DenyCapsule{.hour = "22"})));
+}
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif

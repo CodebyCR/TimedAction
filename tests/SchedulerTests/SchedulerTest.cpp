@@ -723,14 +723,14 @@ TEST_F(SchedulerTest, WAKES_UP_IN_TIME) {
     std::atomic<bool> is_executed = false;
 
     /// The default watch interval is one second, but the scheduler doesn't wait for it
-    scheduler->add(ActionCapsule{.name = "soon", .execution_timer = once_in(milliseconds(50)), .action = [&] { is_executed = true; }});
+    scheduler->add(Job{.name = "soon", .execution_timer = once_in(milliseconds(50)), .action = [&] { is_executed = true; }});
     EXPECT_TRUE(wait_for([&] { return is_executed.load(); }));
     EXPECT_LT(std::chrono::steady_clock::now() - start, milliseconds(800));
 }
 
 TEST_F(SchedulerTest, NOTHING_IS_STARTED_AFTER_STOP) {
     std::atomic<int> count = 0;
-    const auto job = scheduler->add(ActionCapsule{.name = "interval", .execution_timer = every(milliseconds(5)), .action = [&] { ++count; }});
+    const auto job = scheduler->add(Job{.name = "interval", .execution_timer = every(milliseconds(5)), .action = [&] { ++count; }});
     ASSERT_NE(job, nullptr);
     scheduler->start();
     EXPECT_TRUE(wait_for([&] { return count > 3; }));
@@ -753,13 +753,13 @@ TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
         if(!is_ready || is_dropped) {
             return;
         }
-        scheduler->add(ActionCapsule{.name = "added by a job", .execution_timer = once_in(milliseconds(5)), .action = [&] { is_executed = true; }});
+        scheduler->add(Job{.name = "added by a job", .execution_timer = once_in(milliseconds(5)), .action = [&] { is_executed = true; }});
         scheduler->restart();
         /// Releases the last reference: the job destroys itself
         const auto self = std::move(job);
         is_dropped = scheduler->drop(self);
     };
-    job = scheduler->add(ActionCapsule{.name = "self drop", .execution_timer = every(milliseconds(5)), .action = use_scheduler});
+    job = scheduler->add(Job{.name = "self drop", .execution_timer = every(milliseconds(5)), .action = use_scheduler});
     is_ready = true;
     scheduler->start();
     EXPECT_TRUE(wait_for([&] { return is_dropped && is_executed; }));
@@ -767,7 +767,7 @@ TEST_F(SchedulerTest, JOBS_CAN_USE_THE_SCHEDULER) {
 
 TEST_F(SchedulerTest, PAUSE_AND_RESUME) {
     std::atomic<int> count = 0;
-    const auto job = scheduler->add(ActionCapsule{.name = "pause", .execution_timer = every(milliseconds(2)), .action = [&] { ++count; }});
+    const auto job = scheduler->add(Job{.name = "pause", .execution_timer = every(milliseconds(2)), .action = [&] { ++count; }});
     ASSERT_NE(job, nullptr);
     scheduler->start();
 
@@ -802,7 +802,7 @@ TEST_F(SchedulerTest, USED_BY_MULTIPLE_THREADS) {
                     ++count;
                     late_executions += *is_dropped ? 1 : 0;
                 };
-                const auto job = scheduler->add(ActionCapsule{.name = "job", .execution_timer = every(milliseconds(1)), .action = count_execution});
+                const auto job = scheduler->add(Job{.name = "job", .execution_timer = every(milliseconds(1)), .action = count_execution});
                 std::this_thread::sleep_for(milliseconds(2));
                 EXPECT_FALSE(scheduler->get_runtime_info().empty());
                 EXPECT_TRUE(scheduler->drop(job));
@@ -822,7 +822,7 @@ TEST_F(SchedulerTest, USED_BY_MULTIPLE_THREADS) {
 TEST(AddJobTest, TYPE_NAME_IS_OPTIONAL) {
     const auto scheduler = Scheduler::get_instance();
 
-    const auto with_name = scheduler->add(ActionCapsule{
+    const auto with_name = scheduler->add(Job{
             .name = "with_name",
             .execution_timer = every(std::chrono::hours(1)),
             .action = [] {}});

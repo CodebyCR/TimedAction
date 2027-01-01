@@ -103,7 +103,7 @@ TEST_F(RetryTest, FAILURE_IS_REPORTED_ONCE_AFTER_THE_LAST_ATTEMPT) {
 }
 
 TEST_F(RetryTest, NO_RETRIES_BY_DEFAULT) {
-    const auto job = std::make_shared<ScheduledAction>(ActionCapsule{
+    const auto job = std::make_shared<ScheduledAction>(Job{
             .name = "job",
             .action = fail_until(100),
             .on_failure = [this](JobLog const&) { ++failures; }});
@@ -113,12 +113,12 @@ TEST_F(RetryTest, NO_RETRIES_BY_DEFAULT) {
     EXPECT_EQ(failures, 1);
 }
 
-TEST_F(RetryTest, CAPSULE_PASSES_ALL_OPTIONS) {
+TEST_F(RetryTest, JOB_PASSES_ALL_OPTIONS) {
     const auto wait_for_cancellation = [this](JobLog& /*log*/, CancelToken const& token) {
         ++attempts;
         token.wait_for(std::chrono::seconds(30));
     };
-    const auto job = std::make_shared<ScheduledAction>(ActionCapsule{
+    const auto job = std::make_shared<ScheduledAction>(Job{
             .name = "job",
             .action = wait_for_cancellation,
             .on_failure = [this](JobLog const&) { ++failures; },

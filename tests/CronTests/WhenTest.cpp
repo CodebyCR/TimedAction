@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "../../TimedActionLib/Cron/When.hpp"
-#include "../../TimedActionLib/Interfaces/ActionCapsule.hpp"
+#include "../../TimedActionLib/Interfaces/Job.hpp"
 #include <gtest/gtest.h>
 
 using namespace TimedAction;
@@ -196,7 +196,7 @@ TEST(WhenTest, DAYLIGHT_SAVING_TIME) {
 }
 
 TEST(WhenTest, EXECUTION_TIMER_OF_A_JOB) {
-    const auto job = ActionCapsule{
+    const auto job = Job{
             .name = "report",
             .execution_timer = When{.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
             .action = [] {}};

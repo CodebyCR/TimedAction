@@ -32,7 +32,7 @@ static auto wait_for(std::function<bool()> const& condition) -> bool {
 }
 
 [[nodiscard]]
-static auto create_job(std::string const& name, std::function<void()> action) -> ActionCapsule {
+static auto create_job(std::string const& name, std::function<void()> action) -> Job {
     return {.name = name, .execution_timer = std::make_shared<IntervalExecution>(milliseconds(20)), .action = std::move(action)};
 }
 

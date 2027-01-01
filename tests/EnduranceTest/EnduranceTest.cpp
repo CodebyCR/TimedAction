@@ -60,7 +60,7 @@ protected:
         std::atomic<int> ends = 0;
     };
 
-    struct Job {
+    struct AddedJob {
         std::shared_ptr<Schedulable> action;
         std::shared_ptr<Counter> counter;
     };
@@ -89,7 +89,7 @@ protected:
     }
 
     [[nodiscard]]
-    auto add_job(std::mt19937& generator, bool const is_limited) -> Job {
+    auto add_job(std::mt19937& generator, bool const is_limited) -> AddedJob {
         const auto counter = std::shared_ptr<Counter>(new Counter(), [this](Counter const* const pointer) {
             --living_jobs;
             delete pointer;
@@ -121,7 +121,7 @@ protected:
                 throw std::runtime_error("faulty");
             }
         };
-        auto action = scheduler->add(ActionCapsule{
+        auto action = scheduler->add(Job{
                 /// Unique, so the history of the scheduler records them if it is enabled
                 .name = (is_limited ? "limited " : "interval ") + std::to_string(next_job_id++),
                 .execution_timer = timer,
@@ -136,7 +136,7 @@ protected:
     }
 
     /// After `stop()` a dropped or paused job must not run anymore.
-    auto expect_no_execution(Job const& job, std::mt19937& generator) -> void {
+    auto expect_no_execution(AddedJob const& job, std::mt19937& generator) -> void {
         const auto before = job.counter->executions.load();
         std::this_thread::sleep_for(milliseconds(random(generator, 0, 60)));
         if(job.counter->executions != before || job.counter->running != 0) {
@@ -144,7 +144,7 @@ protected:
         }
     }
 
-    auto drop(Job const& job, std::mt19937& generator) -> void {
+    auto drop(AddedJob const& job, std::mt19937& generator) -> void {
         scheduler->drop(job.action);
         if(random(generator, 0, 1) == 0) {
             job.action->cancel();
@@ -159,7 +159,7 @@ protected:
     /// Each thread controls its own jobs.
     auto control_jobs(unsigned const seed) -> void {
         auto generator = std::mt19937(seed);
-        auto jobs = std::vector<Job>();
+        auto jobs = std::vector<AddedJob>();
 
         while(!is_finished) {
             if(jobs.size() < 15) {
@@ -204,10 +204,10 @@ protected:
     /// Adds jobs which end on their own, `on_end` has to be called exactly once.
     auto control_limited_jobs() -> void {
         auto generator = std::mt19937(42);
-        auto jobs = std::vector<Job>();
+        auto jobs = std::vector<AddedJob>();
 
         const auto remove_ended = [&] {
-            std::erase_if(jobs, [this](Job const& job) {
+            std::erase_if(jobs, [this](AddedJob const& job) {
                 if(job.counter->ends == 0) {
                     return false;
                 }
@@ -274,7 +274,7 @@ TEST_F(EnduranceTest, ALL_FUNCTIONS_AT_THE_SAME_TIME) {
     auto steady_counts = std::vector<std::atomic<long>>(20);
     auto steady_jobs = std::vector<std::shared_ptr<Schedulable>>();
     for(std::size_t index = 0; index < steady_counts.size(); ++index) {
-        steady_jobs.push_back(scheduler->add(ActionCapsule{
+        steady_jobs.push_back(scheduler->add(Job{
                 .name = "steady " + std::to_string(index),
                 .execution_timer = std::make_shared<Cron>("* * * * * * *", index % 2 == 0 ? std::nullopt : std::optional(TimeZone("America/New_York"))),
                 .action = [&steady_counts, index] { ++steady_counts[index]; },

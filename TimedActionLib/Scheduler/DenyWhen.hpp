@@ -38,7 +38,7 @@ struct DenyWhen {
     std::optional<TimeZone> time_zone = std::nullopt;
 
     /// Not explicit, so it can be passed directly to `deny`.
-    operator DenyCapsule() const {
+    operator DenyText() const {
         const auto get_text = [](auto const& field) { return field.is_given() ? field.to_string() : std::string("*"); };
         return {.name = name,
                 .minute = get_text(minute),

@@ -44,7 +44,7 @@ protected:
 
     [[nodiscard]]
     auto create_job(Action const& action) -> std::shared_ptr<ScheduledAction> {
-        return std::make_shared<ScheduledAction>(ActionCapsule{
+        return std::make_shared<ScheduledAction>(Job{
                 .name = "job",
                 .execution_timer = std::make_shared<Once>(now + std::chrono::hours(1)),
                 .action = action,
@@ -95,7 +95,7 @@ TEST_F(CallbackTest, CANCELLED_IS_NO_SUCCESS) {
 
 TEST_F(CallbackTest, FAULTY_CALLBACKS) {
     int count = 0;
-    const auto job = std::make_shared<ScheduledAction>(ActionCapsule{
+    const auto job = std::make_shared<ScheduledAction>(Job{
             .name = "job",
             .action = [&count] { ++count; },
             .on_success = [](JobLog const&) { throw std::runtime_error("broken callback"); },
@@ -172,13 +172,13 @@ TEST_F(CallbackTest, DISCARDED_END_IS_CALLED_LATER) {
 TEST_F(CallbackTest, CALLBACKS_CAN_USE_THE_SCHEDULER) {
     const auto scheduler = Scheduler::get_instance();
     std::atomic<bool> is_next_executed = false;
-    scheduler->add(ActionCapsule{
+    scheduler->add(Job{
             .name = "first",
             .execution_timer = std::make_shared<Once>(std::chrono::system_clock::now() + milliseconds(20)),
             .action = [] {},
             .on_end = [&] {
                 /// A chain of jobs
-                scheduler->add(ActionCapsule {
+                scheduler->add(Job {
                         .name = "next",
                         .execution_timer = std::make_shared<Once>(std::chrono::system_clock::now() + milliseconds(20)),
                         .action = [&] { is_next_executed = true; }}); }});

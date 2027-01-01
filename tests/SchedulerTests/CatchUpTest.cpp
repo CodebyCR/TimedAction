@@ -67,12 +67,12 @@ protected:
     [[nodiscard]]
     auto create_job(std::shared_ptr<Timeable> timer = std::make_shared<IntervalExecution>(hours(2)), bool const ignore_deny_list = false,
                     std::shared_ptr<ThreadPool> thread_pool = ThreadPool::get_instance()) -> std::shared_ptr<ScheduledAction> {
-        auto capsule = ActionCapsule{
+        auto description = Job{
                 .name = "daily backup",
                 .execution_timer = std::move(timer),
                 .action = [this] { ++executions; },
                 .ignore_deny_list = ignore_deny_list};
-        return std::make_shared<ScheduledAction>(std::move(capsule), false, std::move(thread_pool));
+        return std::make_shared<ScheduledAction>(std::move(description), false, std::move(thread_pool));
     }
 
     static auto watch(TimeTable& time_table, ScheduledAction& job, system_clock::time_point const& now = system_clock::now()) -> void {
@@ -265,11 +265,11 @@ TEST_F(CatchUpTest, START_IS_SAVED_BEFORE_THE_ACTION) {
     auto saved = std::vector<system_clock::time_point>();
     auto jobs = std::vector<std::shared_ptr<ScheduledAction>>();
     for(auto const& name: names) {
-        auto capsule = ActionCapsule{
+        auto description = Job{
                 .name = name,
                 .execution_timer = std::make_shared<IntervalExecution>(hours(2)),
                 .action = [this, name, &saved] { saved.push_back(get_last_start(name).value()); }};
-        jobs.push_back(std::make_shared<ScheduledAction>(std::move(capsule), false, pool));
+        jobs.push_back(std::make_shared<ScheduledAction>(std::move(description), false, pool));
         ASSERT_TRUE(time_table->add(jobs.back()));
     }
 
