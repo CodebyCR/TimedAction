@@ -50,6 +50,7 @@
 - Breaking: warnings and failures are written to `std::cerr` instead of `std::cout`, also the ones of the job logs. The line `FOUND` of each execution is only shown with the level `verbose`.
 - New `to_output` in `Interfaces/Loggable.hpp`: connects the output with Environment Log, spdlog and other loggers with the same functions, without a dependency on them.
 - An own output can use `DateFormat::to_string`, also for the first messages of the program.
+- New public constructor of the `Scheduler` with `SchedulerOptions`: settings in code, and several schedulers with their own threads in one program. `Scheduler::get_instance()` works as before.
 
 ### Version 0.5.0 (2026-12-31)
 
