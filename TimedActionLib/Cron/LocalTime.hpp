@@ -12,14 +12,14 @@
 #include <string_view>
 
 
-/// <h3>LocalTime</h3>
-/// Conversions between the wall clock time of the local time zone, <br/>
-/// <code>std::chrono::local_seconds</code> and <code>std::tm</code>.
-/// <br/>
-/// Cron expressions describe wall clock times, the class <code>TimeZone</code> also supports other time zones.
+/// ### LocalTime
+/// Conversions between the wall clock time of the local time zone,
+/// `std::chrono::local_seconds` and `std::tm`.
+///
+/// Cron expressions describe wall clock times, the class `TimeZone` also supports other time zones.
 namespace LocalTime {
 
-    /// Converts a <code>std::tm</code> (as wall clock time) into a local time point.
+    /// Converts a `std::tm` (as wall clock time) into a local time point.
     [[nodiscard]]
     static auto from_tm(std::tm const& time_struct) -> std::chrono::local_seconds {
         const auto date = std::chrono::year{time_struct.tm_year + 1'900} /
@@ -32,7 +32,7 @@ namespace LocalTime {
                 std::chrono::seconds{time_struct.tm_sec};
     }
 
-    /// Converts a <code>std::time_t</code> into the wall clock time of the local time zone.
+    /// Converts a `std::time_t` into the wall clock time of the local time zone.
     [[nodiscard]]
     static auto from_time_t(std::time_t const& time) -> std::chrono::local_seconds {
         auto time_struct = std::tm();
@@ -51,10 +51,10 @@ namespace LocalTime {
         return from_time_t(std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()));
     }
 
-    /// Converts a local time point into a <code>std::tm</code>.
-    /// <br/>
-    /// <code>tm_isdst</code> is set to <code>-1</code>,
-    /// so <code>std::mktime</code> decides whether daylight saving time is in effect.
+    /// Converts a local time point into a `std::tm`.
+    ///
+    /// `tm_isdst` is set to `-1`,
+    /// so `std::mktime` decides whether daylight saving time is in effect.
     [[nodiscard]]
     static auto to_tm(std::chrono::local_seconds const& time_point) -> std::tm {
         const auto day_point = std::chrono::floor<std::chrono::days>(time_point);
@@ -83,7 +83,7 @@ namespace LocalTime {
         return from_time_t(std::chrono::system_clock::to_time_t(seconds));
     }
 
-    /// The format of <code>std::put_time</code>, example: <code>2026-12-27 18:30:00</code>
+    /// The format of `std::put_time`, example: `2026-12-27 18:30:00`
     constexpr std::string_view DEFAULT_FORMAT = "%Y-%m-%d %H:%M:%S";
 
     [[nodiscard]]

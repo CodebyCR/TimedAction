@@ -27,7 +27,8 @@ namespace StringUtils {
         return static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
     }
 
-    /// Remove all chars out of the given string where equals the given char.<br/>
+    /// Remove all chars out of the given string where equals the given char.
+    ///
     /// Optional with case sensitive comparison, default is case insensitive.
     [[nodiscard]]
     static auto erase(std::string_view str, char character, bool case_sensitive = false) -> std::string {
@@ -110,15 +111,13 @@ namespace StringUtils {
         return input.substr(start, end - start + 1);
     }
 
-    /**
-     * Splits the string once by each delimiter, in the given order. The delimiters are part of the result.
-     * Delimiters which aren't contained are skipped.
-     * <br/>
-     * Example: "1-5/2" with the delimiters "-/" -> "1", "-", "5", "/", "2"
-     * @param str
-     * @param delimiters
-     * @return
-     */
+    /// Splits the string once by each delimiter, in the given order. The delimiters are part of the result.
+    /// Delimiters which aren't contained are skipped.
+    ///
+    /// Example: "1-5/2" with the delimiters "-/" -> "1", "-", "5", "/", "2"
+    /// @param str
+    /// @param delimiters
+    /// @return
     [[maybe_unused]]
     static auto split_by_any_of(std::string_view str, std::string_view delimiters) -> std::vector<std::string> {
         std::vector<std::string> result;
@@ -271,7 +270,8 @@ namespace StringUtils {
         return result;
     }
 
-    /// Splits the given string by the given delimiter.<br/>
+    /// Splits the given string by the given delimiter.
+    ///
     /// This function handels the processing for the given mask.
     [[maybe_unused]] [[nodiscard]]
     static auto ignore_mask_split(std::string_view str,

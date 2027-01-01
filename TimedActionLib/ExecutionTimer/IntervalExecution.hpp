@@ -8,10 +8,10 @@
 #include <chrono>
 #include <optional>
 
-/// <h3>IntervalExecution</h3>
+/// ### IntervalExecution
 /// Executes a job again and again with the same distance, the first time after one interval.
-/// <br/>
-/// Example: <code>IntervalExecution(std::chrono::milliseconds(500))</code>
+///
+/// Example: `IntervalExecution(std::chrono::milliseconds(500))`
 class IntervalExecution : public std::chrono::milliseconds, public Timeable {
 public:
     IntervalExecution() = default;

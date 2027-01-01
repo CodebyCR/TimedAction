@@ -8,8 +8,8 @@
 #include <optional>
 
 /// This is interface defines the methods for a watchable object.
-/// <br/>
-/// All methods except <code>discard_waiting</code> are called from the thread of the watcher.
+///
+/// All methods except `discard_waiting` are called from the thread of the watcher.
 class Watchable {
 public:
     virtual ~Watchable() = default;
@@ -19,8 +19,8 @@ public:
 
     virtual auto inactive() -> bool = 0;
 
-    /// The time when <code>watch</code> has to be called next.
-    /// <br/>
+    /// The time when `watch` has to be called next.
+    ///
     /// Without it, the watcher waits for the whole watch interval.
     [[nodiscard]]
     virtual auto next_wake_up() const -> std::optional<std::chrono::system_clock::time_point> {
@@ -28,7 +28,7 @@ public:
     }
 
     /// Discards executions which are already started, but still waiting for a thread.
-    /// <br/>
+    ///
     /// Called from any thread when the watchable is dropped or the scheduler is stopped, it must not wait.
     virtual auto discard_waiting() -> void {}
 };

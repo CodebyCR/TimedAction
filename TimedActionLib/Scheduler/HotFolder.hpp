@@ -26,19 +26,19 @@
 #include <utility>
 
 
-/// <h3>HotFolder</h3>
+/// ### HotFolder
 /// Executes an action for each file in a folder, also for those which already exist at the start.
-/// <ul>
-///     <li>A file is executed when its size and its modification time are the same in two checks in a row,
-///         so files which are still being copied aren't touched.</li>
-///     <li>It is executed again when it changes after its execution, even if the last one has failed.
-///         Changes during the execution don't count, because the action itself can write to the file.</li>
-///     <li>Hidden files (<code>.name</code>) and subfolders are ignored.</li>
-/// </ul>
+///
+/// - A file is executed when its size and its modification time are the same in two checks in a row,
+///   so files which are still being copied aren't touched.
+/// - It is executed again when it changes after its execution, even if the last one has failed.
+///   Changes during the execution don't count, because the action itself can write to the file.
+/// - Hidden files (`.name`) and subfolders are ignored.
+///
 /// The hot folder only remembers the files while it exists, so an action should move or delete its file.
-/// <br/>
+///
 /// Different files are executed in parallel, so the action has to be thread safe.
-/// <br/>
+///
 /// The destructor discards waiting executions and waits until the running ones are finished.
 class HotFolder : public Watchable {
 public:
@@ -86,7 +86,7 @@ private:
     /// Learned from the last files
     std::optional<std::chrono::nanoseconds> expected_duration;
 
-    /// UTF-8 on all platforms, <code>path::string()</code> can fail on Windows.
+    /// UTF-8 on all platforms, `path::string()` can fail on Windows.
     [[nodiscard]]
     static auto to_string(std::filesystem::path const& path) -> std::string {
         const auto text = path.u8string();
@@ -109,7 +109,7 @@ private:
         return FileState{.size = size, .modified = modified};
     }
 
-    /// Returns the current files or <code>std::nullopt</code> if the folder can't be read.
+    /// Returns the current files or `std::nullopt` if the folder can't be read.
     [[nodiscard]]
     auto read_folder() -> std::optional<std::map<std::filesystem::path, FileState>> {
         std::map<std::filesystem::path, FileState> result;

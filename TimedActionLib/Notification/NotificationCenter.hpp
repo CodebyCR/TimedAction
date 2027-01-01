@@ -29,11 +29,11 @@ enum class Notify {
     NEVER
 };
 
-/// <h3>NotificationCenter</h3>
+/// ### NotificationCenter
 /// The central point for the logs of all jobs: it prints them and passes them to its listeners.
-/// <br/>
+///
 /// All methods are thread safe and can also be called by the listeners.
-/// <br/>
+///
 /// A listener is called by the thread of the job, but never twice at the same time.
 /// It should return quickly and must not wait for a job, because this job possibly waits for the listener.
 class NotificationCenter {
@@ -105,7 +105,7 @@ public:
         return instance;
     }
 
-    /// Converts <code>always</code>, <code>failure</code> or <code>never</code>, the default is <code>always</code>.
+    /// Converts `always`, `failure` or `never`, the default is `always`.
     [[nodiscard]]
     static auto to_notify(std::optional<std::string> const& value) -> Notify {
         if(!value || *value == "always") {
@@ -132,8 +132,8 @@ public:
         return next_id++;
     }
 
-    /// Removes the listener, returns <code>false</code> if it isn't contained.
-    /// <br/>
+    /// Removes the listener, returns `false` if it isn't contained.
+    ///
     /// Waits until the listener is finished, it isn't called anymore afterwards.
     auto unsubscribe(std::size_t const id) -> bool {
         std::shared_ptr<Subscription> subscription;

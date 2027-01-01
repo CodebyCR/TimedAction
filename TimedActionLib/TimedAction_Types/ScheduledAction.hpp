@@ -34,20 +34,20 @@
 #include <vector>
 
 
-/// <h3>ScheduledAction</h3>
+/// ### ScheduledAction
 /// Executes its action in the thread pool.
-/// <br/>
+///
 /// By default an action never runs twice at the same time: if it is still running or waiting for a thread,
 /// the next execution is skipped.
 /// With parallel executions it can run multiple times at once, so the action itself has to be thread safe.
 /// Then only as many executions as the pool has threads can wait, all others are skipped.
-/// <br/>
+///
 /// Each execution has its own log, which is passed to the notification center when the action is finished.
 /// An exception of the action is added to the log as a failure.
-/// <br/>
+///
 /// A failed execution can be tried again. Until the next attempt it doesn't need a thread, but it still counts as running.
 /// If the job is started again in the meantime, the new execution takes its place.
-/// <br/>
+///
 /// The destructor discards waiting executions and retries and waits until the running ones are finished.
 class ScheduledAction : public Schedulable {
 private:
@@ -85,7 +85,7 @@ private:
         std::size_t generation = 0;
         std::vector<Retry> retries;
         std::size_t next_retry_id = 0;
-        /// The logs of failed executions which aren't tried again, <code>on_failure</code> has to be called for them
+        /// The logs of failed executions which aren't tried again, `on_failure` has to be called for them
         std::vector<std::shared_ptr<JobLog const>> given_up;
         std::shared_ptr<JobLog const> last_log;
         bool is_end_called = false;
@@ -109,7 +109,7 @@ private:
     bool allow_parallel_executions;
     std::shared_ptr<ThreadPool> thread_pool;
 
-    /// Returns <code>false</code> if the execution was discarded in the meantime.
+    /// Returns `false` if the execution was discarded in the meantime.
     [[nodiscard]]
     static auto begin_execution(State& state, std::size_t const generation, CancelToken const& token) -> bool {
         const std::lock_guard<std::mutex> lock(state.mutex);
@@ -164,7 +164,7 @@ private:
     }
 
     /// Executes the action, its exceptions are added to the log.
-    /// @return <code>true</code> if it was cancelled, but not by the timeout.
+    /// @return `true` if it was cancelled, but not by the timeout.
     [[nodiscard]]
     static auto execute(State& state, JobLog& log, CancelToken const& token) -> bool {
         const auto is_timed_out = std::make_shared<std::atomic<bool>>(false);
@@ -202,7 +202,7 @@ private:
         return is_cancelled;
     }
 
-    /// Returns <code>false</code> if the execution was cancelled or discarded in the meantime.
+    /// Returns `false` if the execution was cancelled or discarded in the meantime.
     [[nodiscard]]
     static auto plan_retry(State& state, std::size_t const generation, int const attempt, std::shared_ptr<JobLog const> const& log) -> bool {
         const std::lock_guard<std::mutex> lock(state.mutex);
@@ -249,7 +249,7 @@ private:
         }
     }
 
-    /// Calls <code>on_failure</code> for the executions which aren't tried again. It can't be discarded, so no failure gets lost.
+    /// Calls `on_failure` for the executions which aren't tried again. It can't be discarded, so no failure gets lost.
     static auto report_given_up(State& state) -> void {
         auto logs = std::vector<std::shared_ptr<JobLog const>>();
         {
@@ -337,7 +337,7 @@ private:
     }
 
     /// Executes the function in the thread pool.
-    /// @param generation Of the reserved execution, <code>std::nullopt</code> if nothing was reserved.
+    /// @param generation Of the reserved execution, `std::nullopt` if nothing was reserved.
     static auto submit(std::shared_ptr<State> const& state, ThreadPool& thread_pool, std::function<void(State&)> function, std::optional<std::size_t> const generation) -> void {
         try {
             auto expected_duration = std::optional<std::chrono::nanoseconds>();
@@ -480,8 +480,8 @@ public:
     }
 
     /// Waits until all executions are finished, including those which are waiting for a thread or for their next attempt.
-    /// Call <code>cancel()</code> before to end them early.
-    /// <br/>
+    /// Call `cancel()` before to end them early.
+    ///
     /// Does nothing if it is called by the action itself.
     /// An action shouldn't wait for other jobs: it blocks its thread, which they possibly need.
     auto stop() -> void override {
@@ -500,8 +500,8 @@ public:
         discard(true);
     }
 
-    /// Calls the callback <code>on_end</code> in the thread pool, returns <code>true</code> afterwards.
-    /// <br/>
+    /// Calls the callback `on_end` in the thread pool, returns `true` afterwards.
+    ///
     /// If it is discarded, because the scheduler is stopped, the next call tries it again.
     auto end() -> bool override {
         std::size_t generation = 0;

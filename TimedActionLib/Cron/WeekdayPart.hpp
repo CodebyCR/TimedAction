@@ -12,14 +12,13 @@
 #include <vector>
 
 
-/// <h3>WeekdayPart</h3>
+/// ### WeekdayPart
 /// The day of the week field of a cron expression.
-/// <ul>
-///     <li><code>0</code> (Sunday) to <code>6</code> (Saturday), <code>7</code> is also Sunday.</li>
-///     <li><code>SUN</code>, <code>MON</code>, <code>TUE</code>, <code>WED</code>, <code>THU</code>,
-///         <code>FRI</code>, <code>SAT</code> (case insensitive).</li>
-///     <li>Ranges may end on Sunday: <code>FRI-SUN</code> or <code>5-7</code>.</li>
-/// </ul>
+///
+/// - `0` (Sunday) to `6` (Saturday), `7` is also Sunday.
+/// - `SUN`, `MON`, `TUE`, `WED`, `THU`,
+///   `FRI`, `SAT` (case insensitive).
+/// - Ranges may end on Sunday: `FRI-SUN` or `5-7`.
 class WeekdayPart {
 private:
     static constexpr std::array<std::string_view, 7> WEEKDAYS = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
@@ -55,13 +54,13 @@ public:
         return part.get_raw_value();
     }
 
-    /// The contained weekdays from <code>0</code> (Sunday) to <code>6</code> (Saturday).
+    /// The contained weekdays from `0` (Sunday) to `6` (Saturday).
     [[nodiscard]]
     auto getContainedWeekdays() const -> std::vector<int> const& {
         return part.get_values();
     }
 
-    /// @param weekday <code>0</code> (Sunday) to <code>6</code> (Saturday)
+    /// @param weekday `0` (Sunday) to `6` (Saturday)
     [[nodiscard]]
     auto contains(int const weekday) const -> bool {
         return part.contains(weekday);

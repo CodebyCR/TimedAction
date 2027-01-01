@@ -31,8 +31,8 @@ using TimePoint = std::chrono::system_clock::time_point;
 
 
 /// Uses all functions of the scheduler at the same time and checks that no execution gets lost, overlaps or runs too often.
-/// <br/>
-/// The environment variable <code>TIMED_ACTION_ENDURANCE_SECONDS</code> defines the duration, a few seconds by default.
+///
+/// The environment variable `TIMED_ACTION_ENDURANCE_SECONDS` defines the duration, a few seconds by default.
 class EnduranceTest : public ::testing::Test {
 protected:
     /// Executes a job a few times and then never again
@@ -133,7 +133,7 @@ protected:
         return {.action = std::move(action), .counter = counter};
     }
 
-    /// After <code>stop()</code> a dropped or paused job must not run anymore.
+    /// After `stop()` a dropped or paused job must not run anymore.
     auto expect_no_execution(Job const& job, std::mt19937& generator) -> void {
         const auto before = job.counter->executions.load();
         std::this_thread::sleep_for(milliseconds(random(generator, 0, 60)));
@@ -199,7 +199,7 @@ protected:
         }
     }
 
-    /// Adds jobs which end on their own, <code>on_end</code> has to be called exactly once.
+    /// Adds jobs which end on their own, `on_end` has to be called exactly once.
     auto control_limited_jobs() -> void {
         auto generator = std::mt19937(42);
         auto jobs = std::vector<Job>();

@@ -14,13 +14,12 @@
 #include <variant>
 
 
-/// <h3>Action</h3>
+/// ### Action
 /// The function of a job, it can take the log and the cancel token of its execution:
-/// <ul>
-///     <li><code>[]() { ... }</code></li>
-///     <li><code>[](JobLog& log) { ... }</code></li>
-///     <li><code>[](JobLog& log, CancelToken const& token) { ... }</code></li>
-/// </ul>
+///
+/// - `[]() { ... }`
+/// - `[](JobLog& log) { ... }`
+/// - `[](JobLog& log, CancelToken const& token) { ... }`
 class Action {
 private:
     using SimpleFunction = std::function<void()>;
@@ -52,7 +51,7 @@ public:
         }
     }
 
-    /// Returns <code>false</code> if there is no function.
+    /// Returns `false` if there is no function.
     explicit operator bool() const {
         return std::visit([](auto const& current) { return static_cast<bool>(current); }, function);
     }

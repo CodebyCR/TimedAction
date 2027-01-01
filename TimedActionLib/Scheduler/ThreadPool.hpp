@@ -26,15 +26,15 @@
 #include <vector>
 
 
-/// <h3>ThreadPool</h3>
+/// ### ThreadPool
 /// Executes tasks with a limited count of threads. All threads share the queue,
 /// which orders the tasks by their priority, their waiting time and their expected duration.
-/// <br/>
+///
 /// The threads are created when they are needed for the first time and reused afterwards.
-/// <br/>
+///
 /// Long running tasks can't use all threads: the reserved ones only execute short tasks.
 /// A task with an unknown duration counts as long running.
-/// <br/>
+///
 /// All methods are thread safe and can also be called by the tasks.
 class ThreadPool {
 public:
@@ -68,7 +68,7 @@ private:
         bool is_running = true;
 
         /// Can another long running task be started? The mutex has to be locked.
-        /// <br/>
+        ///
         /// Tasks which take longer than expected count, too.
         [[nodiscard]]
         auto is_long_running_allowed() const -> bool {

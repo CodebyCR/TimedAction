@@ -9,14 +9,14 @@
 #include <string_view>
 
 
-/// <h3>Console</h3>
+/// ### Console
 /// The scheduler and the jobs write from different threads,
 /// this prevents that their lines get mixed up.
 namespace Console {
 
     inline std::mutex console_mutex;
 
-    /// Writes the whole line to <code>std::cout</code>.
+    /// Writes the whole line to `std::cout`.
     static auto print_line(std::string_view line) -> void {
         const std::lock_guard<std::mutex> lock(console_mutex);
         std::cout << line << std::endl;

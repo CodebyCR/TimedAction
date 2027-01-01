@@ -10,9 +10,9 @@
 #include <mutex>
 
 
-/// <h3>CancelToken</h3>
+/// ### CancelToken
 /// Tells an action that it should end early, a thread can't be ended from the outside.
-/// <br/>
+///
 /// All copies belong together. All methods are thread safe.
 class CancelToken {
 private:
@@ -33,7 +33,7 @@ public:
     }
 
     /// Sleeps for the given time, but wakes up as soon as the execution is cancelled.
-    /// @return <code>true</code> if it is cancelled.
+    /// @return `true` if it is cancelled.
     template<typename Rep, typename Period>
     auto wait_for(std::chrono::duration<Rep, Period> const& duration) const -> bool {
         std::unique_lock<std::mutex> lock(state->mutex);

@@ -18,14 +18,14 @@
 #include <utility>
 
 
-/// <h3>DelayedTasks</h3>
+/// ### DelayedTasks
 /// Executes short tasks after a delay, for example to cancel an execution after its timeout.
-/// <br/>
+///
 /// All tasks share one thread, so they have to return immediately. It is created with the first task.
 /// It works independently of the thread pool, whose threads can all be blocked.
-/// <br/>
+///
 /// The delays don't depend on the system clock, so a changed clock has no effect.
-/// <br/>
+///
 /// All methods are thread safe and can also be called by the tasks.
 class DelayedTasks {
 public:
@@ -135,7 +135,7 @@ public:
         return id;
     }
 
-    /// Discards the task, returns <code>false</code> if it has already begun.
+    /// Discards the task, returns `false` if it has already begun.
     auto cancel(Id const& id) -> bool {
         /// Destroyed without a lock
         auto task = Task();

@@ -28,11 +28,12 @@
 #endif
 
 
-/// <h3>TimeZone</h3>
-/// Conversions between the wall clock time of a time zone and the system time. <br/>
+/// ### TimeZone
+/// Conversions between the wall clock time of a time zone and the system time.
+///
 /// The default one is the local time zone.
-/// <br/>
-/// Example: <code>TimeZone("America/New_York")</code>
+///
+/// Example: `TimeZone("America/New_York")`
 class TimeZone {
 private:
 #if defined(TIMED_ACTION_USE_STD_TIME_ZONES)
@@ -67,7 +68,7 @@ private:
         }
     }
 
-    /// <code>get_info</code> is slow on Windows, but its result is valid until the next clock change.
+    /// `get_info` is slow on Windows, but its result is valid until the next clock change.
     /// Each thread has its own results, so no lock is needed.
     [[nodiscard]]
     static auto get_cached_offset(Data const& zone, std::chrono::sys_seconds const& time_point) -> std::chrono::seconds {
@@ -135,7 +136,7 @@ public:
     /// The local time zone
     TimeZone() = default;
 
-    /// A time zone of the IANA database, throws a <code>std::invalid_argument</code> if it is unknown.
+    /// A time zone of the IANA database, throws a `std::invalid_argument` if it is unknown.
     explicit TimeZone(std::string_view const name) : name(name) {
         if(!is_valid(name)) {
             throw std::invalid_argument("'" + this->name + "' is not a valid name of a time zone.");
@@ -148,7 +149,7 @@ public:
         return lhs.name == rhs.name;
     }
 
-    /// <code>local</code> for the local time zone.
+    /// `local` for the local time zone.
     [[nodiscard]]
     auto getName() const -> std::string {
         return data ? name : "local";
@@ -181,7 +182,7 @@ public:
     }
 
     /// Converts a wall clock time with the given UTC offset.
-    /// Returns <code>std::nullopt</code> if the clock doesn't show this time with the offset.
+    /// Returns `std::nullopt` if the clock doesn't show this time with the offset.
     [[nodiscard]]
     auto to_system_time(std::chrono::local_seconds const& local_time, std::chrono::seconds const& utc_offset) const
             -> std::optional<std::chrono::sys_seconds> {
@@ -195,16 +196,15 @@ public:
     struct SystemTime {
         std::chrono::sys_seconds time_point;
 
-        /// <code>false</code> if the clock skips this time (start of the daylight saving time).
+        /// `false` if the clock skips this time (start of the daylight saving time).
         bool exists;
     };
 
     /// Converts a wall clock time.
-    /// <ul>
-    ///     <li>If the clock shows it twice (end of the daylight saving time), the first time point is returned.</li>
-    ///     <li>If the clock skips it (start of the daylight saving time), it is shifted by the skipped time:
-    ///         <code>02:30</code> becomes <code>03:30</code>.</li>
-    /// </ul>
+    ///
+    /// - If the clock shows it twice (end of the daylight saving time), the first time point is returned.
+    /// - If the clock skips it (start of the daylight saving time), it is shifted by the skipped time:
+    ///   `02:30` becomes `03:30`.
     [[nodiscard]]
     auto to_system_time(std::chrono::local_seconds const& local_time) const -> SystemTime {
         const auto as_utc = std::chrono::sys_seconds{local_time.time_since_epoch()};

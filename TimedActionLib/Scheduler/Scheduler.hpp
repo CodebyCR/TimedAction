@@ -31,11 +31,11 @@
 #include <utility>
 
 
-/// <h3>Scheduler</h3>
+/// ### Scheduler
 /// Executes jobs at their execution times.
-/// <br/>
+///
 /// All methods are thread safe and can also be called by the jobs.
-/// <br/>
+///
 /// At the end of the program the scheduler waits until the running jobs are finished.
 class Scheduler {
 public:
@@ -51,7 +51,7 @@ public:
     Scheduler(Scheduler const&) = delete;
     auto operator=(Scheduler const&) -> Scheduler& = delete;
 
-    /// Adds the job, returns <code>false</code> if it has no upcoming execution time or is already contained.
+    /// Adds the job, returns `false` if it has no upcoming execution time or is already contained.
     auto add(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_added = time_table->add(action);
         watcher.notify();
@@ -59,10 +59,10 @@ public:
     }
 
     /// Adds the job and returns it, so it can be dropped later.
-    /// <br/>
+    ///
     /// The Scheduler.json defines whether its executions can run in parallel.
-    /// <br/>
-    /// Returns <code>nullptr</code> if it has no upcoming execution time.
+    ///
+    /// Returns `nullptr` if it has no upcoming execution time.
     auto add(ActionCapsule const& action) -> std::shared_ptr<Schedulable> {
         const auto scheduled_action = std::make_shared<ScheduledAction>(action, allow_parallel_executions, thread_pool);
         return this->add(std::shared_ptr<Schedulable>(scheduled_action))
@@ -79,25 +79,25 @@ public:
         watcher.add(watchable);
     }
 
-    /// Removes the job, returns <code>false</code> if it isn't contained.
-    /// <br/>
+    /// Removes the job, returns `false` if it isn't contained.
+    ///
     /// The job isn't started anymore afterwards, but a running execution isn't interrupted.
-    /// Call <code>stop()</code> of the job to wait for it.
+    /// Call `stop()` of the job to wait for it.
     auto drop(std::shared_ptr<Schedulable> const& action) -> bool {
         return time_table->drop(action);
     }
 
-    /// Removes the watchable, for example a hot folder. Returns <code>false</code> if it isn't contained.
-    /// <br/>
+    /// Removes the watchable, for example a hot folder. Returns `false` if it isn't contained.
+    ///
     /// It isn't watched anymore afterwards, but its running executions aren't interrupted.
     auto drop(std::shared_ptr<Watchable> const& watchable) -> bool {
         return watcher.drop(watchable);
     }
 
     /// Keeps the job, but doesn't start it until it is resumed.
-    /// Returns <code>false</code> if it isn't contained or already paused.
-    /// <br/>
-    /// A running execution isn't interrupted, call <code>cancel()</code> of the job to end it early.
+    /// Returns `false` if it isn't contained or already paused.
+    ///
+    /// A running execution isn't interrupted, call `cancel()` of the job to end it early.
     auto pause(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_changed = time_table->pause(action);
         if(is_changed) {
@@ -107,8 +107,8 @@ public:
     }
 
     /// Continues a paused job with its next execution time, missed ones aren't caught up.
-    /// Returns <code>false</code> if it isn't contained or not paused.
-    /// <br/>
+    /// Returns `false` if it isn't contained or not paused.
+    ///
     /// If there are no further execution times, the job is dropped.
     auto resume(std::shared_ptr<Schedulable> const& action) -> bool {
         const bool is_changed = time_table->resume(action);
@@ -127,10 +127,10 @@ public:
     }
 
     /// Skips all executions in the given period, for example at the weekend:
-    /// <code>scheduler->deny({.name = "Weekend", .weekday = "SAT,SUN"})</code>
-    /// <br/>
-    /// Running executions, hot folders and jobs which are started by their <code>start()</code> aren't affected.
-    /// @return The id to remove the rule with <code>allow</code>.
+    /// `scheduler->deny({.name = "Weekend", .weekday = "SAT,SUN"})`
+    ///
+    /// Running executions, hot folders and jobs which are started by their `start()` aren't affected.
+    /// @return The id to remove the rule with `allow`.
     /// @throws std::invalid_argument If a field is invalid or all fields are missing.
     auto deny(DenyCapsule const& capsule) -> std::size_t {
         const auto rule = DenyRule(capsule);
@@ -139,7 +139,7 @@ public:
         return id;
     }
 
-    /// Removes the deny rule, returns <code>false</code> if it isn't contained.
+    /// Removes the deny rule, returns `false` if it isn't contained.
     auto allow(std::size_t const id) -> bool {
         const bool is_removed = time_table->allow(id);
         watcher.notify();
@@ -147,10 +147,10 @@ public:
     }
 
     /// Sets the time zone for all crons and deny rules without an own one, by default it is the one of the system.
-    /// <br/>
+    ///
     /// Can be changed at any time, the next execution times of the jobs are updated.
-    /// <br/>
-    /// Example: <code>scheduler->set_time_zone(TimeZone("America/New_York"))</code>
+    ///
+    /// Example: `scheduler->set_time_zone(TimeZone("America/New_York"))`
     auto set_time_zone(TimeZone const& time_zone) -> void {
         time_table->set_time_zone(time_zone);
         Console::print_line("[ Scheduler | TIME ZONE ] -> '" + time_zone.getName() + "'");
@@ -163,13 +163,13 @@ public:
     }
 
     /// Is asked before each planned start of a job, with its planned execution time.
-    /// If it returns <code>false</code>, the execution is skipped and counts as done by somebody else.
-    /// <br/>
+    /// If it returns `false`, the execution is skipped and counts as done by somebody else.
+    ///
     /// So several instances of a program can share their work: the first one that saves the name and the planned time
     /// in a common database gets the execution.
-    /// <br/>
+    ///
     /// Runs in the thread of the scheduler, so it delays all other jobs until it returns. If it throws an exception,
-    /// the job isn't started. Hot folders, retries and jobs which are started by their <code>start()</code> aren't affected.
+    /// the job isn't started. Hot folders, retries and jobs which are started by their `start()` aren't affected.
     /// @param condition An empty one allows all starts, like at the beginning.
     auto set_start_condition(TimeTable::StartCondition condition) -> void {
         time_table->set_start_condition(std::move(condition));
@@ -183,7 +183,7 @@ public:
     }
 
     /// Stops the scheduler, no job will be started afterwards.
-    /// <br/>
+    ///
     /// The jobs are kept and running executions aren't interrupted.
     /// Executions which are waiting for a thread are discarded.
     auto stop() -> void {
@@ -261,7 +261,7 @@ private:
     /// Has to be the last attribute: its thread is stopped first
     Watcher watcher;
 
-    /// The history is saved next to the Scheduler.json: <code>Scheduler.state</code>
+    /// The history is saved next to the Scheduler.json: `Scheduler.state`
     [[nodiscard]]
     static auto create_history(bool const is_enabled) -> std::shared_ptr<ExecutionHistory> {
         return is_enabled
@@ -292,8 +292,8 @@ private:
         watcher.add(time_table);
     }
 
-    /// \brief <h3>Time Table subscribe listener</h3>
-    /// \details This method is called when a new job is added to the time table.
+    /// ### Time Table subscribe listener
+    /// This method is called when a new job is added to the time table.
     auto time_table_subscribe_listener() -> void {
         /// A raw pointer, a shared one would be a cycle
         time_table->on_subscribe([time_table = time_table.get()](std::shared_ptr<Schedulable> const& job) {
@@ -303,8 +303,8 @@ private:
         });
     }
 
-    /// \brief <h3>Time Table drop listener</h3>
-    /// \details This listener is called when a job is dropped from the timeTable.
+    /// ### Time Table drop listener
+    /// This listener is called when a job is dropped from the timeTable.
     auto time_table_drop_listener() -> void {
         time_table->on_listen([](std::shared_ptr<Schedulable> const& job) {
             Console::print_line("[ TimeTable | DROPPED ] -> '" + job->getName() + "'");

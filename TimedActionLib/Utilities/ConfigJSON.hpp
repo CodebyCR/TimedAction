@@ -22,19 +22,19 @@
 #include <variant>
 #include <vector>
 
-/// <h3>ConfigJSON</h3>
+/// ### ConfigJSON
 /// Reads and writes the JSON subset of the Scheduler.json: an object of strings and objects of strings.
-/// <br/>
+///
 /// Other values (numbers, booleans, arrays) are kept as text and written unchanged.
-/// <br/>
+///
 /// The order of the keys is kept.
-/// <br/>
-/// Malformed input throws a <code>std::invalid_argument</code>.
+///
+/// Malformed input throws a `std::invalid_argument`.
 class ConfigJSON {
 private:
     struct Value {
         std::string text;
-        /// <code>false</code> for numbers, booleans and arrays, they are written without quotes
+        /// `false` for numbers, booleans and arrays, they are written without quotes
         bool is_string = true;
     };
 
@@ -86,7 +86,7 @@ public:
     }
 
     /// Returns the object with the given key,
-    /// or <code>std::nullopt</code> if the key is missing or its value isn't an object.
+    /// or `std::nullopt` if the key is missing or its value isn't an object.
     auto get_optional_map(std::string_view key) -> std::optional<std::map<std::string, std::string>> {
         const auto entry = find(this->self, key);
         if(entry == this->self.end() || !std::holds_alternative<Object<Value>>(entry->second)) {
@@ -147,7 +147,7 @@ private:
         return value.is_string ? quote(value.text) : value.text;
     }
 
-    /// Returns <code>std::nullopt</code> if there is no file, a missing file is reported.
+    /// Returns `std::nullopt` if there is no file, a missing file is reported.
     [[nodiscard]]
     auto read_json_file() const -> std::optional<std::string> {
         if(this->path.empty()) {
@@ -207,7 +207,7 @@ private:
         return result;
     }
 
-    /// Reads the four hex digits of an escape sequence like <code>\\u00fc</code>.
+    /// Reads the four hex digits of an escape sequence like `\\u00fc`.
     [[nodiscard]]
     static auto parse_code_unit(std::string_view digits) -> unsigned {
         unsigned code_unit = 0;
@@ -303,7 +303,7 @@ private:
         throw std::invalid_argument("Invalid JSON: '" + std::string(text) + "' is not a single string.");
     }
 
-    /// Adds the surrounding quotes and escapes special characters, the counterpart of <code>unquote</code>.
+    /// Adds the surrounding quotes and escapes special characters, the counterpart of `unquote`.
     [[nodiscard]]
     static auto quote(std::string_view text) -> std::string {
         constexpr std::string_view HEX_DIGITS = "0123456789abcdef";
@@ -338,7 +338,7 @@ private:
         return {unquote(key_value[0]), key_value[1]};
     }
 
-    /// Splits an object like <code>{"key": "value", ...}</code> into its key value pairs.
+    /// Splits an object like `{"key": "value", ...}` into its key value pairs.
     [[nodiscard]]
     static auto split_object(std::string_view object) -> std::vector<std::string> {
         const auto trimmed = StringUtils::trim(object);

@@ -21,7 +21,7 @@
 using std::chrono::milliseconds;
 
 
-/// Waits until the condition is true, returns <code>false</code> after 10 seconds.
+/// Waits until the condition is true, returns `false` after 10 seconds.
 [[nodiscard]]
 static auto wait_until(std::function<bool()> const& condition) -> bool {
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);

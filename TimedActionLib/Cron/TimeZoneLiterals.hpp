@@ -10,18 +10,18 @@
 #include <string_view>
 
 
-/// <h3>TimeZoneLiterals</h3>
+/// ### TimeZoneLiterals
 /// Creates a cron with the time zone of a country, the clock changes are considered.
-/// <br/>
-/// Example: <code>"0 0 9 * * MON-FRI *"_DE</code> is 09:00 in Germany.
-/// <ul>
-///     <li>The country codes are those of ISO 3166.
-///         If remote islands or small regions differ, the country code stands for the mainland.</li>
-///     <li>Countries with several time zones need a region (ISO 3166-2): <code>_AU_WA</code>, <code>_CA_BC</code>.</li>
-///     <li>The time zones of the USA have their common names: <code>_US_ET</code>, <code>_US_CT</code>,
-///         <code>_US_MT</code> and <code>_US_PT</code>.</li>
-/// </ul>
-/// Use <code>Cron("...", TimeZone("..."))</code> for all others.
+///
+/// Example: `"0 0 9 * * MON-FRI *"_DE` is 09:00 in Germany.
+///
+/// - The country codes are those of ISO 3166.
+///   If remote islands or small regions differ, the country code stands for the mainland.
+/// - Countries with several time zones need a region (ISO 3166-2): `_AU_WA`, `_CA_BC`.
+/// - The time zones of the USA have their common names: `_US_ET`, `_US_CT`,
+///   `_US_MT` and `_US_PT`.
+///
+/// Use `Cron("...", TimeZone("..."))` for all others.
 namespace TimeZoneLiterals {
 
     [[nodiscard]]

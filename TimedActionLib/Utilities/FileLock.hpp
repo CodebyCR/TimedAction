@@ -20,12 +20,12 @@
 #endif
 
 
-/// <h3>FileLock</h3>
+/// ### FileLock
 /// Notices whether another process on the same computer uses the same files.
-/// <br/>
+///
 /// The system releases the lock when the process ends, also after a crash.
 /// The file itself remains, otherwise two processes could lock different files with the same name.
-/// <br/>
+///
 /// It isn't synchronized.
 class FileLock {
 public:

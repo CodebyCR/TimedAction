@@ -7,26 +7,26 @@
 #include <iostream>
 #include <utility>
 
-/** The fields of a cron expression as text, all of them are needed. <code>When</code> is easier and safer. */
+/// The fields of a cron expression as text, all of them are needed. `When` is easier and safer.
 struct CronCapsule {
-    /** The second field (is optional) */
+    /// The second field (is optional)
     const std::string second;
 
-    /** The minute field */
+    /// The minute field
     const std::string minute;
 
-    /** The hour field */
+    /// The hour field
     const std::string hour;
 
-    /** The day of month field */
+    /// The day of month field
     const std::string dayOfMonth;
 
-    /** The month field */
+    /// The month field
     const std::string month;
 
-    /** The weekday field */
+    /// The weekday field
     const std::string weekday;
 
-    /** The year field */
+    /// The year field
     const std::string year;
 };

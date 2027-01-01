@@ -19,8 +19,8 @@
 
 
 /// For designated initializer deny rules, the fields have the same format as those of a cron expression.
-/// <br/>
-/// Example: <code>{.name = "Weekend", .weekday = "SAT,SUN"}</code>
+///
+/// Example: `{.name = "Weekend", .weekday = "SAT,SUN"}`
 struct DenyCapsule {
     /// Shown in the output, the fields are used if it is empty
     std::string name = {};
@@ -34,10 +34,10 @@ struct DenyCapsule {
     std::optional<TimeZone> time_zone = std::nullopt;
 };
 
-/// <h3>DenyRule</h3>
-/// A period in which no job is started, for example the weekend. A time is denied if <b>all</b> fields match.
-/// <br/>
-/// Invalid fields and a rule without any restriction throw a <code>std::invalid_argument</code>.
+/// ### DenyRule
+/// A period in which no job is started, for example the weekend. A time is denied if **all** fields match.
+///
+/// Invalid fields and a rule without any restriction throw a `std::invalid_argument`.
 class DenyRule {
 private:
     std::string name;
@@ -62,7 +62,7 @@ private:
         return true;
     }
 
-    /// The values count, not the text: <code>0-23</code> is the same as <code>*</code>.
+    /// The values count, not the text: `0-23` is the same as `*`.
     [[nodiscard]]
     static auto get_unit(CronPart const& minutes, CronPart const& hours) -> std::chrono::seconds {
         if(!contains_all(minutes, 60)) {
@@ -130,9 +130,9 @@ public:
     }
 };
 
-/// <h3>DenyList</h3>
+/// ### DenyList
 /// Contains the rules when no job is started.
-/// <br/>
+///
 /// It isn't synchronized, the time table protects it.
 class DenyList {
 public:
@@ -149,7 +149,7 @@ private:
         TimePoint start;
         /// The search has reached this time
         TimePoint searched_until;
-        /// The first allowed time, <code>std::nullopt</code> if none was found
+        /// The first allowed time, `std::nullopt` if none was found
         std::optional<TimePoint> end;
 
         [[nodiscard]]
@@ -180,7 +180,7 @@ public:
         default_time_zone = std::move(time_zone);
     }
 
-    /// Returns <code>false</code> if the rule isn't contained.
+    /// Returns `false` if the rule isn't contained.
     auto remove(std::size_t const id) -> bool {
         last_period.reset();
         return rules.erase(id) > 0;
@@ -191,7 +191,7 @@ public:
         return rules.size();
     }
 
-    /// Returns a rule which denies the time, or <code>nullptr</code> if it is allowed.
+    /// Returns a rule which denies the time, or `nullptr` if it is allowed.
     [[nodiscard]]
     auto find_rule(TimePoint const& time_point) const -> DenyRule const* {
         if(rules.empty()) {
@@ -203,7 +203,7 @@ public:
         return entry != rules.end() ? &entry->second : nullptr;
     }
 
-    /// Returns the first allowed time after the given denied one, or <code>std::nullopt</code> if none is found.
+    /// Returns the first allowed time after the given denied one, or `std::nullopt` if none is found.
     [[nodiscard]]
     auto find_end(TimePoint const& denied_time) const -> std::optional<TimePoint> {
         auto time_point = denied_time;

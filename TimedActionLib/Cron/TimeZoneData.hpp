@@ -17,10 +17,10 @@
 #include <vector>
 
 
-/// <h3>TimeZoneRule</h3>
-/// The rule for all times after the last known clock change, in the format of the POSIX variable <code>TZ</code>.
-/// <br/>
-/// Example: <code>CET-1CEST,M3.5.0,M10.5.0/3</code>
+/// ### TimeZoneRule
+/// The rule for all times after the last known clock change, in the format of the POSIX variable `TZ`.
+///
+/// Example: `CET-1CEST,M3.5.0,M10.5.0/3`
 class TimeZoneRule {
 private:
     /// The day and the time when the clock changes
@@ -117,7 +117,7 @@ private:
             return result;
         }
 
-        /// The name isn't needed: <code>CET</code> or <code>&lt;+03></code>
+        /// The name isn't needed: `CET` or `<+03>`
         auto skip_name() -> void {
             const auto length = starts_with('<')
                     ? text.find('>')
@@ -128,7 +128,7 @@ private:
             text.remove_prefix(starts_with('<') ? length + 1 : length);
         }
 
-        /// Example: <code>-3:30</code>
+        /// Example: `-3:30`
         [[nodiscard]]
         auto read_time() -> std::chrono::seconds {
             const bool is_negative = skip('-');
@@ -145,7 +145,7 @@ private:
             return is_negative ? -result : result;
         }
 
-        /// Example: <code>M3.5.0/3</code> for the last sunday in march at 03:00
+        /// Example: `M3.5.0/3` for the last sunday in march at 03:00
         [[nodiscard]]
         auto read_change() -> Change {
             auto result = Change();
@@ -172,7 +172,7 @@ private:
     };
 
 public:
-    /// Throws a <code>std::invalid_argument</code> if the rule is invalid.
+    /// Throws a `std::invalid_argument` if the rule is invalid.
     explicit TimeZoneRule(std::string_view const rule) {
         auto parser = Parser(rule);
         parser.skip_name();
@@ -215,10 +215,10 @@ public:
 };
 
 
-/// <h3>TimeZoneData</h3>
+/// ### TimeZoneData
 /// The content of a file of the time zone database (TZif, RFC 9636), macOS and Linux contain it.
-/// <br/>
-/// <code>std::chrono::locate_zone</code> isn't available in all standard libraries.
+///
+/// `std::chrono::locate_zone` isn't available in all standard libraries.
 class TimeZoneData {
 private:
     static constexpr std::size_t HEADER_SIZE = 44;
@@ -312,7 +312,7 @@ private:
     }
 
 public:
-    /// Throws a <code>std::invalid_argument</code> if the content is invalid.
+    /// Throws a `std::invalid_argument` if the content is invalid.
     explicit TimeZoneData(std::string_view content) {
         auto header = read_header(content);
         std::size_t time_size = 4;

@@ -33,10 +33,10 @@ using TimePoint = std::chrono::system_clock::time_point;
 
 
 /// Records what really happened, new_year_test.py compares it with the expected times.
-/// <br/>
-/// Each line contains the milliseconds since 1970, a type and a name. The types are <code>run</code>, <code>begin</code> and
-/// <code>stop</code> of long running jobs, <code>end</code> for the callback on_end, <code>file</code> for the hot folder and
-/// <code>ctl</code> for everything this program changes.
+///
+/// Each line contains the milliseconds since 1970, a type and a name. The types are `run`, `begin` and
+/// `stop` of long running jobs, `end` for the callback on_end, `file` for the hot folder and
+/// `ctl` for everything this program changes.
 class EventFile {
 private:
     std::mutex mutex_;
