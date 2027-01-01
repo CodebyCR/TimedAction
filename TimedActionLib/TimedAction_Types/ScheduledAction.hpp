@@ -139,10 +139,10 @@ private:
             callback(arguments...);
         }
         catch(std::exception const& exception) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> callback of '" + state.name + "' failed: " + exception.what());
+            Console::print_error("ScheduledAction", "callback of '" + state.name + "' failed: " + exception.what());
         }
         catch(...) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> callback of '" + state.name + "' failed: unknown exception.");
+            Console::print_error("ScheduledAction", "callback of '" + state.name + "' failed: unknown exception.");
         }
     }
 
@@ -177,7 +177,7 @@ private:
                     *is_timed_out = true;
                     token.cancel();
                     /// The action possibly ignores it, then there is no log
-                    Console::print_line("[ ScheduledAction | WARNING ] -> '" + name + "' has exceeded its timeout, the cancellation is requested.");
+                    Console::print_warning("ScheduledAction", "'" + name + "' has exceeded its timeout, the cancellation is requested.");
                 });
             }
             state.action.execute(log, token);
@@ -262,7 +262,7 @@ private:
             state.running.push_back({.thread = std::this_thread::get_id(), .token = CancelToken()});
         }
         for(auto const& log: logs) {
-            Console::print_line("[ ScheduledAction | WARNING ] -> '" + state.name + "' has failed and isn't tried again.");
+            Console::print_warning("ScheduledAction", "'" + state.name + "' has failed and isn't tried again.");
             call(state, state.options.on_failure, *log);
         }
         {
@@ -457,14 +457,13 @@ public:
 
     auto start_and_report(std::function<void()> const& on_begin) -> void override {
         if(!state->action) {
-            Console::print_line("[ ScheduledAction | ERROR ] -> '" + get_name() + "' has no action.");
+            Console::print_error("ScheduledAction", "'" + get_name() + "' has no action.");
             return;
         }
 
         const auto reservation = reserve_execution();
         if(!reservation.generation) {
-            Console::print_line("[ ScheduledAction | WARNING ] -> '" + get_name() +
-                                "' is still running or waiting for a thread, this execution is skipped.");
+            Console::print_warning("ScheduledAction", "'" + get_name() + "' is still running or waiting for a thread, this execution is skipped.");
             /// Otherwise the waiting execution reports its begin
             if(!reservation.is_other_waiting) {
                 call(*state, on_begin);

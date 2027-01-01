@@ -63,8 +63,7 @@ private:
     /// The file_mutex has to be locked.
     auto check_other_processes() -> void {
         if(file_lock.try_lock() == FileLock::Result::IN_USE && !std::exchange(is_conflict_reported, true)) {
-            Console::print_line("[ ExecutionHistory | WARNING ] -> " + path.string() + " is already used by another instance. " +
-                                "Each job is executed by both, and missed executions can get lost.");
+            Console::print_warning("ExecutionHistory", path.string() + " is already used by another instance. " + "Each job is executed by both, and missed executions can get lost.");
         }
     }
 
@@ -78,7 +77,7 @@ private:
             const auto* const end = line.data() + line.size();
             const auto [position, error] = std::from_chars(line.data(), end, milliseconds);
             if(error != std::errc() || milliseconds < 0 || end - position < 2 || *position != ' ') {
-                Console::print_line("[ ExecutionHistory | WARNING ] -> invalid line in " + path.string() + ": '" + line + "'");
+                Console::print_warning("ExecutionHistory", "invalid line in " + path.string() + ": '" + line + "'");
                 continue;
             }
             /// A time in the future (the clock was changed) would suppress missed executions
@@ -198,7 +197,7 @@ public:
         check_other_processes();
         const bool is_written = write(content.str());
         if(!is_written && !is_error_reported) {
-            Console::print_line("[ ExecutionHistory | ERROR ] -> " + path.string() + " can't be written.");
+            Console::print_error("ExecutionHistory", path.string() + " can't be written.");
         }
         is_error_reported = !is_written;
     }

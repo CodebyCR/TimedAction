@@ -6,10 +6,10 @@
 
 #include "../Cron/LocalTime.hpp"
 #include "../Cron/TimeZone.hpp"
+#include "Console.hpp"
 #include "Dispatcher.hpp"
 #include <chrono>
 #include <cstddef>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -52,8 +52,7 @@ namespace DateFormat {
             return std::string(LocalTime::DEFAULT_FORMAT);
         }
         if(!is_valid(*format)) {
-            std::cerr << "'" << *format << "' is not a valid date format, '" << LocalTime::DEFAULT_FORMAT
-                      << "' is used instead." << std::endl;
+            Console::print_warning("Config", "'" + *format + "' is not a valid date format, '" + std::string(LocalTime::DEFAULT_FORMAT) + "' is used instead.");
             return std::string(LocalTime::DEFAULT_FORMAT);
         }
         return *format;

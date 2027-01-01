@@ -35,6 +35,7 @@ private:
     std::ofstream log_file{"log.txt"};
     std::stringstream buffer;
     std::streambuf* cout_buffer = std::cout.rdbuf();
+    std::streambuf* cerr_buffer = std::cerr.rdbuf();
     /// Writes to the original target of cout
     std::ostream cout_stream{cout_buffer};
     bool is_redirected;
@@ -78,13 +79,15 @@ protected:
     }
 
 public:
-    /// @param use_cout Redirects std::cout, so everything is written to the console and the log file.
+    /// @param use_cout Redirects std::cout and std::cerr, so everything is written to the console and the log file.
     explicit Logger(bool use_cout = false) : use_cout(use_cout), is_redirected(use_cout) {
         std::filesystem::create_directories(log_folder);
 
         if(is_redirected) {
             // set cout to use this Logger's streambuf instead
             std::cout.rdbuf(this);
+            /// The scheduler writes its warnings there
+            std::cerr.rdbuf(this);
         }
     }
 
@@ -93,8 +96,9 @@ public:
 
     ~Logger() override {
         if(is_redirected) {
-            // restore the original cout streambuf
+            // restore the original streambufs
             std::cout.rdbuf(cout_buffer);
+            std::cerr.rdbuf(cerr_buffer);
         }
         try {
             flush();

@@ -126,10 +126,10 @@ private:
             task();
         }
         catch(std::exception const& exception) {
-            Console::print_line(std::string("[ ThreadPool | ERROR ] -> ") + exception.what());
+            Console::print_error("ThreadPool", exception.what());
         }
         catch(...) {
-            Console::print_line("[ ThreadPool | ERROR ] -> unknown exception.");
+            Console::print_error("ThreadPool", "unknown exception.");
         }
     }
 
