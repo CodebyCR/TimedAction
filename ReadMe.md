@@ -85,6 +85,33 @@ On Windows, use clang-cl with `build --repo_env=USE_CLANG_CL=1` and `build --cxx
 #include "TimedActionLib/Scheduler/Scheduler.hpp"
 ```
 
+## Execution times
+
+Name the fields you need, the compiler checks the values (new after version 0.5.0, use `main` for it):
+
+```C++
+using namespace std::chrono;
+
+scheduler->add(ActionCapsule {
+        .name = "report",
+        .execution_timer = When {.weekday = When::from(Monday).to(Friday), .hour = 8, .minute = 30},
+        .action = [] { create_report(); }});
+```
+
+| `When` | Is executed |
+|---|---|
+| `{.hour = 2}` | every day at 02:00:00 |
+| `{.minute = When::every(15)}` | every quarter of an hour |
+| `{.hour = {8, 12}, .minute = 30}` | every day at 08:30 and 12:30 |
+| `{.month = December, .day = 24, .hour = 18}` | every Christmas Eve at 18:00 |
+| `{.hour = 9, .time_zone = TimeZone("America/New_York")}` | every day at 9 o'clock in New York |
+
+Fields that are smaller than the smallest given one are at their minimum, all others have any value.
+The fields are given in the order of a date: `year`, `month`, `day`, `weekday`, `hour`, `minute`, `second`.
+
+Values which are only known at runtime need `When::runtime(hour)`. Invalid ones throw a `std::invalid_argument`.<br/>
+Cron expressions are possible, too: `std::make_shared<Cron>("0 30 8 * * MON-FRI *")`, see the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Cron).
+
 ## Framework Targets
 
 - [x] Thread safe

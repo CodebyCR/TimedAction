@@ -9,6 +9,7 @@ set(CRON_SOURCES
     "TimeZoneData.hpp"
     "TimeZoneLiterals.hpp"
     "WeekdayPart.hpp"
+    "When.hpp"
     "YearPart.hpp")
 
 add_library(${LIBRARY_CRON} INTERFACE ${CRON_SOURCES})

@@ -9,6 +9,7 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
     for example in [
         "CronJob",
         "DenyWeekend",
+        "ExecutionTimes",
         "JobControl",
         "WatchFolder",
     ]

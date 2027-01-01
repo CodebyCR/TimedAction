@@ -1,4 +1,5 @@
 #include "TimedActionLib/Cron/Cron.hpp"
+#include "TimedActionLib/Cron/When.hpp"
 #include "TimedActionLib/Interfaces/ActionCapsule.hpp"
 #include "TimedActionLib/Scheduler/Scheduler.hpp"
 #include "TimedActionLib/Utilities/Console.hpp"
@@ -48,14 +49,7 @@ auto main() -> int {
     auto scheduler = Scheduler::get_instance();
     scheduler->add(ActionCapsule{
             .name = "My first Job",
-            .execution_timer = std::make_shared<Cron>(CronCapsule{
-                    .second = "*/10",
-                    .minute = "*",
-                    .hour = "*",
-                    .dayOfMonth = "*",
-                    .month = "*",
-                    .weekday = "*",
-                    .year = "*"}),
+            .execution_timer = When{.second = When::every(10)},
             .action = []() {
                 Console::print_line("Hello World");
             }});

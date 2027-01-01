@@ -7,7 +7,7 @@
 #include <iostream>
 #include <utility>
 
-/** For designated initializer cron expression */
+/** The fields of a cron expression as text, all of them are needed. <code>When</code> is easier and safer. */
 struct CronCapsule {
     /** The second field (is optional) */
     const std::string second;

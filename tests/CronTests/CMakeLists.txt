@@ -16,7 +16,8 @@ add_executable(CronTests
         "CronInterpreterTest.cpp"
         "CronTest.cpp"
         "TimeZoneLiteralsTest.cpp"
-        "TimeZoneTest.cpp")
+        "TimeZoneTest.cpp"
+        "WhenTest.cpp")
 
 # Link your library and Google Test
 target_link_libraries(CronTests PRIVATE TimedActionLib gtest gtest_main)
