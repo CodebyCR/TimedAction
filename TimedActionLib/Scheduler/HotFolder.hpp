@@ -99,12 +99,11 @@ private:
         if(!std::filesystem::is_regular_file(path, error)) {
             return std::nullopt;
         }
+        /// The file can disappear at any time, so each call has its own error
+        std::error_code time_error;
         const auto size = std::filesystem::file_size(path, error);
-        if(error) {
-            return std::nullopt;
-        }
-        const auto modified = std::filesystem::last_write_time(path, error);
-        if(error) {
+        const auto modified = std::filesystem::last_write_time(path, time_error);
+        if(error || time_error) {
             return std::nullopt;
         }
         return FileState{.size = size, .modified = modified};
