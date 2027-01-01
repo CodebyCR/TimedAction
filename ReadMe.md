@@ -127,6 +127,15 @@ The fields are given in the order of a date: `year`, `month`, `day`, `weekday`, 
 Values which are only known at runtime need `When::runtime(hour)`. Invalid ones throw a `std::invalid_argument`.<br/>
 Cron expressions are possible, too: `std::make_shared<Cron>("0 30 8 * * MON-FRI *")`, see the [wiki](https://github.com/CodebyCR/TimedAction/wiki/Cron).
 
+A job can have several of them, for example other times at the weekend. Expressions as text, `Cron` and `When` can be mixed:
+
+```C++
+#include "TimedActionLib/Cron/AnyOf.hpp"
+
+.execution_timer = AnyOf(When{.weekday = When::from(Monday).to(Friday), .hour = 7},
+                         When{.weekday = {Saturday, Sunday}, .hour = 10}),
+```
+
 ### If you migrate from crontab
 
 Expressions with five fields can be copied (new after version 0.5.0, use `main` for it): `std::make_shared<Cron>("30 2 * * *")` is every day at 02:30.
@@ -137,6 +146,8 @@ Expressions with five fields can be copied (new after version 0.5.0, use `main` 
 |---|---|
 | crontab | on each 13th **or** each Friday |
 | TimedAction | on each Friday the 13th |
+
+For the behavior of the crontab, use `AnyOf("0 8 13 * *", "0 8 * * FRI")`. On a Friday the 13th, the job is executed once.
 
 Shortcuts like `@daily` and names of months like `JAN` aren't supported.
 
