@@ -5,12 +5,12 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
-#include <utility>
 #include <vector>
 
 #include "../../TimedActionLib/Scheduler/DelayedTasks.hpp"
@@ -284,12 +284,15 @@ TEST(DelayedTasksTest, ORDER_AND_CANCEL) {
 }
 
 TEST(DelayedTasksTest, CAN_BE_DESTROYED_BY_A_TASK) {
-    const auto is_destroyed = std::make_shared<std::atomic<bool>>(false);
+    auto is_last_owner = std::promise<void>();
+    auto is_destroyed = std::promise<void>();
     auto tasks = std::make_shared<DelayedTasks>();
-    auto& reference = *tasks;
-    reference.add(milliseconds(1), [is_destroyed, tasks = std::move(tasks)]() mutable {
-        tasks.reset();
-        *is_destroyed = true;
+    tasks->add(milliseconds(1), [&is_last_owner, &is_destroyed, owner = tasks]() mutable {
+        is_last_owner.get_future().wait();
+        owner.reset();
+        is_destroyed.set_value();
     });
-    EXPECT_TRUE(wait_until([&is_destroyed] { return is_destroyed->load(); }));
+    tasks.reset();
+    is_last_owner.set_value();
+    EXPECT_EQ(is_destroyed.get_future().wait_for(std::chrono::seconds(10)), std::future_status::ready);
 }
