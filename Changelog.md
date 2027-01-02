@@ -71,7 +71,7 @@ An interim version with all changes since 0.5.0. From now on there will be fewer
 
 #### Development
 
-- Fixed: a test failed if the Scheduler.json of the machine defines another `Date Format`.
+- Fixed: two tests failed on machines with an own Scheduler.json.
 - GCC 13, GCC 14 and the Microsoft compiler are tested in the CI.
 - Test that runs over New Year, with a crash at midnight: [tests/NewYearTest](./tests/NewYearTest/README.md). The results of the first run are in [docs/New_Year_Test_2027.md](./docs/New_Year_Test_2027.md).
 

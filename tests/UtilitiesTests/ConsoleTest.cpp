@@ -32,6 +32,15 @@ protected:
         Console::print_error("TimeTable", "an error");
     }
 
+    /// Only for this process, so the Scheduler.json of the machine isn't read
+    static auto ignore_scheduler_json() -> void {
+#ifdef _WIN32
+        _putenv_s("Scheduler_json", "");
+#else
+        unsetenv("Scheduler_json");
+#endif
+    }
+
     static auto count_shown() -> std::size_t {
         std::size_t count = 0;
         Console::set_output([&count](Console::Entry const&) { ++count; });
@@ -123,6 +132,8 @@ TEST_F(ConsoleTest, OUTPUT_CAN_USE_THE_DATE_FORMAT) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     /// Ends the process with the count of messages
     const auto count_messages = [](auto const& read_settings) {
+        /// The expected message is the one about the default values
+        ignore_scheduler_json();
         int count = 0;
         Console::set_output([&count](Console::Entry const& entry) { count += DateFormat::to_string(entry.time_point).empty() ? 0 : 1; });
         read_settings();
