@@ -676,7 +676,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 73,
+        "covered" : 72,
         "total" : 81
       },
       "uncoveredLines" : [
@@ -764,17 +764,15 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 414,
+        "covered" : 416,
         "total" : 428
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 282,
+        "covered" : 283,
         "total" : 291
       },
       "uncoveredLines" : [
-        176,
-        177,
         195,
         196,
         354,
@@ -1049,7 +1047,7 @@
     "total" : 841
   },
   "lines" : {
-    "covered" : 4510,
+    "covered" : 4512,
     "total" : 4769
   },
   "name" : "TimedAction",
