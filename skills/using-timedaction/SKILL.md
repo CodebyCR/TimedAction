@@ -92,5 +92,5 @@ Each type has its own header: `Cron/When.hpp`, `Cron/Cron.hpp`, `Cron/AnyOf.hpp`
 1. Was `scheduler->start()` called, and is the program still running?
 2. Did `add` return `nullptr`?
 3. Set `Console::set_level(Log::Level::VERBOSE)`: each start and each skipped execution is shown with its reason.
-4. Print `scheduler->get_runtime_info()`, it contains the next execution times and the time zone.
+4. Look at the line `SUBSCRIBE` in the output, it contains the next execution time. `scheduler->get_runtime_info()` returns the time zone, the count of jobs, and the busy threads.
 5. Check the deny rules and the time zone. Containers often have `UTC`, and small images need the package `tzdata`.
