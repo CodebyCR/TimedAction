@@ -8,6 +8,19 @@
 
 ---
 
+### Unreleased
+
+- Breaking: all names which were deprecated in 0.6.0 are removed. Nothing has to be changed if a program compiles with 0.6.0 without a warning about them and doesn't include the two removed headers:
+
+  | Removed | Replacement |
+  |---|---|
+  | `ActionCapsule` and the header `Interfaces/ActionCapsule.hpp` | `Job`, `Interfaces/Job.hpp` |
+  | `DenyCapsule` | `DenyText` |
+  | `CronCapsule`, `Cron({.second = "0", ...})` and the header `Cron/CronCapsule.hpp` | `When`, or the text of the expression |
+  | `getName()` | `get_name()` |
+  | `getSecondTimes()`, `getMinuteTimes()`, `getHourTimes()`, `getDayOfMonthTimes()`, `getMonthTimes()`, `getWeekDayTimes()`, `getYearTimes()` of a `Cron` | `get_second_times()`, ..., `get_weekday_times()`, `get_year_times()` |
+  | `CronExpression::everyMinute()`, `everyFiveMinutes()` and so on | `CronExpression::every_minute()`, `every_five_minutes()` and so on |
+
 ### Version 0.6.0 (2027-01-02)
 
 An interim version with all changes since 0.5.0. From now on there will be fewer breaking changes, but until 1.0.0 they can't be ruled out completely.

@@ -19,7 +19,6 @@
 
 #include "../Interfaces/Timeable.hpp"
 #include "../Utilities/StringUtils.hpp"
-#include "CronCapsule.hpp"
 #include "CronPart.hpp"
 #include "DayPart.hpp"
 #include "LocalTime.hpp"
@@ -231,16 +230,6 @@ private:
 
 public:
     Cron() = delete;
-
-
-    /// @param time_zone The cron expression describes the wall clock time of this time zone,
-    ///                  without it the time zone of the scheduler is used.
-    [[deprecated("Use When, or the text of the cron expression.")]]
-    explicit Cron(CronCapsule const& capsule, std::optional<TimeZone> time_zone = std::nullopt) : time_zone(std::move(time_zone)) {
-        const auto& [second, minute, hour, day_of_month, month, weekday, year] = capsule;
-
-        constructor_processing({second, minute, hour, day_of_month, month, weekday, year});
-    }
 
     /// @param time_zone The cron expression describes the wall clock time of this time zone,
     ///                  without it the time zone of the scheduler is used.
@@ -499,44 +488,6 @@ public:
         execution_times = get_execution_times_after(start);
         return *this;
     }
-
-    /// Deprecated names, they are removed before version 1.0
-    /// NOLINTBEGIN(readability-identifier-naming)
-    [[deprecated("Use get_second_times().")]] [[nodiscard]]
-    auto getSecondTimes() const -> std::vector<int> const& {
-        return get_second_times();
-    }
-
-    [[deprecated("Use get_minute_times().")]] [[nodiscard]]
-    auto getMinuteTimes() const -> std::vector<int> const& {
-        return get_minute_times();
-    }
-
-    [[deprecated("Use get_hour_times().")]] [[nodiscard]]
-    auto getHourTimes() const -> std::vector<int> const& {
-        return get_hour_times();
-    }
-
-    [[deprecated("Use get_day_of_month_times().")]] [[nodiscard]]
-    auto getDayOfMonthTimes() const -> std::vector<int> const& {
-        return get_day_of_month_times();
-    }
-
-    [[deprecated("Use get_month_times().")]] [[nodiscard]]
-    auto getMonthTimes() const -> std::vector<int> const& {
-        return get_month_times();
-    }
-
-    [[deprecated("Use get_weekday_times().")]] [[nodiscard]]
-    auto getWeekDayTimes() const -> std::vector<int> const& {
-        return get_weekday_times();
-    }
-
-    [[deprecated("Use get_year_times().")]] [[nodiscard]]
-    auto getYearTimes() const -> std::vector<int> const& {
-        return get_year_times();
-    }
-    /// NOLINTEND(readability-identifier-naming)
 };
 
 
@@ -596,64 +547,6 @@ namespace CronExpression {
     static auto every_month() -> std::shared_ptr<Cron> {
         return std::make_shared<Cron>("0 0 12 1 * * *");
     }
-
-    /// Deprecated names, they are removed before version 1.0
-    /// NOLINTBEGIN(readability-identifier-naming)
-    [[deprecated("Use every_minute().")]]
-    static auto everyMinute() -> std::shared_ptr<Cron> {
-        return every_minute();
-    }
-
-    [[deprecated("Use every_five_minutes().")]]
-    static auto everyFiveMinutes() -> std::shared_ptr<Cron> {
-        return every_five_minutes();
-    }
-
-    [[deprecated("Use every_ten_minutes().")]]
-    static auto everyTenMinutes() -> std::shared_ptr<Cron> {
-        return every_ten_minutes();
-    }
-
-    [[deprecated("Use every_fifteen_minutes().")]]
-    static auto everyFifteenMinutes() -> std::shared_ptr<Cron> {
-        return every_fifteen_minutes();
-    }
-
-    [[deprecated("Use every_thirty_minutes().")]]
-    static auto everyThirtyMinutes() -> std::shared_ptr<Cron> {
-        return every_thirty_minutes();
-    }
-
-    [[deprecated("Use every_hour().")]]
-    static auto everyHour() -> std::shared_ptr<Cron> {
-        return every_hour();
-    }
-
-    [[deprecated("Use every_two_hours().")]]
-    static auto everyTwoHours() -> std::shared_ptr<Cron> {
-        return every_two_hours();
-    }
-
-    [[deprecated("Use every_day().")]]
-    static auto everyDay() -> std::shared_ptr<Cron> {
-        return every_day();
-    }
-
-    [[deprecated("Use every_two_days().")]]
-    static auto everyTwoDays() -> std::shared_ptr<Cron> {
-        return every_two_days();
-    }
-
-    [[deprecated("Use every_week().")]]
-    static auto everyWeek() -> std::shared_ptr<Cron> {
-        return every_week();
-    }
-
-    [[deprecated("Use every_month().")]]
-    static auto everyMonth() -> std::shared_ptr<Cron> {
-        return every_month();
-    }
-    /// NOLINTEND(readability-identifier-naming)
 
 }    // namespace CronExpression
 

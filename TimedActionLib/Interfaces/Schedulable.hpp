@@ -108,14 +108,6 @@ public:
         }
         return execution_timer->next_execution_in_time_zone(time_point, time_zone);
     }
-
-    /// Deprecated names, they are removed before version 1.0
-    /// NOLINTBEGIN(readability-identifier-naming)
-    [[deprecated("Use get_name().")]] [[nodiscard]]
-    auto getName() const -> std::string const& {
-        return get_name();
-    }
-    /// NOLINTEND(readability-identifier-naming)
 };
 
 }    // namespace TimedAction
