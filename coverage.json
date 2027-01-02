@@ -676,7 +676,7 @@
       },
       "path" : "TimedActionLib/Scheduler/Scheduler.hpp",
       "regions" : {
-        "covered" : 72,
+        "covered" : 73,
         "total" : 81
       },
       "uncoveredLines" : [
@@ -764,15 +764,17 @@
         "total" : 45
       },
       "lines" : {
-        "covered" : 416,
+        "covered" : 414,
         "total" : 428
       },
       "path" : "TimedActionLib/Scheduler/TimeTable.hpp",
       "regions" : {
-        "covered" : 283,
+        "covered" : 282,
         "total" : 291
       },
       "uncoveredLines" : [
+        176,
+        177,
         195,
         196,
         354,
@@ -793,12 +795,12 @@
         "total" : 18
       },
       "lines" : {
-        "covered" : 145,
+        "covered" : 148,
         "total" : 163
       },
       "path" : "TimedActionLib/Scheduler/Watcher.hpp",
       "regions" : {
-        "covered" : 60,
+        "covered" : 61,
         "total" : 69
       },
       "uncoveredLines" : [
@@ -816,10 +818,7 @@
         152,
         177,
         220,
-        251,
-        258,
-        259,
-        260
+        251
       ]
     },
     {
@@ -1047,12 +1046,12 @@
     "total" : 841
   },
   "lines" : {
-    "covered" : 4512,
+    "covered" : 4513,
     "total" : 4769
   },
   "name" : "TimedAction",
   "regions" : {
-    "covered" : 2476,
+    "covered" : 2477,
     "total" : 2599
   },
   "unmeasuredFiles" : [
