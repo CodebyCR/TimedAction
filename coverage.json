@@ -640,17 +640,15 @@
         "total" : 16
       },
       "lines" : {
-        "covered" : 136,
+        "covered" : 138,
         "total" : 150
       },
       "path" : "TimedActionLib/Scheduler/HotFolder.hpp",
       "regions" : {
-        "covered" : 93,
+        "covered" : 94,
         "total" : 101
       },
       "uncoveredLines" : [
-        107,
-        108,
         162,
         163,
         164,
@@ -795,12 +793,12 @@
         "total" : 18
       },
       "lines" : {
-        "covered" : 148,
+        "covered" : 145,
         "total" : 163
       },
       "path" : "TimedActionLib/Scheduler/Watcher.hpp",
       "regions" : {
-        "covered" : 61,
+        "covered" : 60,
         "total" : 69
       },
       "uncoveredLines" : [
@@ -818,7 +816,10 @@
         152,
         177,
         220,
-        251
+        251,
+        258,
+        259,
+        260
       ]
     },
     {
@@ -1046,7 +1047,7 @@
     "total" : 841
   },
   "lines" : {
-    "covered" : 4513,
+    "covered" : 4512,
     "total" : 4769
   },
   "name" : "TimedAction",
