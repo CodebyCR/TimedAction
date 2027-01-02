@@ -48,7 +48,7 @@ scheduler->start();
 
 - `start()` returns immediately, so the program has to keep running on its own.
 - `add` returns `nullptr` if the job has no upcoming execution time.
-- The parameters of the action are optional: `[]`, `[](JobLog&)`, `[](CancelToken const&)` or both.
+- The action has one of these forms: `[]`, `[](JobLog&)` or `[](JobLog&, CancelToken const&)`. There is none with only the `CancelToken`.
 - The fields have to be in this order: `name`, `execution_timer`, `action`, `priority`, `expected_duration`, `on_success`, `on_failure`, `on_end`, `ignore_deny_list`, `timeout`, `retries`, `retry_delay`, `on_skipped`.
 
 ## 3. Choose the execution times

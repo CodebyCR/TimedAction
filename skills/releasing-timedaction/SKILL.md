@@ -18,7 +18,7 @@ Change the version in all places:
 | `main.cpp` | The text of the demo |
 | `README.md` | The note at the top and the example with CPM |
 | `docs/TimedAction.docc/Installation.md` | All examples |
-| `.claude/skills/using-timedaction/SKILL.md` | The example with CPM |
+| `skills/using-timedaction/SKILL.md` | The example with CPM |
 | `Changelog.md` | The version at the top, and the section |
 
 `git grep -n "0\.6\.0"` with the old version finds forgotten ones. The port of vcpkg keeps the old version for now.

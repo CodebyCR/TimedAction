@@ -33,7 +33,7 @@ cmake -S . -B build/address -DTIMED_ACTION_CLANG_TIDY=OFF -DCMAKE_BUILD_TYPE=Deb
 cmake --build build/address && ctest --test-dir build/address --output-on-failure
 ```
 
-The endurance test and the New Year test are described in [CMake Commands](../../../shell_commands/CMake_Commands.md). Only start long runs if the maintainer wants them.
+The endurance test and the New Year test are described in [CMake Commands](../../shell_commands/CMake_Commands.md). Only start long runs if the maintainer wants them.
 
 ## After a change of other parts
 

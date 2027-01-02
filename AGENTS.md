@@ -59,12 +59,12 @@ clang-tidy runs during the build if it is installed. The skill `testing-timedact
 
 ## Skills
 
-Instructions for single tasks are in `.claude/skills`. Claude Code finds them on its own, all other agents should read the matching file first:
+Instructions for single tasks are in `skills`. Read the matching file before you start with such a task. `.claude/skills` is only a link to this folder, so Claude Code finds them on its own:
 
 | Skill | For |
 |---|---|
-| [using-timedaction](.claude/skills/using-timedaction/SKILL.md) | Use the library in a program. Can be copied to other projects |
-| [testing-timedaction](.claude/skills/testing-timedaction/SKILL.md) | Build, tests, sanitizers and packages like in the CI |
-| [documenting-timedaction](.claude/skills/documenting-timedaction/SKILL.md) | Articles and comments for DocC |
-| [adding-a-setting](.claude/skills/adding-a-setting/SKILL.md) | A new setting of the scheduler |
-| [releasing-timedaction](.claude/skills/releasing-timedaction/SKILL.md) | A new version |
+| [using-timedaction](skills/using-timedaction/SKILL.md) | Use the library in a program. Can be copied to other projects |
+| [testing-timedaction](skills/testing-timedaction/SKILL.md) | Build, tests, sanitizers and packages like in the CI |
+| [documenting-timedaction](skills/documenting-timedaction/SKILL.md) | Articles and comments for DocC |
+| [adding-a-setting](skills/adding-a-setting/SKILL.md) | A new setting of the scheduler |
+| [releasing-timedaction](skills/releasing-timedaction/SKILL.md) | A new version |
