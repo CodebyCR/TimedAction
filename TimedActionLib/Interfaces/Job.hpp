@@ -58,7 +58,4 @@ struct Job {
     std::function<void()> on_skipped = nullptr;
 };
 
-/// Deprecated name, it is removed before version 1.0
-using ActionCapsule [[deprecated("Use Job.")]] = Job;
-
 }    // namespace TimedAction

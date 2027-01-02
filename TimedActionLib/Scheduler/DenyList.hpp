@@ -36,9 +36,6 @@ struct DenyText {
     std::optional<TimeZone> time_zone = std::nullopt;
 };
 
-/// Deprecated name, it is removed before version 1.0
-using DenyCapsule [[deprecated("Use DenyText.")]] = DenyText;
-
 /// A period in which no job is started, for example the weekend. A time is denied if **all** fields match.
 ///
 /// Invalid fields and a rule without any restriction throw a `std::invalid_argument`.
@@ -132,14 +129,6 @@ public:
         const auto since_epoch = time_point.time_since_epoch();
         return std::chrono::local_seconds{since_epoch - since_epoch % unit + unit};
     }
-
-    /// Deprecated names, they are removed before version 1.0
-    /// NOLINTBEGIN(readability-identifier-naming)
-    [[deprecated("Use get_name().")]] [[nodiscard]]
-    auto getName() const -> std::string const& {
-        return get_name();
-    }
-    /// NOLINTEND(readability-identifier-naming)
 };
 
 /// Contains the rules when no job is started.

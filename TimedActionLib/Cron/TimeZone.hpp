@@ -219,14 +219,6 @@ public:
         }
         return {.time_point = std::chrono::sys_seconds{local_time.time_since_epoch() - offset_before}, .exists = false};
     }
-
-    /// Deprecated names, they are removed before version 1.0
-    /// NOLINTBEGIN(readability-identifier-naming)
-    [[deprecated("Use get_name().")]] [[nodiscard]]
-    auto getName() const -> std::string {
-        return get_name();
-    }
-    /// NOLINTEND(readability-identifier-naming)
 };
 
 }    // namespace TimedAction

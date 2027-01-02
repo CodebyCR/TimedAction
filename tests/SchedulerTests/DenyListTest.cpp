@@ -298,17 +298,3 @@ TEST(DenyWhenTest, SCHEDULER_TAKES_BOTH) {
     EXPECT_TRUE(scheduler->allow(text));
     EXPECT_TRUE(scheduler->drop(std::shared_ptr<Schedulable>(job)));
 }
-
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-TEST(DenyListTest, OLD_NAMES_STILL_WORK) {
-    auto scheduler = Scheduler();
-    const auto job = scheduler.add(ActionCapsule{.name = "old", .execution_timer = When{.hour = 8}, .action = [] {}});
-    ASSERT_NE(job, nullptr);
-    EXPECT_TRUE(scheduler.allow(scheduler.deny(DenyCapsule{.hour = "22"})));
-}
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
-#endif

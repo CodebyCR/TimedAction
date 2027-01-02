@@ -43,24 +43,10 @@ public:
         return Cron(expression).next_execution_after(time_point);
     }
 
-/// It is tested until it is removed
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
     [[nodiscard]]
     static auto get_out_of_date_cron() -> Cron {
-        return Cron({.second = "0",
-                     .minute = "30",
-                     .hour = "*/2",
-                     .dayOfMonth = "15",
-                     .month = "*/2",
-                     .weekday = "*",
-                     .year = "2023-2024"});
+        return Cron("0 30 */2 15 */2 * 2023-2024");
     }
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
 };
 
 
@@ -82,11 +68,11 @@ TEST_F(CronTest, MULTIPLE_SPACES_ARE_IGNORED) {
     EXPECT_EQ(Cron("  0  30   12 * * * *  ").to_string(), "0 30 12 * * * *");
 }
 
-TEST_F(CronTest, DESIGNATED_INITIALIZER_EQUALS_STRING) {
-    const auto capsule_cron = CronTest::get_out_of_date_cron();
-    EXPECT_EQ(capsule_cron.to_string(), "0 30 */2 15 */2 * 2023-2024");
-    EXPECT_EQ(capsule_cron.get_hour_times(), (std::vector<int>{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22}));
-    EXPECT_EQ(capsule_cron.get_month_times(), (std::vector<int>{1, 3, 5, 7, 9, 11}));
+TEST_F(CronTest, STEPS_AND_YEARS) {
+    const auto cron = CronTest::get_out_of_date_cron();
+    EXPECT_EQ(cron.to_string(), "0 30 */2 15 */2 * 2023-2024");
+    EXPECT_EQ(cron.get_hour_times(), (std::vector<int>{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22}));
+    EXPECT_EQ(cron.get_month_times(), (std::vector<int>{1, 3, 5, 7, 9, 11}));
 }
 
 TEST_F(CronTest, SPECIAL_CHARACTERS) {
@@ -414,28 +400,3 @@ TEST_F(CronTest, INVALID_SPECIAL_DAYS) {
         EXPECT_THROW(static_cast<void>(Cron(expression)), std::invalid_argument) << expression;
     }
 }
-
-
-///////////////////////////////////////////////
-/// Deprecated names
-///////////////////////////////////////////////
-
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-TEST_F(CronTest, OLD_NAMES_STILL_WORK) {
-    const auto cron = Cron("1 2 3 4 5 6 2030");
-    EXPECT_EQ(cron.getSecondTimes(), cron.get_second_times());
-    EXPECT_EQ(cron.getMinuteTimes(), cron.get_minute_times());
-    EXPECT_EQ(cron.getHourTimes(), cron.get_hour_times());
-    EXPECT_EQ(cron.getDayOfMonthTimes(), cron.get_day_of_month_times());
-    EXPECT_EQ(cron.getMonthTimes(), cron.get_month_times());
-    EXPECT_EQ(cron.getWeekDayTimes(), cron.get_weekday_times());
-    EXPECT_EQ(cron.getYearTimes(), cron.get_year_times());
-    EXPECT_EQ(TimeZone("Europe/Berlin").getName(), "Europe/Berlin");
-    EXPECT_EQ(CronExpression::everyFiveMinutes()->to_string(), CronExpression::every_five_minutes()->to_string());
-}
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
