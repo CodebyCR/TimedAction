@@ -136,7 +136,7 @@ jobs:
           conan profile detect
           conan create . --test-folder=tests/InstallTest --settings=compiler.cppstd=23
 
-      # Installs the commit which is named in the portfile, not the current one
+      # Installs the release which is named in the vcpkg.json, not the current commit
       - name: vcpkg
         run: |
           "$VCPKG_INSTALLATION_ROOT/vcpkg" install timed-action --overlay-ports=packaging/vcpkg
