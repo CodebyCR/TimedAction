@@ -1,10 +1,9 @@
-# A commit of main, because version 0.5.0 can't be installed yet.
-# With the next release: REF "${VERSION}", and "version" instead of "version-date" in the vcpkg.json.
+# With each release: update the version in the vcpkg.json and the SHA512 of the archive
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO CodebyCR/TimedAction
-    REF c2c98fa502e442bc4b3659e534e1df76e8aa8807
-    SHA512 773d8de1a95a4020a1be55f6426db9ea1635c02359ec03498d7093c734b1d111a4508768642d3d8541556310277f5e7a252e1ea18777faa50f0647ae291fbe82
+    REF "${VERSION}"
+    SHA512 2ef6e25dc4dece8258cad07f48359afb9c92d9dcc8e872ddfe3a2bb5f37a028d6c928170b3044b9077db469b54c7fed5d3523a3fcbb20a7848b3dcba02f609dc
     HEAD_REF main
 )
 
@@ -24,4 +23,4 @@ vcpkg_cmake_config_fixup(PACKAGE_NAME TimedAction CONFIG_PATH lib/cmake/TimedAct
 
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/lib")
 file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
-vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/License")
+vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE.md")

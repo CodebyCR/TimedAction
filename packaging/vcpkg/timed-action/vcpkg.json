@@ -1,6 +1,6 @@
 {
   "name": "timed-action",
-  "version-date": "2027-01-01",
+  "version": "0.6.0",
   "description": "A header-only C++23 job scheduler with cron, time zones and no dependencies.",
   "homepage": "https://github.com/CodebyCR/TimedAction",
   "license": "MIT",
